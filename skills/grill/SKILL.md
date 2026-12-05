@@ -21,23 +21,20 @@ Copy these into the todo list before you start.
 
 1. Read everything already known before asking anything. A question the sources answer is not asked.
 2. List what is still open. Order it by dependency: which questions can be asked now, and which wait on another answer.
-3. Ask one round: every question that can be asked now, numbered, in the format below. A question that depends on an answer still open in this round waits for a later round.
-4. Wait for the user's answers.
-5. Record the round at once, before you do anything else: each question and the user's answer in their exact words. Do not paraphrase, shorten, or correct.
-6. Recompute what is open. Answers settle some questions and unlock others. Go back to step 3.
+3. Ask one question, in the format below: the first one that can be asked now. Say how many are left in this round so the user knows where they are.
+4. Wait for the user's answer.
+5. Record it at once, before you do anything else: the question and the user's answer in their exact words. Do not paraphrase, shorten, or correct.
+6. Recompute what is open. An answer settles some questions and unlocks others. Go back to step 3.
 7. Stop when nothing is open. Say back what you now understand, in a short list, and ask the user to confirm or correct it.
 
-## A round
+## A question
 
 ```
-Q1. <title>: <the question, with the choices if there are any>
-    Suggested: <your answer, and what it rests on>
-
-Q2. <title>: <the question>
+Q3 of 10. <title>: <the question, with the choices if there are any>
     Suggested: <your answer, and what it rests on>
 ```
 
-Word each question so that "yes" accepts the suggestion.
+Word each question so that "yes" accepts the suggestion. One question per message. Send several at once only when the user asks for that.
 
 ## Rules
 
@@ -47,13 +44,13 @@ Word each question so that "yes" accepts the suggestion.
 - **Ask about the project, not about taste.** "What should a visitor do first?" has an answer. "What feel do you want?" does not. Visual direction comes from references, in the **moodboard** skill.
 - **A contradiction is a question.** When two sources disagree, or an answer disagrees with a source, show both and ask which holds. Keep both in the record.
 - **"I don't know" is an answer.** Record it as open and move on. Do not press for a decision the user is not ready to make.
-- **Resume, don't restart.** If the record already holds rounds, read them and continue from what is still open.
+- **Resume, don't restart.** If the record already holds answers, read them and continue from what is still open.
 
 ## Outputs
 
-- The interview record at the path the scope names: every round, verbatim, with the date
+- The interview record at the path the scope names: every question and answer, verbatim, with the date
 - A confirmed list of what was settled, and a list of what stays open
 
 ## Best practices
 
-None recorded yet. Add one only after a real run showed it, with the project and what happened.
+- **One question per message.** On a company site renewal (2026-12), the first round went out as ten numbered questions in one message, as the source method does. The user answered none of them and asked for the questions one at a time. Steps 3 to 6 now ask one at a time.
