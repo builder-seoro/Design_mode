@@ -1,6 +1,6 @@
 ### Collect context
 
-**You own the completeness of the context, not its polish.**
+**You own the completeness of the context, not its polish. Every later stage reads from this file, so spend the time here.**
 
 **Entry:** A project the user wants designed, and any source material they can point to. If this does not hold, go back to the stage that produces it.
 
@@ -8,7 +8,7 @@
 2. Run those steps.
 3. Confirm the exit artifact: `.design/soul.md`.
 
-**Gate: auto.** Mark the stage `done` in `.design/state.json` once the exit artifact exists and passes the skill's own checks.
+**Gate: human.** Read the index and the open list back to the user. Ask them to confirm the soul file describes their project, or to name what is wrong or missing. Record the approval in `.design/state.json` only after the user says yes in this conversation.
 
 **Reply:** what the artifact contains, each decision you made and why, and what you need from the user, if anything.
 
