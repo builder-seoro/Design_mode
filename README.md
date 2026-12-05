@@ -1,0 +1,73 @@
+# yc-design
+
+A design pipeline for coding agents, packaged as skills. Start one mode and it walks a project from raw context to a verified site, one stage at a time.
+
+It follows the workflow Y Combinator's Head of Design walks through in the Design Review episode ["YC's Head of Design Shows You How To Design With AI"](https://www.ycombinator.com/library/So-yc-s-head-of-design-shows-you-how-to-design-with-ai).
+
+**This is an unofficial community project. It is not made, endorsed, or reviewed by Y Combinator.**
+
+## Status
+
+Skeleton, v0.0.1. The structure is complete and checked. The steps in each skill are a first draft taken from the video. Each skill's `Best practices` section is empty on purpose and is filled in only after the skill has been run on a real project.
+
+## Use
+
+Start the mode at the beginning of a design project, or to resume one:
+
+```
+/yc-mode
+```
+
+The mode reads `.design/state.json` in your project, finds the first unfinished stage, and runs it. It stops at four points and waits for you.
+
+| # | Stage | Skill | Produces | Gate |
+|---|---|---|---|---|
+| 01 | Collect context | `soul` | `.design/soul.md` | auto |
+| 02 | Define the content | `content-map` | `.design/content-map.md` | you approve |
+| 03 | Gather and read references | `moodboard` | `.design/moodboard/analysis.md` | you confirm |
+| 04 | One-shot many variations | `diverge` | `.design/variations/` | auto |
+| 05 | Browse and pin | `gallery` | `.design/pins.json` | you pin |
+| 06 | Pick a base and graft | `converge` | `.design/converge.md` | you approve |
+| 07 | Fix the rules | `design-md` | `DESIGN.md` | auto |
+| 08 | Build the real thing | `build` | `.design/build.md` | auto |
+| 09 | Tune the details by hand | `tuning-panel` | `.design/tuning.json` | you tune |
+| 10 | Write the version for agents | `machine-page` | `.design/machine-page.md` | auto |
+| 11 | Verify on the real surface | `verify` | `.design/verify.md` | auto |
+
+Stages 02 and 11 are not in the video. They are added because the rest cannot be judged without them.
+
+Every skill also works on its own: `/soul`, `/moodboard`, `/diverge`, `/gallery`, and so on.
+
+## How it is put together
+
+```
+skills/
+  yc-mode/
+    SKILL.md              the entry point: pipeline table, gates, principle index
+    stages/01-soul.md …   one thin file per stage: entry, hand-off to a skill, gate, next
+    worker.md             rules every subagent reads first
+    references/           state file template
+  soul/ content-map/ moodboard/ diverge/ gallery/ converge/
+  design-md/ build/ tuning-panel/ machine-page/ verify/
+  principle-*/            six short principles from the video
+pipeline.json             the stage list the validator checks everything against
+scripts/validate.mjs      structural checks
+```
+
+- A skill is one folder with one `SKILL.md`. Its `description` says when to use it.
+- Every skill has `disable-model-invocation: true`. Nothing loads unless you type its name or another skill names it.
+- Skills refer to each other by name. The mode resolves a name to `../<name>/SKILL.md`.
+- The mode is an index. The procedure lives in the stage files and the skills.
+- State lives in the project, not in the conversation, so a run can be resumed in a new session.
+
+The structure is modelled on [pstack](https://github.com/cursor/plugins/tree/main/pstack). pstack's mode picks one playbook per task. This mode runs every stage in order.
+
+## Check
+
+```
+node scripts/validate.mjs
+```
+
+## License
+
+MIT

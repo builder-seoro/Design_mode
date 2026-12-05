@@ -1,0 +1,13 @@
+{
+  "name": "yc-design",
+  "owner": {
+    "name": "yc-design contributors"
+  },
+  "plugins": [
+    {
+      "name": "yc-design",
+      "source": "./",
+      "description": "A sequential design pipeline for coding agents: raw context, references, many one-shot variations, a pin gallery, convergence, real build, hand tuning, a page for agents, verification."
+    }
+  ]
+}

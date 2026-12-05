@@ -1,0 +1,79 @@
+[
+  {
+    "id": "01-soul",
+    "title": "Collect context",
+    "skill": "soul",
+    "artifact": ".design/soul.md",
+    "gate": "auto"
+  },
+  {
+    "id": "02-content-map",
+    "title": "Define the content",
+    "skill": "content-map",
+    "artifact": ".design/content-map.md",
+    "gate": "human"
+  },
+  {
+    "id": "03-moodboard",
+    "title": "Gather and read references",
+    "skill": "moodboard",
+    "artifact": ".design/moodboard/analysis.md",
+    "gate": "human"
+  },
+  {
+    "id": "04-diverge",
+    "title": "One-shot many variations",
+    "skill": "diverge",
+    "artifact": ".design/variations/",
+    "gate": "auto"
+  },
+  {
+    "id": "05-gallery",
+    "title": "Browse and pin",
+    "skill": "gallery",
+    "artifact": ".design/pins.json",
+    "gate": "human"
+  },
+  {
+    "id": "06-converge",
+    "title": "Pick a base and graft",
+    "skill": "converge",
+    "artifact": ".design/converge.md",
+    "gate": "human"
+  },
+  {
+    "id": "07-design-md",
+    "title": "Fix the rules",
+    "skill": "design-md",
+    "artifact": "DESIGN.md",
+    "gate": "auto"
+  },
+  {
+    "id": "08-build",
+    "title": "Build the real thing",
+    "skill": "build",
+    "artifact": ".design/build.md",
+    "gate": "auto"
+  },
+  {
+    "id": "09-tune",
+    "title": "Tune the details by hand",
+    "skill": "tuning-panel",
+    "artifact": ".design/tuning.json",
+    "gate": "human"
+  },
+  {
+    "id": "10-machine-page",
+    "title": "Write the version for agents",
+    "skill": "machine-page",
+    "artifact": ".design/machine-page.md",
+    "gate": "auto"
+  },
+  {
+    "id": "11-verify",
+    "title": "Verify on the real surface",
+    "skill": "verify",
+    "artifact": ".design/verify.md",
+    "gate": "auto"
+  }
+]

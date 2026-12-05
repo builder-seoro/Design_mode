@@ -1,0 +1,38 @@
+---
+name: diverge
+description: "One-shot many different complete versions of a page from the same real content and references. Use for /diverge, 'give me 16 versions', or when one attempt would lock in the first idea."
+disable-model-invocation: true
+---
+
+# Diverge
+
+> Status: draft v0. The steps come from the source video. Best practices are added only after this skill has been run on a real project. Do not invent them.
+
+Many cheap, complete attempts, each in one shot. The video does this 16 times. Apply the **principle-real-content** skill.
+
+## Inputs
+
+- `.design/soul.md`
+- `.design/content-map.md`
+- `.design/moodboard/`
+
+## Steps
+
+Copy these into the todo list before you start.
+
+1. Set the count. Default 16.
+2. Write the shared brief: the content map, the reference images, and the instruction to one-shot a complete page. Every variation gets the same brief.
+3. Decide how the variations will differ. Record the method you used in the Outputs note so it can be judged after the run.
+4. Fan out one subagent per variation, each with its own folder `.design/variations/<nn>/`. Follow the Subagents section of the **yc-mode** skill.
+5. Each variation is one self-contained page that opens from disk, plus a short rationale.
+6. When all return, open every variation and check it renders, uses real content, and leaks nothing marked not public. Drop one that fails and say so.
+7. Screenshot each variation for the gallery.
+
+## Outputs
+
+- `.design/variations/<nn>/index.html` and `rationale.md` per variation
+- `.design/variations/README.md`: the brief, how the variations were made to differ, and any dropouts
+
+## Best practices
+
+None recorded yet. Add one only after a real run showed it, with the project and what happened.

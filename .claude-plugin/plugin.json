@@ -1,0 +1,12 @@
+{
+  "name": "yc-design",
+  "version": "0.0.1",
+  "description": "A sequential design pipeline for coding agents: raw context, references, many one-shot variations, a pin gallery, convergence, real build, hand tuning, a page for agents, verification.",
+  "license": "MIT",
+  "keywords": [
+    "design",
+    "workflow",
+    "skills",
+    "yc-mode"
+  ]
+}
