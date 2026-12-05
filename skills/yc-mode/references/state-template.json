@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "stages": {
+    "01-soul": {
+      "status": "pending",
+      "gate": "auto",
+      "artifact": ".design/soul.md"
+    },
+    "02-content-map": {
+      "status": "pending",
+      "gate": "human",
+      "artifact": ".design/content-map.md"
+    },
+    "03-moodboard": {
+      "status": "pending",
+      "gate": "human",
+      "artifact": ".design/moodboard/analysis.md"
+    },
+    "04-diverge": {
+      "status": "pending",
+      "gate": "auto",
+      "artifact": ".design/variations/"
+    },
+    "05-gallery": {
+      "status": "pending",
+      "gate": "human",
+      "artifact": ".design/pins.json"
+    },
+    "06-converge": {
+      "status": "pending",
+      "gate": "human",
+      "artifact": ".design/converge.md"
+    },
+    "07-design-md": {
+      "status": "pending",
+      "gate": "auto",
+      "artifact": "DESIGN.md"
+    },
+    "08-build": {
+      "status": "pending",
+      "gate": "auto",
+      "artifact": ".design/build.md"
+    },
+    "09-tune": {
+      "status": "pending",
+      "gate": "human",
+      "artifact": ".design/tuning.json"
+    },
+    "10-machine-page": {
+      "status": "pending",
+      "gate": "auto",
+      "artifact": ".design/machine-page.md"
+    },
+    "11-verify": {
+      "status": "pending",
+      "gate": "auto",
+      "artifact": ".design/verify.md"
+    }
+  }
+}

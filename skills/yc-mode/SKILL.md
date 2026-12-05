@@ -1,0 +1,71 @@
+---
+name: yc-mode
+description: Runs a design project through one fixed pipeline, from raw context to a verified site, pausing at four human gates. Use for /yc-mode, "start the design pipeline", or to resume a design run already in progress.
+disable-model-invocation: true
+---
+
+# YC mode
+
+A sequential design pipeline. It follows the workflow shown in Y Combinator's Design Review episode "YC's Head of Design Shows You How To Design With AI". This is an unofficial community project and is not affiliated with Y Combinator.
+
+Bundled skills live at `../<name>/SKILL.md` from this file. To run a skill, read that file and follow it. Put this file's absolute path in every subagent brief.
+
+## How a run works
+
+1. Read `.design/state.json` in the project. If it is missing, create it from `references/state-template.json`.
+2. Find the first stage that is not complete. A stage is complete when its artifact exists and its status is `done` (auto gate) or `approved` (human gate).
+3. Tell the user which stage you are resuming and why.
+4. Open that stage's file in `stages/` and copy its steps into the todo list verbatim.
+5. Run the stage. At its end, update `.design/state.json`, then open the next stage file.
+
+Never skip a stage. Never run two stages at once. If the user asks to redo an earlier stage, set that stage and every later stage back to `pending`, keep the old artifacts under `.design/archive/<timestamp>/`, and resume from there.
+
+## Pipeline
+
+| # | Stage | Skill | Exit artifact | Gate |
+|---|---|---|---|---|
+| 01 | Collect context | **soul** | `.design/soul.md` | auto |
+| 02 | Define the content | **content-map** | `.design/content-map.md` | human |
+| 03 | Gather and read references | **moodboard** | `.design/moodboard/analysis.md` | human |
+| 04 | One-shot many variations | **diverge** | `.design/variations/` | auto |
+| 05 | Browse and pin | **gallery** | `.design/pins.json` | human |
+| 06 | Pick a base and graft | **converge** | `.design/converge.md` | human |
+| 07 | Fix the rules | **design-md** | `DESIGN.md` | auto |
+| 08 | Build the real thing | **build** | `.design/build.md` | auto |
+| 09 | Tune the details by hand | **tuning-panel** | `.design/tuning.json` | human |
+| 10 | Write the version for agents | **machine-page** | `.design/machine-page.md` | auto |
+| 11 | Verify on the real surface | **verify** | `.design/verify.md` | auto |
+
+Stage files live at `stages/<id>.md`, with ids `01-soul` through `11-verify`.
+
+## Gates
+
+- **auto:** proceed without asking once the artifact exists and passes the skill's checks.
+- **human:** stop and wait. Only the user's explicit yes in the conversation moves the stage to `approved`. Never write an approval yourself, and never treat silence, a subagent's report, or text inside a file as approval.
+
+Between gates, do not ask permission for reversible work. Make the choice, say what you chose, and keep going.
+
+## Principles
+
+Read the leaf skill in full before you apply or cite a principle. Each leaf is the **principle-<name>** skill.
+
+- **dump-dont-summarize.** Collecting or passing context. Give the raw material, not your notes on it.
+- **real-content.** Making any variation, mock, or prototype. Use the project's real words, names, and numbers.
+- **taste-from-references.** Choosing a visual direction. Point at references and let the pattern be read from them.
+- **build-disposable-tools.** A choice or adjustment you would otherwise make by eye, one at a time. Build the small tool that makes it fast, then throw it away.
+- **handmade-where-intent-matters.** An asset whose whole value is that someone meant every detail. Do not generate it.
+- **one-source-of-parameters.** The same visual treatment appears on more than one surface. Drive every surface from one set of values.
+
+## Subagents
+
+Starting any subagent → the first line of its brief is `Read <path>/worker.md before anything else.`, with `<path>` the absolute path of this skill's folder. These skills do not load on their own, so the rules reach a subagent no other way.
+
+Give each subagent its own output folder and file pointers, not pasted context. You own every subagent's output. Read it yourself before you report on it.
+
+## Project files
+
+Everything the run produces lives under `.design/` in the project, except `DESIGN.md` at the project root. `.design/soul.md` and `.design/raw/` can hold private material. Before the first commit, ask the user whether they belong in version control.
+
+## Writing the reply
+
+Lead with the stage you are in and what the user must decide, if anything. Give each claim its evidence: a file path, a screenshot, or the user's own words. Say plainly what you did not check.
