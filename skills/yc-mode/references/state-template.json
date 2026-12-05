@@ -3,7 +3,7 @@
   "stages": {
     "01-soul": {
       "status": "pending",
-      "gate": "auto",
+      "gate": "human",
       "artifact": ".design/soul.md"
     },
     "02-content-map": {

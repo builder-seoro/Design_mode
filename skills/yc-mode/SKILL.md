@@ -1,6 +1,6 @@
 ---
 name: yc-mode
-description: Runs a design project through one fixed pipeline, from raw context to a verified site, pausing at four human gates. Use for /yc-mode, "start the design pipeline", or to resume a design run already in progress.
+description: Runs a design project through one fixed pipeline, from raw context to a verified site, pausing at five human gates. Use for /yc-mode, "start the design pipeline", or to resume a design run already in progress.
 disable-model-invocation: true
 ---
 
@@ -24,7 +24,7 @@ Never skip a stage. Never run two stages at once. If the user asks to redo an ea
 
 | # | Stage | Skill | Exit artifact | Gate |
 |---|---|---|---|---|
-| 01 | Collect context | **soul** | `.design/soul.md` | auto |
+| 01 | Collect context | **soul** | `.design/soul.md` | human |
 | 02 | Define the content | **content-map** | `.design/content-map.md` | human |
 | 03 | Gather and read references | **moodboard** | `.design/moodboard/analysis.md` | human |
 | 04 | One-shot many variations | **diverge** | `.design/variations/` | auto |
