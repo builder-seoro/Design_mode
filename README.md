@@ -18,11 +18,11 @@ Start the mode at the beginning of a design project, or to resume one:
 /yc-mode
 ```
 
-The mode reads `.design/state.json` in your project, finds the first unfinished stage, and runs it. It stops at four points and waits for you.
+The mode reads `.design/state.json` in your project, finds the first unfinished stage, and runs it. It stops at five points and waits for you.
 
 | # | Stage | Skill | Produces | Gate |
 |---|---|---|---|---|
-| 01 | Collect context | `soul` | `.design/soul.md` | auto |
+| 01 | Collect context and interview | `soul` | `.design/soul.md` | you confirm |
 | 02 | Define the content | `content-map` | `.design/content-map.md` | you approve |
 | 03 | Gather and read references | `moodboard` | `.design/moodboard/analysis.md` | you confirm |
 | 04 | One-shot many variations | `diverge` | `.design/variations/` | auto |
@@ -36,7 +36,7 @@ The mode reads `.design/state.json` in your project, finds the first unfinished 
 
 Stages 02 and 11 are not in the video. They are added because the rest cannot be judged without them.
 
-Every skill also works on its own: `/soul`, `/moodboard`, `/diverge`, `/gallery`, and so on.
+Every skill also works on its own: `/soul`, `/grill`, `/moodboard`, `/diverge`, `/gallery`, and so on.
 
 ## How it is put together
 
@@ -47,7 +47,7 @@ skills/
     stages/01-soul.md …   one thin file per stage: entry, hand-off to a skill, gate, next
     worker.md             rules every subagent reads first
     references/           state file template
-  soul/ content-map/ moodboard/ diverge/ gallery/ converge/
+  soul/ grill/ content-map/ moodboard/ diverge/ gallery/ converge/
   design-md/ build/ tuning-panel/ machine-page/ verify/
   principle-*/            six short principles from the video
 pipeline.json             the stage list the validator checks everything against
@@ -61,6 +61,8 @@ scripts/validate.mjs      structural checks
 - State lives in the project, not in the conversation, so a run can be resumed in a new session.
 
 The structure is modelled on [pstack](https://github.com/cursor/plugins/tree/main/pstack). pstack's mode picks one playbook per task. This mode runs every stage in order.
+
+The interview in `grill` is adapted from the `grilling` skill in [mattpocock/skills](https://github.com/mattpocock/skills).
 
 ## Check
 
