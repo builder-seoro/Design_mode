@@ -1,0 +1,13 @@
+{
+  "name": "design-mode",
+  "owner": {
+    "name": "design-mode contributors"
+  },
+  "plugins": [
+    {
+      "name": "design-mode",
+      "source": "./",
+      "description": "A sequential design pipeline for coding agents: raw context, references, many one-shot variations, a pin gallery, convergence, real build, hand tuning, a page for agents, verification."
+    }
+  ]
+}
