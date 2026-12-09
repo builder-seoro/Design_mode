@@ -41,14 +41,16 @@ Copy these into the todo list before you start.
 10. Write the index at the top: what the project is, who it is for, and which section answers which question.
 11. List what is still open. An honest gap is better than a filled one.
 12. Mark private material. Flag personal data, contract terms, and anything a third party said in confidence, so later stages can keep it out.
-13. Ask the user whether `.design/soul.md` and `.design/raw/` belong in version control. Default to ignoring `.design/raw/`.
-14. Read the index and the open list back to the user and ask them to confirm the file describes their project.
+13. Run the **logo** skill. It finds out whether the project has a mark, decides with the user whether it needs one, and makes it if so. Its outcome goes into the Decisions section and the brand line like any other answer.
+14. Ask the user whether `.design/soul.md` and `.design/raw/` belong in version control. Default to ignoring `.design/raw/`.
+15. Read the index and the open list back to the user and ask them to confirm the file describes their project.
 
 ## Outputs
 
 - `.design/soul.md`
 - `.design/raw/` with the untouched sources
 - `.design/raw/interview.md` with every interview round, verbatim
+- `.design/logo/kit/`, when the logo skill made or completed one
 
 ## Best practices
 
