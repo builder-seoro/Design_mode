@@ -36,7 +36,9 @@ The mode reads `.design/state.json` in your project, finds the first unfinished 
 
 Stages 02 and 11 are not in the video. They are added because the rest cannot be judged without them.
 
-Every skill also works on its own: `/soul`, `/grill`, `/moodboard`, `/diverge`, `/gallery`, and so on.
+Stage 01 also settles the logo: the `logo` skill finds out whether the project has one, decides with you whether it needs one, makes it with you if so, and leaves a kit (every colour variant, tab and app icons, share image, a one-page guide) under `.design/logo/kit/`. The build stage installs it.
+
+Every skill also works on its own: `/soul`, `/grill`, `/logo`, `/moodboard`, `/diverge`, `/gallery`, and so on.
 
 ## How it is put together
 
@@ -47,7 +49,7 @@ skills/
     stages/01-soul.md …   one thin file per stage: entry, hand-off to a skill, gate, next
     worker.md             rules every subagent reads first
     references/           state file template
-  soul/ grill/ content-map/ moodboard/ diverge/ gallery/ converge/
+  soul/ grill/ logo/ content-map/ moodboard/ diverge/ gallery/ converge/
   design-md/ build/ tuning-panel/ machine-page/ verify/
   principle-*/            six short principles from the video
 pipeline.json             the stage list the validator checks everything against
@@ -63,6 +65,8 @@ scripts/validate.mjs      structural checks
 The structure is modelled on [pstack](https://github.com/cursor/plugins/tree/main/pstack). pstack's mode picks one playbook per task. This mode runs every stage in order.
 
 The interview in `grill` is adapted from the `grilling` skill in [mattpocock/skills](https://github.com/mattpocock/skills).
+
+The make-it loop in `logo` follows [kaankiziltug/logo-design-skill](https://github.com/kaankiziltug/logo-design-skill).
 
 ## Check
 
