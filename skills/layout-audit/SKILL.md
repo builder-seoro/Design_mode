@@ -24,6 +24,7 @@ All are in `scripts/` beside this file.
 |---|---|---|
 | `stray-lines.js <pages…>` | text blocks whose last line is a scrap of a word or two | after any change to wording or type size |
 | `layout.js <pages…>` | boxes sticking out sideways, cut text, overlapping neighbours, stacked text with no gap, at 1440, 1024, 390 and 360 | before every publish |
+| `interactions.js <pages…>` (`HOVER=` `HL=` optional) | links and buttons that do nothing when clicked, in-page links with no target, and (with HOVER and HL) hover highlights that land off their item | before every publish of a page people will click through |
 | `dom-parity.js <mock> <built> [widths]` | the first elements whose tag, classes, size or text differ, in document order | after porting each page |
 | `shot-parity.js <mock> <built> <dir>` then `diff.py <dir>` | share of pixels that differ at fifteen scroll positions | for pages driven by scroll |
 
