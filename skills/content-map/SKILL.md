@@ -39,6 +39,7 @@ Copy these into the todo list before you start.
 
 Each of these comes from the run named beside it.
 
+- **A rewrite keeps what was settled.** seoro-company-site, replay test 2026-12-11: the nav's behaviour (full width, then a floating pill) was written in the first approved map and dropped from the rewrite, so a rerun from the current map never saw it. When rewriting, carry over every decision on structure, nav and behaviour, not only the copy.
 - **When the positioning moves, rewrite the map; do not patch it.** seoro-company-site: the map was approved with five services and a company page. During convergence the business model and the audience changed, and for three days the map described a site that no longer existed. It was rewritten from the converged pages in one pass and re-approved. Use the **reposition** skill as soon as this starts.
 - **List what must never appear, with the reason, as its own section.** seoro-company-site: external statistics, competitor price comparison, client operating figures, client screens and a client's name were each kept out by one line in that section through a hundred and fifty revisions of the page.
 - **Record the exact strings the owner wrote.** seoro-company-site: three sets of agent-written lines for the opening section were rejected as unnatural, and the owner's own four lines were used. Headlines the owner dictated were then kept character for character, including where a line breaks.
