@@ -21,7 +21,7 @@ The video keeps design rules in their own file beside the soul file. Apply the *
 Copy these into the todo list before you start.
 
 1. Read the existing `DESIGN.md` if there is one. Keep what still holds and say what is retired.
-2. Extract the rules from the converged design: colour, type, spacing, layout, components, motion, scrolling. For scrolling, write that every region that scrolls is the **scrolling** skill's `Scroll` component and nothing else, then start from that skill's standard and record only where the project differs.
+2. Extract the rules from the converged design: colour, type, spacing, layout, components, motion, scrolling. For a home or landing page, write that every section fills at least one screen (`min-height: 100svh`) with its content centred, as the **yc-mode** skill requires. For scrolling, write that every region that scrolls is the **scrolling** skill's `Scroll` component and nothing else, then start from that skill's standard and record only where the project differs.
 3. Give every value a single home that the build reads from.
 4. Write what is not allowed, with the reason, taken from what the user rejected.
 5. Write `DESIGN.md` at the project root.
