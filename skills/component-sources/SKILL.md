@@ -1,0 +1,74 @@
+---
+name: component-sources
+description: "Connect the component libraries a run may use (React Bits, shadcn/ui, Astryx), build one catalog from them, shortlist parts for each role from what the owner has asked for, and compose variations from those parts. Use for /component-sources, at the start of every design-mode run, in the moodboard stage, and whenever a page needs a background, a nav bar, buttons, a dark-mode switch or any other ready part."
+disable-model-invocation: true
+---
+
+# Component sources
+
+> Status: v0, written 2026-12 at the owner's request after the first real run (seoro-company-site). The setup, the catalog, the fetch script and the kit were run once on a test variation (React Bits Aurora, PillNav and BlurText, an Astryx Button, the Scroll component, dark and light). The shortlist and the board have not been through a real run yet. Not in the video.
+
+On the first run the owner found the parts by hand: a ball pit and an antigravity field for the opening screen, a layered shadow for panels, a nav bar that shrinks into a floating pill. Each was good, and each came from the owner browsing a library. This skill makes the agent do that browsing: it knows what the libraries hold, reads what the owner has asked for, and brings the parts that fit, already assembled into pages. The owner still chooses.
+
+## Sources
+
+| Source | What it has | Licence | Reached by |
+|---|---|---|---|
+| React Bits (reactbits.dev) | about 420 parts: backgrounds, text motion, nav bars, cards, cursors, galleries, sounds | MIT + Commons Clause: use in a site or product, paid included, is allowed; selling the part itself is not | shadcn registry `@react-bits`, through the shadcn MCP server or CLI |
+| shadcn/ui (ui.shadcn.com) | about 65 plain interface parts: button, dialog, tabs, form fields | MIT | shadcn MCP server or CLI. Needs Tailwind in the page |
+| Astryx (Meta) | about 180 typed parts with themes and dark mode, plus page templates | MIT, beta | its own MCP server or CLI (`npx @astryxdesign/cli`) |
+| Scroll | the one scrollbar | Apache-2.0 (ui-sdk) | the **scrolling** skill. Required |
+
+React Bits Pro (pro.reactbits.dev) is paid; use it only if the owner has a licence.
+
+## Steps
+
+Copy these into the todo list before you start.
+
+### Setup, once per run, at its start
+
+1. Copy `references/mcp.json` to the project's `.mcp.json` (merge if one exists) and `references/components.json` to `components.json` (merge the `registries` key only). Commit both, so every later session of this project starts with the servers. A session that is already running does not load new MCP servers; use the CLIs below until the next session.
+2. Check each source can be reached: `node scripts/catalog.mjs .design/components`. Behind an HTTPS proxy, prefix `NODE_USE_ENV_PROXY=1`. A source shown as unreachable is a host the network does not allow (`reactbits.dev`, `ui.shadcn.com`, the npm registry). In a cloud session, ask to allow that exact host; do not look for the same parts elsewhere.
+3. Install the kit once: `npm install` in `kit/`.
+
+### Shortlist, in the moodboard stage
+
+4. Read the requirements: `.design/soul.md`, `.design/content-map.md`, `.design/moodboard/analysis.md`, everything the owner said they liked or rejected, and `DESIGN.md` if a later stage is redoing this.
+5. List the roles the site needs. Usually: background or first-screen motion, nav bar, buttons, dark-mode switch, headline motion, cards or panels, a gallery or case row, footer, form fields, scrolling. Add a role only when the content map has something for it.
+6. For each role pick two to four candidates from `.design/components/catalog.md`. Each pick cites the owner's words, a soul line or a reference it answers. A pick that answers nothing is not made. Prefer fewer, calmer parts: one moving background per page at most, motion that respects reduced-motion.
+7. Write `.design/components/picks.md`: role, candidate, source and exact id (for example `@react-bits/Aurora-TS-CSS`, `@astryxdesign/core/Button`), why, and the licence.
+8. Build a board: one page that shows every candidate live, grouped by role, with dark and light. Fetch React Bits parts with `node scripts/fetch.mjs <dir> <Name...>`, install the packages it prints with `npm install --no-save` in `kit/`, write `src/main.tsx`, and build with `node kit/build.mjs <dir>`. Show it with the moodboard analysis. The owner can strike a candidate or add one; record that in `picks.md` with their words.
+
+### Compose, in the diverge stage
+
+9. Each variation is built from the shortlist: a different combination per variation, recorded in its `rationale.md` (which part fills which role). Use the kit: fetch, write `src/main.tsx`, build to `index.html`. Every scrolling region is the Scroll component (`import { Scroll } from "@design-mode/scroll"`).
+10. Keep a copy of every fetched part's source under `.design/components/vendor/<Name>/`. The registries change; the copy makes a rerun produce the same page.
+11. The gallery shows each variation's parts beside it, so a pin also says which parts were liked.
+
+### Carry into the build
+
+12. Install the chosen parts into the real project from the same ids: `npx shadcn@latest add @react-bits/<Name>-TS-TW` (or `-TS-CSS` without Tailwind), `npx shadcn@latest add <name>` for shadcn, `npm install @astryxdesign/core` for Astryx. Compare with the vendored copy; the build uses the version the owner saw.
+13. Put the licence notices beside the parts (React Bits needs its notice kept) and list every part and its licence in `.design/build.md`.
+
+## Outputs
+
+- `.mcp.json` and `components.json` in the project
+- `.design/components/catalog.json`, `catalog.md`
+- `.design/components/picks.md`, the board, and `vendor/`
+- Each variation's parts listed in its rationale
+
+## Tools
+
+- `scripts/catalog.mjs <out-dir>`: one catalog from all reachable sources, grouped by a guessed role. The guess is a starting point; read the descriptions.
+- `scripts/fetch.mjs <dir> <Name...>`: copies React Bits parts (TypeScript + plain CSS) into `<dir>/src/components/`, and prints the npm packages they import.
+- `kit/build.mjs <dir> [--title ...]`: bundles `<dir>/src/main.tsx` and its CSS into one `index.html` that opens from disk, with one React for everything and the Scroll component and its sheet included.
+
+## Best practices
+
+Each of these comes from the run named beside it.
+
+- **The owner picked these by hand on the first run; the agent should have offered them.** seoro-company-site: React Bits' Ballpit was tried on the opening screen and Antigravity became the second candidate (`.design/converge.md`), a panel's layered shadow was taken from a React Bits panel, and the nav bar that narrows into a floating pill was the owner's own request. All came after the owner went looking.
+- **Never add a style nobody asked for.** seoro-company-site: a paper-coloured ground with a fine grid appeared in a mock, and the owner asked where it came from; nobody had asked for it. That is why every pick cites its source.
+- **Check the licence the day a part is picked.** seoro-company-site: Antigravity carried a "check the licence before this ships" note for days. React Bits is MIT + Commons Clause; a site may use it, nobody may sell the part.
+- **One React per page.** While writing this skill: an Astryx part and a React Bits part in one page showed a blank screen ("Cannot read properties of null (reading 'useId')") until the kit pointed every import of React at one copy.
+- **Node's fetch ignores the proxy.** While writing this skill: the catalog reported shadcn unreachable while `curl` reached it. `NODE_USE_ENV_PROXY=1` fixed it.

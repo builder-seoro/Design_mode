@@ -12,7 +12,7 @@ Bundled skills live at `../<name>/SKILL.md` from this file. To run a skill, read
 
 ## How a run works
 
-1. Read `.design/state.json` in the project. If it is missing, create it from `references/state-template.json`.
+1. Read `.design/state.json` in the project. If it is missing, create it from `references/state-template.json`, then run the setup part of the **component-sources** skill (it connects React Bits, shadcn/ui and Astryx and builds the catalog) before stage 01.
 2. Find the first stage that is not complete. A stage is complete when its artifact exists and its status is `done` (auto gate) or `approved` (human gate).
 3. Tell the user which stage you are resuming and why.
 4. Open that stage's file in `stages/` and copy its steps into the todo list verbatim.
@@ -48,6 +48,7 @@ These are not stages. A stage calls them, or you reach for one when its situatio
 - the **layout-audit** skill: scripts that find broken lines, boxes off screen and overlaps, and that compare a built page with its mock. Converge and build run it.
 - the **ground-check** skill: where the project really stands: default branch, deploy, data, what already works. Build runs it first.
 - the **scrolling** skill: one standard for what may scroll, how a bar looks and what never happens, and the one Scroll component. Required on every run; see Scrolling below.
+- the **component-sources** skill: React Bits, shadcn/ui and Astryx connected, one catalog, a shortlist per role from what the owner asked for, and variations composed from it. Set up at the start of a run; moodboard, diverge, gallery and build use it.
 - the **page-sessions** skill: a multi-page site split across sessions, one per page, with this session leading. Converge and build reach for it when there are many or large pages.
 - the **scroll-scene** skill: a section driven by scroll position.
 - the **product-replica** skill: a product's screens rebuilt in the page with invented data.

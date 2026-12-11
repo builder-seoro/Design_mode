@@ -1,0 +1,18 @@
+{
+  "name": "design-mode-variation-kit",
+  "private": true,
+  "type": "module",
+  "description": "Builds a design-mode variation written in React into one index.html that opens from disk.",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "@ui-sdk/core": "0.1.0-beta.25",
+    "@ui-sdk/react": "0.1.0-beta.25",
+    "react": "19.2.0",
+    "react-dom": "19.2.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.10"
+  }
+}
