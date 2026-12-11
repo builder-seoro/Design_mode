@@ -1,0 +1,206 @@
+// Motion for pages, on GSAP. Two parts, one file:
+//   SectionPager  one gesture moves one section, in an eased glide (landing pages).
+//   Reveal        a section's pieces rise, sharpen and fade in as it arrives (anything that should not just appear).
+// Both work on the page (default) or inside any scrolling element (`container`), and both turn off under
+// prefers-reduced-motion. Nothing is ever left hidden.
+import { useEffect } from "react"
+import gsap from "gsap"
+import { ScrollTrigger } from "gsap/ScrollTrigger"
+import { ScrollToPlugin } from "gsap/ScrollToPlugin"
+
+gsap.registerPlugin(ScrollTrigger, ScrollToPlugin)
+
+/* ───────────── shared ───────────── */
+
+type Root = HTMLElement | null | undefined
+const reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches
+const sectionsIn = (root: Root, selector: string) =>
+  (Array.from((root ?? document).querySelectorAll(selector)) as HTMLElement[]).filter((s) => !s.parentElement?.closest(selector) && !s.closest("footer"))
+
+/* ───────────── SectionPager ───────────── */
+
+export const PAGER_EASES = ["expo.out", "power3.out", "back.out(1.3)", "power4.inOut", "expo.inOut", "sine.inOut"] as const
+
+export type SectionPagerProps = {
+  /** What counts as a section. */
+  selector?: string
+  /** Scroll this element instead of the page. */
+  container?: Root
+  /** Seconds the glide takes. */
+  duration?: number
+  /** GSAP ease of the glide. expo.out starts at once and settles softly; back.out overshoots a little. */
+  ease?: string
+  /** Wheel distance (px) one gesture must reach before it moves. Higher is less sensitive. */
+  threshold?: number
+  /** Quiet time (ms) that ends a gesture. A trackpad's momentum tail stays inside one gesture. */
+  quiet?: number
+  /** How much the section being left squashes (0 = none). */
+  squash?: number
+}
+
+// Why it is built this way (researched 2026-12; see skills/motion/SKILL.md):
+// - A Mac trackpad or Magic Mouse sends a stream of wheel events for one flick, and momentum keeps sending them for
+//   about a second after the finger lifts. Paging on every event, or unlocking right after the glide, skips sections.
+//   So deltas are summed per gesture, one move fires past a threshold, and nothing else fires until the wheel has
+//   been quiet for `quiet` ms (GSAP Observer's onStop uses 250 ms; Lenis snap debounces 500 ms).
+// - An ease that starts slowly reads as lag after the hand has moved, so the default starts at once.
+// - A gesture that starts as reading inside a tall section stays reading; it never turns into a jump mid-flick.
+// - Touch is decided on release by distance or flick speed.
+export function SectionPager({ selector = "section", container, duration = 0.85, ease = "expo.out", threshold = 50, quiet = 220, squash = 0 }: SectionPagerProps) {
+  useEffect(() => {
+    if (reduced()) return
+    const el = container ?? null
+    const target: HTMLElement | Window = el ?? window
+    const Y = () => (el ? el.scrollTop : scrollY)
+    const H = () => (el ? el.clientHeight : innerHeight)
+    const top = (s: HTMLElement) => s.getBoundingClientRect().top - (el ? el.getBoundingClientRect().top : 0) + Y()
+    const list = () => sectionsIn(el ?? undefined, el ? selector : "body " + selector)
+    let moving = false, locked = false, acc = 0, lastWheel = 0, quietTimer = 0
+    let mode: "page" | "native" | null = null
+    let touchY = 0, touchT = 0, touchPaging = false
+
+    const current = (secs: HTMLElement[]) => { let i = 0; secs.forEach((s, k) => { if (top(s) <= Y() + H() * 0.5) i = k }); return i }
+    const innerCanScroll = (from: EventTarget | null, dir: number) => {
+      let x = from as HTMLElement | null
+      while (x && x !== el && x !== document.body) {
+        if (x.scrollHeight > x.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(x).overflowY))
+          if (dir > 0 ? x.scrollTop + x.clientHeight < x.scrollHeight - 1 : x.scrollTop > 0) return true
+        x = x.parentElement
+      }
+      return false
+    }
+    // Where one move goes, or null to let the browser scroll (inside a tall section, after the last one).
+    const targetFor = (dir: number): number | null => {
+      const secs = list(); if (!secs.length) return null
+      const i = current(secs), s = secs[i], t = top(s), b = t + s.offsetHeight
+      if (dir > 0) {
+        if (b - (Y() + H()) > H() * 0.15) return null
+        const n = secs[i + 1]; return n ? top(n) : null
+      }
+      if (Y() - t > H() * 0.15) return null
+      const p = secs[i - 1]; if (!p) return null
+      return p.offsetHeight > H() * 1.15 ? top(p) + p.offsetHeight - H() : top(p)
+    }
+    const go = (y: number, dir: number) => {
+      moving = true
+      const secs = list(), from = secs[current(secs)]
+      if (squash && from) gsap.fromTo(from, { scaleY: 1 }, { scaleY: 1 - squash, transformOrigin: dir > 0 ? "50% 0%" : "50% 100%", duration: duration * 0.3, ease: "power2.out", yoyo: true, repeat: 1 })
+      gsap.to(target, { scrollTo: { y, autoKill: false }, duration, ease, overwrite: true, onComplete: () => { moving = false } })
+    }
+    const endGesture = () => { acc = 0; mode = null; if (!moving) locked = false }
+    const wheel = (e: WheelEvent) => {
+      if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
+      const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? H() : 1)
+      const dir = Math.sign(dy); if (!dir) return
+      const now = performance.now()
+      if (now - lastWheel > quiet || (acc && Math.sign(acc) !== dir)) endGesture()
+      lastWheel = now
+      clearTimeout(quietTimer); quietTimer = window.setTimeout(endGesture, quiet)
+      if (moving || locked) { e.preventDefault(); return }
+      if (mode === null) mode = innerCanScroll(e.target, dir) || targetFor(dir) === null ? "native" : "page"
+      if (mode === "native") return
+      const y = targetFor(dir); if (y === null) return
+      e.preventDefault()
+      acc += dy
+      if (Math.abs(acc) >= threshold) { locked = true; acc = 0; go(y, dir) }
+    }
+    const key = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement
+      if (/INPUT|TEXTAREA|SELECT/.test(t.tagName) || t.isContentEditable) return
+      if (el && !el.contains(t) && t !== document.body) return
+      const dir = ["ArrowDown", "PageDown"].includes(e.key) || (e.key === " " && !e.shiftKey) ? 1 : ["ArrowUp", "PageUp"].includes(e.key) || (e.key === " " && e.shiftKey) ? -1 : 0
+      if (!dir) return
+      if (moving) { e.preventDefault(); return }
+      const y = targetFor(dir); if (y === null) return
+      e.preventDefault(); go(y, dir)
+    }
+    const tstart = (e: TouchEvent) => {
+      touchY = e.touches[0].clientY; touchT = performance.now()
+      const secs = list(), s = secs[current(secs)]
+      touchPaging = !!s && s.offsetHeight <= H() * 1.15 && !innerCanScroll(e.target, 1) && !innerCanScroll(e.target, -1)
+    }
+    const tmove = (e: TouchEvent) => { if (moving || touchPaging) e.preventDefault() }
+    const tend = (e: TouchEvent) => {
+      if (moving) return
+      const d = touchY - e.changedTouches[0].clientY, v = Math.abs(d) / Math.max(1, performance.now() - touchT)
+      if (Math.abs(d) < 40 && v < 0.5) return
+      const dir = Math.sign(d)
+      if (!touchPaging && innerCanScroll(e.target, dir)) return
+      const y = targetFor(dir); if (y !== null) go(y, dir)
+    }
+    const on = target as HTMLElement
+    on.addEventListener("wheel", wheel as EventListener, { passive: false })
+    on.addEventListener("touchstart", tstart as EventListener, { passive: true })
+    on.addEventListener("touchmove", tmove as EventListener, { passive: false })
+    on.addEventListener("touchend", tend as EventListener, { passive: true })
+    window.addEventListener("keydown", key)
+    return () => {
+      clearTimeout(quietTimer)
+      on.removeEventListener("wheel", wheel as EventListener)
+      on.removeEventListener("touchstart", tstart as EventListener)
+      on.removeEventListener("touchmove", tmove as EventListener)
+      on.removeEventListener("touchend", tend as EventListener)
+      window.removeEventListener("keydown", key)
+    }
+  }, [selector, container, duration, ease, threshold, quiet, squash])
+  return null
+}
+
+/* ───────────── Reveal ───────────── */
+
+export type RevealProps = {
+  selector?: string
+  container?: Root
+  /** Distance (px) the pieces rise from. */
+  rise?: number
+  /** Blur (px) they sharpen from. */
+  blur?: number
+  /** Seconds between one piece and the next. */
+  stagger?: number
+  /** Seconds each piece takes. */
+  duration?: number
+  /** Also drift up and soften as a section leaves. */
+  depart?: boolean
+}
+
+/** The pieces of a section that move: unwrap single wrappers, then take the children (cards in a grid count one by one). */
+function pieces(section: Element): HTMLElement[] {
+  let box: Element = section
+  while (box.children.length === 1 && !(box.firstElementChild instanceof HTMLCanvasElement)) box = box.firstElementChild!
+  const out: HTMLElement[] = []
+  for (const c of Array.from(box.children) as HTMLElement[]) {
+    const cs = getComputedStyle(c)
+    if (cs.position === "absolute" || cs.position === "fixed" || c.querySelector(":scope > canvas")) continue
+    const grid = /grid|flex/.test(cs.display) && c.children.length > 1 && c.children.length <= 12 && !/^H[1-6]$|^P$/.test(c.tagName)
+    out.push(...(grid ? (Array.from(c.children) as HTMLElement[]) : [c]))
+  }
+  return out
+}
+
+export function Reveal({ selector = "section", container, rise = 36, blur = 8, stagger = 0.08, duration = 0.9, depart = false }: RevealProps) {
+  useEffect(() => {
+    if (reduced()) return
+    const scroller = container ?? undefined
+    const ctx = gsap.context(() => {
+      const secs = sectionsIn(scroller, scroller ? selector : "body " + selector)
+      secs.forEach((s, i) => {
+        const items = pieces(s)
+        if (!items.length) return
+        if (i === 0) {
+          gsap.from(items, { y: rise, opacity: 0, filter: `blur(${blur}px)`, duration: duration * 1.1, ease: "power3.out", stagger, delay: 0.15, clearProps: "filter" })
+        } else {
+          gsap.set(items, { y: rise, opacity: 0, filter: `blur(${blur}px)` })
+          ScrollTrigger.create({ trigger: s, scroller, start: "top 78%", once: true,
+            onEnter: () => gsap.to(items, { y: 0, opacity: 1, filter: "blur(0px)", duration, ease: "power3.out", stagger, clearProps: "filter" }) })
+        }
+        if (depart && i < secs.length - 1)
+          gsap.to(items, { yPercent: -6, opacity: 0.5, ease: "none", immediateRender: false,
+            scrollTrigger: { trigger: s, scroller, start: "bottom 40%", end: "bottom top", scrub: 0.6 } })
+      })
+      ScrollTrigger.refresh()
+      document.fonts?.ready.then(() => ScrollTrigger.refresh())
+    })
+    return () => ctx.revert()
+  }, [selector, container, rise, blur, stagger, duration, depart])
+  return null
+}

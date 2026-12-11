@@ -192,3 +192,32 @@ h2 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
   .top { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 }
 @media (prefers-reduced-motion: reduce) { .frame, .seg-ind { transition: none; } }
+
+/* ── added for 서로 UI (several entries, motion demos) ── */
+.side-group .i { width: 14px; height: 14px; margin-right: 6px; vertical-align: -2px; }
+.hint { margin: 0 0 10px; font-size: 13px; color: var(--muted); }
+.control-wide { grid-column: 1 / -1; }
+.control-wide .segctl { flex-wrap: wrap; }
+.mini { position: relative; width: 100%; height: 440px; border-radius: 14px; overflow: hidden; background: #fff; color: #111; box-shadow: 0 0 0 1px rgba(0,0,0,.08); font-family: Pretendard, system-ui, sans-serif; }
+.mini-scroll { height: 100%; overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain; outline: none; }
+.mini-scroll::-webkit-scrollbar { display: none; }
+.mini-s { min-height: 100%; height: 440px; display: flex; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box; }
+.mini-in { width: 100%; max-width: 560px; }
+.mini-center { text-align: center; }
+.mini-s h3 { font-size: clamp(24px, 4.2vw, 40px); line-height: 1.15; letter-spacing: -.03em; margin: 0 0 12px; font-weight: 800; }
+.mini-s h4 { font-size: 22px; margin: 0 0 16px; letter-spacing: -.02em; }
+.mini-blue { color: #2F5BFF; font-weight: 700; margin: 0 0 18px; }
+.mini-red { color: #E5322D; }
+.mini-btn { display: inline-block; background: #111; color: #fff; border-radius: 999px; padding: 10px 16px; font-size: 13px; font-weight: 600; }
+.mini-btn.light { background: #fff; color: #111; }
+.mini-grey { background: #f4f4f5; }
+.mini-dark { background: #111; color: #fff; }
+.mini-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.mini-cards div { background: #fff; border-radius: 14px; padding: 16px; font-weight: 600; font-size: 14px; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+.mini-form { display: grid; gap: 8px; max-width: 320px; }
+.mini-form span:not(.mini-btn) { border-bottom: 1px solid #444; padding: 10px 0; color: #999; font-size: 14px; }
+.mini-form .mini-btn { justify-self: start; margin-top: 8px; }
+.mini-dots { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); display: grid; gap: 8px; }
+.mini-dots button { width: 7px; height: 7px; border-radius: 99px; border: 0; padding: 0; background: rgba(120,120,130,.45); cursor: pointer; transition: height .3s; }
+.mini-dots button[data-on] { height: 20px; background: #2F5BFF; }
+@media (max-width: 520px) { .mini-cards { grid-template-columns: minmax(0, 1fr); } }
