@@ -58,19 +58,34 @@ body { overflow-x: clip; }
 .scroll-x::-webkit-scrollbar { display: none; }
 .scroll-x > * { flex: none; scroll-snap-align: start; }
 
+/* ── Something wider than its column (a table, a code block) ──────────────── */
+/* Sideways only. Unlike a row of cards it keeps a bar, because nothing peeks in to say there is more. */
+
+.scroll-wide {
+  overflow-x: auto;
+  overflow-y: clip;
+  min-width: 0;
+  max-width: 100%;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  transition: scrollbar-color 160ms ease;
+}
+.scroll-wide:hover, .scroll-wide:focus-within { scrollbar-color: var(--scroll-thumb) transparent; }
+
 /* ── Browsers without scrollbar-color (older Safari): the same look through the WebKit parts ── */
 
 @supports not (scrollbar-color: auto) {
-  .scroll-y::-webkit-scrollbar { width: var(--scroll-size); height: var(--scroll-size); }
-  .scroll-y::-webkit-scrollbar-track { background: transparent; }
-  .scroll-y::-webkit-scrollbar-thumb {
+  :is(.scroll-y, .scroll-wide)::-webkit-scrollbar { width: var(--scroll-size); height: var(--scroll-size); }
+  :is(.scroll-y, .scroll-wide)::-webkit-scrollbar-track { background: transparent; }
+  :is(.scroll-y, .scroll-wide)::-webkit-scrollbar-thumb {
     background: transparent;
     border-radius: 999px;
     border: 3px solid transparent;   /* inset the thumb so it reads thinner than the hit area */
     background-clip: content-box;
   }
-  .scroll-y:hover::-webkit-scrollbar-thumb { background-color: var(--scroll-thumb); }
-  .scroll-y::-webkit-scrollbar-thumb:hover { background-color: var(--scroll-thumb-active); }
+  :is(.scroll-y, .scroll-wide):hover::-webkit-scrollbar-thumb { background-color: var(--scroll-thumb); }
+  :is(.scroll-y, .scroll-wide)::-webkit-scrollbar-thumb:hover { background-color: var(--scroll-thumb-active); }
 }
 
 /* ── "There is more": fade the edge that still has content beyond it ──────── */

@@ -1,0 +1,361 @@
+<title>스크롤 표준</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="스크롤 표준 부품 모음. 목록 칸, 앱 틀, 넓은 표, 카드 줄, 탭 줄, 팝업, 채팅 칸을 미리 보고 코드를 복사한다. 스크롤바 모양과 스크롤 영역 규칙을 한곳에 모은 컴포넌트 라이브러리 문서 페이지다.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style id="base">
+/*BASE*/
+</style>
+<style>
+/* Layout: an app frame. Left, the list of parts; right, one part at a time: name, what it is for, preview or code. */
+:root{
+  --bg:#F5F6F9; --panel:#FFFFFF; --ink:#171A21; --sub:#5A6272; --line:#E1E5EC; --soft:#EDF0F5;
+  --accent:#2F5BFF; --accent-ink:#FFFFFF; --code-bg:#0F1218; --code-ink:#DDE3EE; --ok:#16733B;
+  --pv-light:#FFFFFF; --pv-light-ink:#171A21; --pv-light-line:#E6E9EF; --pv-light-soft:#EEF1F6;
+  --pv-dark:#0E1116; --pv-dark-ink:#F2F4F8; --pv-dark-line:rgba(255,255,255,.14); --pv-dark-soft:rgba(255,255,255,.08);
+  --text:"IBM Plex Sans KR",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0B0D12; --panel:#12151C; --ink:#EEF1F6; --sub:#9AA3B2; --line:#232833; --soft:#1A1E27;
+  --accent:#5C7DFF; --accent-ink:#0B0D12; --code-bg:#07090D; --code-ink:#DDE3EE; --ok:#5BD08A;
+  --scroll-thumb:rgba(255,255,255,.3); --scroll-thumb-active:rgba(255,255,255,.55); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0B0D12; --panel:#12151C; --ink:#EEF1F6; --sub:#9AA3B2; --line:#232833; --soft:#1A1E27;
+  --accent:#5C7DFF; --accent-ink:#0B0D12; --code-bg:#07090D; --code-ink:#DDE3EE; --ok:#5BD08A;
+  --scroll-thumb:rgba(255,255,255,.3); --scroll-thumb-active:rgba(255,255,255,.55); color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 15px/1.6 var(--text);word-break:keep-all;overflow-wrap:break-word}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.app{height:100%;display:grid;grid-template-columns:264px minmax(0,1fr);gap:16px;padding-block:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.side{background:var(--panel);border:1px solid var(--line);border-radius:18px;display:flex;flex-direction:column;min-height:0}
+.brand{padding:18px 18px 12px;display:flex;align-items:baseline;gap:8px}
+.brand b{font-size:18px;font-weight:700;letter-spacing:-.01em}.brand i{width:9px;height:9px;border-radius:50%;background:var(--accent);display:inline-block}
+.brand span{font-size:13px;color:var(--sub);margin-left:auto}
+.nav{padding:0 10px 12px;min-height:0;flex:1}
+.nav h3{margin:14px 8px 6px;font-size:12.5px;font-weight:600;color:var(--sub);letter-spacing:.02em}
+.nav button{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;text-align:left;border:0;background:none;padding:8px 10px;border-radius:10px;font-weight:500}
+.nav button:hover{background:var(--soft)}
+.nav button[aria-current="true"]{background:var(--soft);font-weight:700}
+.nav button small{font-size:11.5px;font-weight:600;color:var(--sub)}
+.main{min-height:0;min-width:0;padding-right:6px}
+.doc{max-width:1040px;display:grid;gap:18px;padding-bottom:40px}
+.crumb{font-size:13.5px;color:var(--sub)}
+h1{margin:0;font-size:clamp(28px,3.4vw,38px);font-weight:700;line-height:1.15;letter-spacing:-.02em;text-wrap:balance}
+.lede{margin:0;font-size:17px;color:var(--sub);max-width:42em}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.seg{display:inline-flex;padding:3px;border-radius:12px;background:var(--soft);gap:2px}
+.seg button{border:0;background:none;border-radius:9px;padding:6px 12px;font-size:14px;font-weight:600;color:var(--sub)}
+.seg button[aria-pressed="true"]{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.sp{flex:1}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.seg button{display:inline-flex;align-items:center;gap:6px}
+.seg.ic button{padding:7px 9px}
+.find{display:flex;gap:6px;padding:0 12px 6px}
+.find input{flex:1;min-width:0;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:14px;padding:0 12px}
+.find button{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:none;font-size:13px;font-weight:600;color:var(--sub);white-space:nowrap}
+.find button span{display:none}
+.find button[aria-pressed="true"]{background:var(--soft);color:var(--ink);border-color:var(--sub)}
+.find button[aria-pressed="true"] svg,.ib[aria-pressed="true"] svg{fill:currentColor}
+.nav .none{margin:14px 10px;color:var(--sub);font-size:14px}
+.nav h3 small{font-weight:500;margin-left:6px;opacity:.8}
+.chip{display:inline-flex;align-items:center;gap:8px;border:0;background:none;padding:6px 8px;border-radius:9px;color:var(--sub)}
+.chip:hover{background:var(--soft);color:var(--ink)}.chip code{font:600 13px var(--mono)}
+.ib{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:11px;border:1px solid var(--line);background:var(--panel)}
+.ib:hover{border-color:var(--sub)}
+.menu-wrap{position:relative}
+.btn{display:inline-flex;align-items:center;gap:6px}
+.menu{position:absolute;right:0;top:calc(100% + 6px);z-index:20;min-width:210px;padding:6px;border-radius:14px;background:var(--panel);border:1px solid var(--line);box-shadow:0 18px 40px -16px rgba(0,0,0,.35);display:grid}
+.menu button{display:flex;align-items:center;gap:10px;border:0;background:none;text-align:left;padding:9px 10px;border-radius:9px;font-size:14px;font-weight:600}
+.menu button:hover,.menu button:focus-visible{background:var(--soft)}
+.toast{margin:-8px 0 0;min-height:1.4em;font-size:13.5px;font-weight:600;color:var(--ok)}
+.size{margin:0 0 10px;font:600 12.5px var(--mono);color:var(--sub);justify-self:center}
+.stage{position:relative}
+.stage.full{position:fixed;inset:0;z-index:30;border-radius:0;border:0;align-content:start;overflow:auto;padding-top:calc(env(safe-area-inset-top,0px) + 56px)}
+.stage .close{position:absolute;right:16px;top:calc(env(safe-area-inset-top,0px) + 12px)}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:11px;padding:7px 13px;font-size:14px;font-weight:600}
+.btn:hover{border-color:var(--sub)}
+.btn.done{color:var(--ok);border-color:var(--ok)}
+.stage{border:1px solid var(--line);border-radius:18px;background:var(--panel);padding:clamp(14px,2.4vw,28px);display:grid;justify-items:center;min-width:0}
+.pv{width:100%;max-width:var(--pv-w,100%);border-radius:14px;padding:clamp(14px,2vw,22px);min-width:0;transition:max-width 260ms cubic-bezier(.19,1,.22,1);
+  background:var(--pv-bg);color:var(--pv-ink);--l:var(--pv-line);--s:var(--pv-soft);border:1px solid var(--l)}
+.pv[data-ground="light"]{--pv-bg:var(--pv-light);--pv-ink:var(--pv-light-ink);--pv-line:var(--pv-light-line);--pv-soft:var(--pv-light-soft);--scroll-thumb:rgba(28,31,37,.28);--scroll-thumb-active:rgba(28,31,37,.5)}
+.pv[data-ground="dark"]{--pv-bg:var(--pv-dark);--pv-ink:var(--pv-dark-ink);--pv-line:var(--pv-dark-line);--pv-soft:var(--pv-dark-soft);--scroll-thumb:rgba(255,255,255,.3);--scroll-thumb-active:rgba(255,255,255,.55)}
+.code{border-radius:18px;background:var(--code-bg);color:var(--code-ink);min-width:0}
+.code h4{margin:0;padding:12px 18px 0;font:600 12.5px var(--mono);color:#8D97A8;display:flex;justify-content:space-between;align-items:center}
+.code h4 button{border:1px solid #2A303B;background:none;color:#C9D1DE;border-radius:8px;padding:3px 10px;font:600 12px var(--text)}
+.code pre{margin:0;padding:10px 18px 16px;font:400 13px/1.65 var(--mono);white-space:pre;tab-size:2;--scroll-thumb:rgba(255,255,255,.3)}
+.notes{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.notes li{padding:12px 16px;border-radius:12px;background:var(--panel);border:1px solid var(--line)}
+.notes b{font-weight:700}
+.rules{margin:0;padding:0;list-style:none;display:grid;gap:8px;counter-reset:r}
+.rules li{counter-increment:r;display:grid;grid-template-columns:2.2em minmax(0,1fr);padding:12px 16px;border-radius:12px;background:var(--panel);border:1px solid var(--line)}
+.rules li::before{content:counter(r);font:600 14px var(--mono);color:var(--accent)}
+.hint{font-size:13.5px;color:var(--sub);margin:0}
+@media (max-width:860px){
+  html,body{height:auto}
+  .app{display:block;height:auto}
+  .side{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;border-radius:14px;margin-bottom:14px}
+  .brand{padding:12px 14px 6px}.brand span{display:none}
+  .find{padding:0 10px 8px}
+  .nav{display:flex;gap:6px;padding:0 10px 10px;overflow-x:auto;scrollbar-width:none}.nav::-webkit-scrollbar{display:none}
+  .nav h3{display:none}.nav button{flex:none;width:auto;white-space:nowrap;padding:7px 12px;background:var(--soft)}.nav button small{display:none}
+  .nav button[aria-current="true"]{background:var(--accent);color:var(--accent-ink)}
+  .main{overflow:visible;padding-right:0}
+}
+@media (prefers-reduced-motion: reduce){.pv{transition:none}}
+
+/* ── demo parts (what the previews are made of). They read --l (line) and --s (soft) from the preview ground. ── */
+.d-list{height:300px}.d-list p,.d-rows p{margin:0;padding:11px 4px;border-bottom:1px solid var(--l);display:flex;justify-content:space-between;gap:12px}.d-list p span{opacity:.6}
+.d-shell{display:grid;grid-template-columns:minmax(120px,180px) minmax(0,1fr);height:340px;border:1px solid var(--l);border-radius:12px;overflow:clip}
+.d-shell nav{border-right:1px solid var(--l);padding:8px}.d-shell nav a{display:block;padding:8px 10px;border-radius:8px;color:inherit;text-decoration:none}.d-shell nav a.on{background:var(--s);font-weight:700}
+.d-shell main{padding:14px 16px}.d-shell main h5{margin:0 0 6px;font-size:16px}.d-shell main p{margin:0 0 12px;opacity:.75}
+.d-table table{color:inherit;border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums}
+.d-table th,.d-table td{padding:10px 16px;text-align:right;border-bottom:1px solid var(--l)}
+.d-table th{font-size:13px;opacity:.65;font-weight:600}
+.d-table th:first-child,.d-table td:first-child{position:sticky;left:0;text-align:left;background:var(--pv-bg);font-weight:600}
+.d-cards{gap:12px;padding-bottom:2px}.d-cards article{width:min(220px,62%);border-radius:14px;background:var(--s);padding:16px;display:grid;gap:6px;min-height:120px}
+.d-cards b{font-size:16px}.d-cards span{opacity:.65;font-size:14px}
+.d-tabs{gap:8px}.d-tabs button{border:1px solid var(--l);background:none;border-radius:999px;padding:8px 16px;font-weight:600;white-space:nowrap}.d-tabs button.on{background:var(--pv-ink);color:var(--pv-bg);border-color:transparent}
+.d-back{background:var(--s);border-radius:12px;padding:20px;display:grid;place-items:center}
+.d-dialog{width:min(420px,100%);max-height:320px;display:flex;flex-direction:column;border-radius:16px;background:var(--pv-bg);border:1px solid var(--l);box-shadow:0 18px 40px -18px rgba(0,0,0,.45)}
+.d-dialog header,.d-dialog footer{flex:none;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.d-dialog header{border-bottom:1px solid var(--l);font-weight:700}.d-dialog footer{border-top:1px solid var(--l);justify-content:flex-end}
+.d-dialog .body{min-height:0;padding:14px 18px}.d-dialog .body p{margin:0 0 12px}
+.d-dialog footer button{border-radius:10px;border:1px solid var(--l);background:none;padding:7px 14px;font-weight:600}.d-dialog footer button.go{background:#2F5BFF;border-color:#2F5BFF;color:#fff}
+.d-chat{height:320px;display:flex;flex-direction:column-reverse;gap:8px;padding-right:4px}
+.d-chat p{margin:0;max-width:78%;padding:9px 13px;border-radius:14px;background:var(--s)}.d-chat p.me{align-self:flex-end;background:#2F5BFF;color:#fff}
+.d-page{border:1px solid var(--l);border-radius:12px;height:320px;position:relative;scroll-padding-top:60px}
+.d-page header{position:sticky;top:0;height:48px;display:flex;align-items:center;gap:14px;padding:0 14px;background:var(--pv-bg);border-bottom:1px solid var(--l);font-weight:700;z-index:1}
+.d-page header a{font-weight:600;font-size:14px;color:#2F5BFF}
+.d-page section{padding:16px 14px;min-height:240px;border-bottom:1px solid var(--l)}.d-page h5{margin:0 0 8px;font-size:17px}
+</style>
+
+<div class="app">
+  <aside class="side">
+    <div class="brand"><b>스크롤 표준</b><i></i><span id="count"></span></div>
+    <div class="find">
+      <label class="sr" for="filter">부품 찾기</label>
+      <input id="filter" type="search" placeholder="찾기..." autocomplete="off">
+      <button type="button" id="only-saved" aria-pressed="false" title="저장한 것만 보기"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z"/></svg><span>저장한 것</span></button>
+    </div>
+    <nav class="nav scroll-y" id="nav" aria-label="부품"></nav>
+  </aside>
+  <main class="main scroll-y" id="main">
+    <div class="doc">
+      <p class="crumb" id="crumb"></p>
+      <h1 id="name"></h1>
+      <p class="lede" id="desc"></p>
+      <div class="bar" id="bar">
+        <div class="seg" role="group" aria-label="보기"><button type="button" data-view="preview" aria-pressed="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg>미리보기</button><button type="button" data-view="code" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg>코드</button></div>
+        <button type="button" class="chip" id="copy-class" title="클래스 이름 복사"><code id="cls"></code><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.500 4h-7A2.500 2.500 0 0 0 4 6.500v7A2.500 2.500 0 0 0 6.500 16H8"/></svg></button>
+        <span class="sp"></span>
+        <div class="menu-wrap">
+          <button type="button" class="btn" id="ai-btn" aria-haspopup="true" aria-expanded="false" aria-controls="ai-menu">AI용 복사<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+          <div class="menu" id="ai-menu" role="menu" hidden>
+            <button type="button" role="menuitem" data-ai="config"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4c-2 0-3 1-3 3v2.500c0 1.300-.8 2.200-2 2.500 1.200.3 2 1.200 2 2.500V17c0 2 1 3 3 3M16 4c2 0 3 1 3 3v2.500c0 1.300.8 2.200 2 2.500-1.200.3-2 1.200-2 2.500V17c0 2-1 3-3 3"/></svg>설정 복사</button>
+            <button type="button" role="menuitem" data-ai="install"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l5 5-5 5M12 18h8"/></svg>설치 명령 복사</button>
+            <button type="button" role="menuitem" data-ai="markdown"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>마크다운으로 복사</button>
+            <button type="button" role="menuitem" data-ai="prompt"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.800 5.200L19 10l-5.200 1.800L12 17l-1.800-5.200L5 10l5.200-1.800z"/><path d="M19 15l.7 2.300L22 18l-2.300.7L19 21l-.7-2.300L16 18l2.300-.7z"/></svg>프롬프트 복사</button>
+          </div>
+        </div>
+        <button type="button" class="ib" id="save" aria-pressed="false" title="저장"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z"/></svg></button>
+        <div class="seg ic" role="group" aria-label="바탕" id="grounds"><button type="button" data-ground="light" aria-pressed="true" title="밝은 바탕"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.500M12 19.500V22M2 12h2.500M19.500 12H22M5 5l1.800 1.800M17.200 17.200L19 19M19 5l-1.800 1.800M6.800 17.200L5 19"/></svg></button><button type="button" data-ground="dark" aria-pressed="false" title="어두운 바탕"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.500A8 8 0 0 1 9.500 4a7 7 0 1 0 10.500 10.500z"/></svg></button></div>
+        <div class="seg ic" role="group" aria-label="화면 크기" id="widths"><button type="button" data-w="100%" aria-pressed="true" title="컴퓨터"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></button><button type="button" data-w="768px" aria-pressed="false" title="태블릿 768"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.500"/><path d="M11 17.500h2"/></svg></button><button type="button" data-w="390px" aria-pressed="false" title="휴대폰 390"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2.500"/><path d="M11 17.500h2"/></svg></button></div>
+        <div class="seg ic" role="group" aria-label="미리보기 조작" id="tools"><button type="button" id="full" title="크게 보기"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button><button type="button" id="reload" title="처음 상태로"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.500-4M4 4v4h4M4 13a8 8 0 0 0 14.500 4M20 20v-4h-4"/></svg></button></div>
+      </div>
+      <p class="toast" id="toast" role="status" aria-live="polite"></p>
+      <div class="stage" id="stage"><button type="button" class="ib close" id="unfull" title="닫기" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><p class="size" id="size"></p><div class="pv" id="pv" data-ground="light"></div></div>
+      <div id="codes" hidden></div>
+      <ul class="notes" id="notes"></ul>
+      <p class="hint" id="hint"></p>
+    </div>
+  </main>
+</div>
+
+<script>
+const BASE = document.getElementById("base").textContent.trim();
+const names = ["가나물류","다라식품","마바건설","사아상사","자차유통","타파전자","하나정밀","두리제약","세모기획","네모운수","바른건설","푸른바이오","한솔사무기기","새봄디자인"];
+const rows = (n) => names.slice(0, n).map((x, i) => `  <p>${x}<span>${["견적","계약","정산","상담"][i % 4]}</span></p>`).join("\n");
+
+const RULES = [
+  "페이지가 스크롤됩니다. 그 밖에는 거의 아무것도 스크롤되지 않습니다.",
+  "따로 스크롤되어도 되는 것은 넷뿐입니다: 앱의 고정된 틀, 화면보다 긴 팝업, 칸보다 넓은 표나 코드, 옆으로 늘어선 줄.",
+  "같은 방향으로 스크롤 안에 스크롤을 두지 않습니다. 안쪽 것은 내용만큼 늘어납니다.",
+  "막대는 가늘고, 홈이 투명하고, 마우스를 올렸을 때만 보입니다. 색은 바탕을 따라갑니다.",
+  "옆으로 넘기는 줄에는 막대가 없습니다. 다음 것이 걸쳐 보이는 것으로 더 있음을 알립니다.",
+  "내용이 더 있는 쪽 가장자리는 흐려지고, 끝에 닿으면 흐림이 사라집니다.",
+  "칸의 끝에 닿아도 뒤의 페이지가 따라 움직이지 않습니다. 팝업이 열려 있으면 페이지는 멈춥니다.",
+  "막대가 나타나도 내용이 옆으로 밀리지 않습니다.",
+  "페이지는 옆으로 스크롤되지 않습니다.",
+  "링크로 이동하면 고정된 머리글 아래에 멈춥니다.",
+  "읽는 사이트는 페이지 막대를 숨겨도 됩니다. 앱은 남깁니다.",
+];
+
+const PARTS = [
+  { id: "start", group: "시작하기", name: "기본 시트", tag: "",
+    desc: "모든 부품이 기대는 스타일 한 장과 규칙 열한 가지. 프로젝트의 전체 스타일에 한 번 붙여 넣고, 색 토큰 두 개만 프로젝트 색에 맞춥니다.",
+    rules: true, css: BASE,
+    notes: ["<b>토큰</b> <code>--scroll-thumb</code>, <code>--scroll-thumb-active</code>를 밝은 바탕과 어두운 바탕용으로 맞춥니다.", "<b>머리글 높이</b> <code>--header-h</code>를 머리글을 정의하는 곳에서 정하면, 링크로 이동할 때 그만큼 아래에 멈춥니다."] },
+  { id: "list", group: "아래로", name: "목록 칸", tag: "scroll-y",
+    desc: "높이가 정해진 칸 안에서 목록이 아래로 스크롤됩니다. 옆 패널의 목록, 검색 결과, 알림에 씁니다.",
+    html: `<div class="d-list scroll-y scroll-fade">\n${rows(14)}\n</div>`,
+    css: `.d-list { height: 300px; }   /* 높이를 정한 곳이 스크롤되는 곳입니다 */`,
+    notes: ["<b>언제 쓰지 않나</b> 페이지 본문 한가운데의 목록. 그때는 높이를 정하지 말고 페이지가 길어지게 둡니다.", "<b>흐림</b> <code>scroll-fade</code>는 위아래에 내용이 더 있을 때만 가장자리를 흐립니다."] },
+  { id: "shell", group: "아래로", name: "앱 틀", tag: "scroll-y ×2",
+    desc: "옆 메뉴는 그대로 있고 본문 칸만 스크롤됩니다. 관리 화면, CRM, ERP 같은 앱의 뼈대입니다.",
+    html: `<div class="d-shell">\n  <nav class="scroll-y">\n    <a class="on">회사</a><a>사람</a><a>영업기회</a><a>할 일</a><a>메모</a><a>대시보드</a><a>자동화</a><a>워크플로우</a><a>모니터링</a><a>에이전트</a><a>캠페인</a><a>설정</a>\n  </nav>\n  <main class="d-rows scroll-y scroll-fade">\n    <h5>전체 회사</h5>\n    <p>이 칸만 스크롤됩니다. 옆 메뉴는 따로 움직입니다.</p>\n${rows(12).replace(/^/gm, "  ")}\n  </main>\n</div>`,
+    css: `.d-shell { display: grid; grid-template-columns: minmax(120px, 180px) minmax(0, 1fr); height: 340px; }\n/* 실제 화면에서는 height: 100dvh. 틀 안의 두 칸이 각각 scroll-y 입니다. */`,
+    notes: ["<b>두 칸은 나란히</b> 있을 뿐 하나가 다른 하나 안에 있지 않습니다. 그래서 규칙 3에 걸리지 않습니다.", "<b>본문 칸 안</b>의 표나 목록에는 다시 높이를 정하지 않습니다. 본문 칸이 이미 스크롤됩니다."] },
+  { id: "table", group: "옆으로", name: "넓은 표", tag: "scroll-wide",
+    desc: "칸보다 넓은 표는 표만 옆으로 스크롤됩니다. 첫 열은 제자리에 남습니다. 코드 블록에도 같은 클래스를 씁니다.",
+    html: `<div class="d-table scroll-wide">\n  <table>\n    <tr><th>상호</th><th>공급가액</th><th>세액</th><th>합계금액</th><th>작성일자</th><th>상태</th><th>담당</th><th>문서 번호</th></tr>\n${names.slice(0, 7).map((n, i) => `    <tr><td>${n}</td><td>${(4200000 - i * 513000).toLocaleString()}</td><td>${(420000 - i * 51300).toLocaleString()}</td><td>${(4620000 - i * 564300).toLocaleString()}</td><td>2026-12-0${i + 1}</td><td>전송완료</td><td>관리자</td><td>TI-202612-00${54 - i}</td></tr>`).join("\n")}\n  </table>\n</div>`,
+    css: `.d-table table { border-collapse: collapse; white-space: nowrap; }\n.d-table th:first-child, .d-table td:first-child { position: sticky; left: 0; background: var(--pv-bg); }`,
+    notes: ["<b>막대가 있는 이유</b> 카드 줄과 달리 표는 걸쳐 보이는 것이 없어서, 마우스를 올리면 가는 막대가 나옵니다.", "<b>페이지는 그대로</b> 표가 아무리 넓어도 페이지가 옆으로 밀리지 않습니다."] },
+  { id: "cards", group: "옆으로", name: "카드 줄", tag: "scroll-x",
+    desc: "카드가 옆으로 늘어서고, 손가락이나 휠로 넘깁니다. 막대 없이 다음 카드가 걸쳐 보입니다.",
+    html: `<div class="d-cards scroll-x scroll-fade">\n${names.slice(0, 9).map((n) => `  <article><b>${n}</b><span>이번 달 견적 3건</span></article>`).join("\n")}\n</div>`,
+    css: `.d-cards { gap: 12px; }\n.d-cards article { width: min(220px, 62%); }   /* 화면 폭에 딱 맞추지 않습니다. 다음 카드가 걸쳐야 합니다 */`,
+    notes: ["<b>카드 폭</b>을 칸 폭의 약수로 두지 않습니다. 딱 떨어지면 더 있다는 것을 알 수 없습니다.", "<b>붙는 정도</b>는 느슨합니다(proximity). 멈춘 자리 가까운 카드에만 붙습니다."] },
+  { id: "tabs", group: "옆으로", name: "탭·칩 줄", tag: "scroll-x",
+    desc: "분류 탭이나 선택 칩이 한 줄에 다 들어가지 않을 때. 줄을 바꾸지 않고 옆으로 넘깁니다.",
+    html: `<div class="d-tabs scroll-x scroll-fade">\n  <button class="on">전체</button><button>구축 사례</button><button>DX·AX 가이드</button><button>리뷰</button><button>소식</button><button>오픈소스</button><button>행사</button><button>채용</button><button>공지</button>\n</div>`,
+    css: `.d-tabs { gap: 8px; }\n.d-tabs button { white-space: nowrap; }`,
+    notes: ["<b>휴대폰에서 확인</b> 끝까지 밀었을 때 페이지가 따라 움직이지 않아야 합니다. 시트가 막아 둡니다."] },
+  { id: "dialog", group: "겹쳐 뜨는 것", name: "팝업", tag: "scroll-y",
+    desc: "제목과 버튼은 제자리에 있고 가운데 본문만 스크롤됩니다. 열려 있는 동안 뒤의 페이지는 움직이지 않습니다.",
+    html: `<div class="d-back">\n  <div class="d-dialog" role="dialog" aria-label="이용약관">\n    <header>이용약관<span>✕</span></header>\n    <div class="body scroll-y scroll-fade">\n      <p>이용자가 서비스에 입력하거나 저장한 자료는 이용자의 것입니다.</p>\n      <p>이용자는 구독 기간 중 언제든지 자료를 파일로 내보낼 수 있습니다.</p>\n      <p>회사는 구독이 중지된 날부터 30일 동안 자료를 보관합니다.</p>\n      <p>이 기간이 지나면 복구할 수 없는 방법으로 삭제합니다.</p>\n      <p>사내 서버에 설치하는 방식에서는 자료가 이용자의 서버에 저장됩니다.</p>\n      <p>서비스의 사용과 유지보수는 구독 기간 동안 제공합니다.</p>\n    </div>\n    <footer><button>닫기</button><button class="go">동의</button></footer>\n  </div>\n</div>`,
+    css: `.d-dialog { max-height: 320px; display: flex; flex-direction: column; }   /* 실제로는 max-height: min(640px, 86dvh) */\n.d-dialog header, .d-dialog footer { flex: none; }\n.d-dialog .body { min-height: 0; }   /* 이 한 줄이 없으면 본문이 줄어들지 않아 팝업이 화면을 넘칩니다 */`,
+    notes: ["<b>페이지 멈춤</b> <code>&lt;dialog open&gt;</code>을 쓰면 시트가 알아서 멈춥니다. 직접 만든 팝업은 <code>html</code>에 <code>scroll-locked</code>를 붙입니다.", "<b>본문 안</b>에 또 스크롤되는 칸을 넣지 않습니다."] },
+  { id: "chat", group: "아래로", name: "채팅·기록 칸", tag: "scroll-y",
+    desc: "새 글이 아래에 붙고 화면이 늘 맨 아래에 머뭅니다. 채팅, 작업 기록, 실행 로그에 씁니다.",
+    html: `<div class="d-chat scroll-y scroll-fade">\n  <p class="me">네, 그 시간 좋습니다.</p>\n  <p>목요일 오후 2시에 찾아뵙겠습니다.</p>\n  <p class="me">배차표를 엑셀로 만드는 데 매일 한 시간이 듭니다.</p>\n  <p>가장 번거로운 업무 하나만 알려 주시겠어요?</p>\n  <p class="me">무료 현장 진단을 신청하고 싶습니다.</p>\n  <p>안녕하세요. 무엇을 도와드릴까요?</p>\n  <p class="me">안녕하세요.</p>\n</div>`,
+    css: `.d-chat { height: 320px; display: flex; flex-direction: column-reverse; }\n/* 거꾸로 쌓으면 스크립트 없이도 늘 맨 아래에서 시작합니다. 마크업은 최신 글이 먼저입니다. */`,
+    notes: ["<b>순서</b> 마크업에서는 가장 새 글이 맨 위에 옵니다. 화면에서는 맨 아래에 보입니다."] },
+  { id: "page", group: "페이지", name: "페이지 자체", tag: "html",
+    desc: "페이지 전체에 한 번 정하는 것들: 머리글 아래에 멈추기, 옆으로 밀리지 않기, 읽는 사이트의 막대 숨기기.",
+    html: `<div class="d-page scroll-y">\n  <header>서로AI <a href="#p-a">서비스</a><a href="#p-b">사례</a><a href="#p-c">문의</a></header>\n  <section id="p-a"><h5>서비스</h5>위 링크를 눌러 보세요. 제목이 머리글에 가려지지 않고 그 아래에 멈춥니다.</section>\n  <section id="p-b"><h5>사례</h5>scroll-padding-top이 머리글 높이만큼 자리를 남깁니다.</section>\n  <section id="p-c"><h5>문의</h5>맨 끝입니다.</section>\n</div>`,
+    css: `:root { --header-h: 48px; }\nhtml { scroll-padding-top: calc(var(--header-h) + 16px); }   /* 기본 시트에 들어 있습니다 */\nbody { overflow-x: clip; }                                    /* hidden이 아니라 clip */\nhtml.page-bar-hidden { scrollbar-width: none; }               /* 읽는 사이트만 */`,
+    notes: ["<b>clip을 쓰는 이유</b> <code>overflow-x: hidden</code>은 body를 스크롤 칸으로 만들어 고정 요소(sticky)를 망가뜨립니다.", "<b>막대 숨기기</b>는 위에서 아래로 읽는 사이트에만 씁니다. 앱은 지금 어디쯤인지 알려 주는 막대가 필요합니다.", "미리보기는 페이지를 작은 칸으로 흉내 낸 것입니다. 실제로는 <code>html</code>에 적용합니다."] },
+];
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+const state = { id: "start", view: "preview", ground: "light", w: "100%", saved: [], onlySaved: false, q: "", full: false };
+try { const s = JSON.parse(localStorage.getItem("scroll-std") || "{}"); if (s.ground) state.ground = s.ground; if (Array.isArray(s.saved)) state.saved = s.saved; } catch {}
+const remember = () => { try { localStorage.setItem("scroll-std", JSON.stringify({ ground: state.ground, saved: state.saved })); } catch {} };
+const say = (text) => { const t = $("toast"); t.textContent = text; clearTimeout(say.t); say.t = setTimeout(() => (t.textContent = ""), 2200); };
+
+function buildNav() {
+  const q = state.q.trim().toLowerCase();
+  const shown = PARTS.filter((p) => (!state.onlySaved || state.saved.includes(p.id)) && (!q || (p.name + p.tag + p.desc).toLowerCase().includes(q)));
+  const groups = [...new Set(shown.map((p) => p.group))];
+  $("nav").innerHTML = groups.length
+    ? groups.map((g) => { const items = shown.filter((p) => p.group === g);
+        return `<h3>${g}<small>${items.length}</small></h3>` + items.map((p) => `<button type="button" data-id="${p.id}" aria-current="${p.id === state.id}">${p.name}<small>${p.tag}</small></button>`).join(""); }).join("")
+    : `<p class="none">${state.onlySaved ? "저장한 부품이 없습니다. 부품 화면의 저장 버튼을 누르면 여기에 모입니다." : "찾는 부품이 없습니다."}</p>`;
+  $("count").textContent = `부품 ${PARTS.length - 1}개`;
+}
+
+const TOKENS = { "--scroll-thumb": "rgba(28, 31, 37, .28)", "--scroll-thumb-active": "rgba(28, 31, 37, .5)", "--scroll-size": "10px", "--scroll-fade": "28px", "--header-h": "머리글 높이" };
+
+function configText(p) {
+  return JSON.stringify({ name: p.name, class: p.tag || null, description: p.desc, tokens: TOKENS,
+    requires: "scroll.css (기본 시트)", html: p.html || null, css: p.id === "start" ? null : p.css, notes: (p.notes || []).map((n) => n.replace(/<[^>]+>/g, "")) }, null, 2);
+}
+function installText() {
+  return ["mkdir -p styles", "cat > styles/scroll.css <<'CSS'", BASE, "CSS", "# 그다음 전체 스타일에서 불러옵니다:  @import \"./styles/scroll.css\";"].join("\n");
+}
+function markdownText(p) {
+  const out = [`# ${p.name}`, "", p.desc, ""];
+  if (p.id === "start") out.push("## 규칙", ...RULES.map((r, i) => `${i + 1}. ${r}`), "", "## scroll.css", "```css", BASE, "```");
+  else out.push(`클래스: \`${p.tag}\` · 기본 시트(scroll.css)가 있어야 합니다.`, "", "## HTML", "```html", p.html, "```", "", "## CSS", "```css", p.css, "```");
+  if (p.notes?.length) out.push("", "## 알아 둘 것", ...p.notes.map((n) => "- " + n.replace(/<\/?b>/g, "**").replace(/<\/?code>/g, "`").replace(/&lt;/g, "<").replace(/&gt;/g, ">")));
+  return out.join("\n");
+}
+
+function aiText(p) {
+  const lines = ["아래 스크롤 표준을 그대로 따라 구현해 주세요.", "", "## 규칙", ...RULES.map((r, i) => `${i + 1}. ${r}`), ""];
+  if (p.id !== "start") lines.push(`## 만들 것: ${p.name}`, p.desc, "", "### HTML", "```html", p.html, "```", "", "### 이 부품의 CSS", "```css", p.css, "```", "");
+  lines.push("## 기본 시트 (프로젝트 전체 스타일에 한 번만 넣습니다)", "```css", BASE, "```", "", "스크롤바를 따로 꾸미는 CSS를 다른 곳에 쓰지 마세요. 스크롤 안에 같은 방향의 스크롤을 넣지 마세요.");
+  return lines.join("\n");
+}
+
+async function copy(text, what) {
+  let ok = true;
+  try { await navigator.clipboard.writeText(text); }
+  catch {
+    const ta = document.createElement("textarea"); ta.value = text; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;left:0;top:0;opacity:.01";
+    document.body.appendChild(ta); ta.select(); ok = false; try { ok = document.execCommand("copy"); } catch {}
+    ta.remove();
+  }
+  say(ok ? `${what} 복사했습니다` : "복사하지 못했습니다. 코드 보기에서 직접 선택해 주세요");
+}
+function menu(open) { $("ai-menu").hidden = !open; $("ai-btn").setAttribute("aria-expanded", open); if (open) $("ai-menu").querySelector("button").focus(); }
+function full(on) { state.full = on; $("stage").classList.toggle("full", on); $("unfull").hidden = !on; document.documentElement.classList.toggle("scroll-locked", on); if (!on) $("full").focus(); }
+
+function codeBlock(title, text, key) {
+  return `<div class="code"><h4>${title}<button type="button" data-copy="${key}">복사</button></h4><pre class="scroll-wide">${esc(text)}</pre></div>`;
+}
+
+function render() {
+  const p = PARTS.find((x) => x.id === state.id) || PARTS[0];
+  buildNav();
+  $("cls").textContent = p.tag || "scroll.css";
+  $("save").setAttribute("aria-pressed", state.saved.includes(p.id)); $("save").title = state.saved.includes(p.id) ? "저장 취소" : "저장";
+  $("only-saved").setAttribute("aria-pressed", state.onlySaved);
+  $("crumb").textContent = `스크롤 표준 › ${p.group} › ${p.name}`;
+  $("name").textContent = p.name; $("desc").textContent = p.desc;
+  const hasPreview = !p.rules;
+  const view = hasPreview ? state.view : "code";
+  document.querySelectorAll("[data-view]").forEach((b) => { b.setAttribute("aria-pressed", b.dataset.view === view); b.disabled = !hasPreview && b.dataset.view === "preview"; });
+  document.querySelectorAll("[data-ground]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.ground === state.ground));
+  document.querySelectorAll("[data-w]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.w === state.w));
+  $("grounds").hidden = $("widths").hidden = $("tools").hidden = !hasPreview || view !== "preview";
+  $("size").textContent = state.w === "100%" ? "컴퓨터 · 칸 폭 전체" : state.w === "768px" ? "태블릿 · 768px" : "휴대폰 · 390px";
+  $("stage").hidden = view !== "preview";
+  $("codes").hidden = view !== "code";
+  const pv = $("pv"); pv.dataset.ground = state.ground; pv.style.setProperty("--pv-w", state.w);
+  pv.innerHTML = hasPreview ? p.html : "";
+  $("codes").innerHTML = p.rules
+    ? `<ol class="rules">${RULES.map((r) => `<li>${r}</li>`).join("")}</ol><div style="height:14px"></div>` + codeBlock("scroll.css", p.css, "css")
+    : `<div style="display:grid;gap:14px">${codeBlock("HTML", p.html, "html")}${codeBlock("이 부품의 CSS", p.css, "css")}</div>`;
+  $("notes").innerHTML = (p.notes || []).map((n) => `<li>${n}</li>`).join("");
+  $("hint").textContent = hasPreview && view === "preview" ? "칸 위에 마우스를 올리면 막대가 나타납니다. 끝까지 내려 보세요. 페이지는 따라 움직이지 않습니다." : "";
+  $("main").scrollTop = 0;
+}
+
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("button");
+  if (!t || !t.closest("#ai-btn, #ai-menu")) menu(false);
+  if (!t) return;
+  const p = PARTS.find((x) => x.id === state.id);
+  if (t.dataset.id) { state.id = t.dataset.id; state.view = "preview"; location.hash = t.dataset.id; }
+  else if (t.dataset.view) state.view = t.dataset.view;
+  else if (t.dataset.ground) { state.ground = t.dataset.ground; remember(); }
+  else if (t.dataset.w) state.w = t.dataset.w;
+  else if (t.dataset.copy) return copy(p[t.dataset.copy], t.dataset.copy.toUpperCase() + "를");
+  else if (t.id === "copy-class") return copy(p.tag || "scroll.css", "클래스 이름을");
+  else if (t.id === "ai-btn") return menu($("ai-menu").hidden);
+  else if (t.dataset.ai) { menu(false); const k = t.dataset.ai;
+    return copy(k === "config" ? configText(p) : k === "install" ? installText() : k === "markdown" ? markdownText(p) : aiText(p),
+      { config: "설정을", install: "설치 명령을", markdown: "마크다운을", prompt: "프롬프트를" }[k]); }
+  else if (t.id === "save") { state.saved = state.saved.includes(p.id) ? state.saved.filter((x) => x !== p.id) : [...state.saved, p.id]; remember(); say(state.saved.includes(p.id) ? "저장했습니다" : "저장을 취소했습니다"); }
+  else if (t.id === "only-saved") state.onlySaved = !state.onlySaved;
+  else if (t.id === "full") return full(true);
+  else if (t.id === "unfull") return full(false);
+  else if (t.id === "reload") { render(); return say("처음 상태로 되돌렸습니다"); }
+  else return;
+  render();
+});
+document.addEventListener("keydown", (e) => { if (e.key !== "Escape") return; if (!$("ai-menu").hidden) { menu(false); $("ai-btn").focus(); } else if (state.full) full(false); });
+$("filter").addEventListener("input", (e) => { state.q = e.target.value; buildNav(); });
+// links inside the "페이지 자체" preview scroll the little page, not the document
+$("pv").addEventListener("click", (e) => { const a = e.target.closest('a[href^="#p-"]'); if (!a) return; e.preventDefault(); document.querySelector(a.getAttribute("href"))?.scrollIntoView({ behavior: "smooth", block: "start" }); });
+function fromHash() { const id = location.hash.slice(1); if (PARTS.some((p) => p.id === id)) state.id = id; render(); }
+addEventListener("hashchange", fromHash);
+fromHash();
+</script>
