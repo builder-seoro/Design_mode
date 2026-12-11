@@ -37,69 +37,33 @@ const usage = (s: Record<string, any>) => {
   return `import { Scroll } from "@/components/scroll"\n\nexport function Activity() {\n  return (\n    <Scroll${attrs.length ? " " + attrs.join(" ") : ""} label="최근 활동" style={{ height: 360 }}>\n      {/* 내용 */}\n    </Scroll>\n  )\n}`
 }
 
-const NAMES = ["가나물류", "다라식품", "마바건설", "사아상사", "자차유통", "타파전자", "하나정밀", "두리제약", "세모기획", "네모운수", "바른건설", "푸른바이오", "한솔사무기기", "새봄디자인", "다온물산", "빛나래조명", "모아컴퓨터", "가온전자"]
-const ACTS = ["견적서를 보냈습니다", "계약을 맺었습니다", "정산을 마쳤습니다", "상담을 요청했습니다", "세금계산서를 발행했습니다", "배차를 바꿨습니다"]
-
+/** Dummy content only: grey glass boxes, so the scrolling is the only thing to look at. */
 function Demo({ s }: { s: Record<string, any> }) {
-  if (s.axis === "x") {
+  const common = { show: s.show, hideDelay: s.hideDelay, size: s.size }
+  if (s.axis === "x")
     return (
-      <div className="demo-card demo-wide">
-        <header><b>이번 달 거래처</b><span>{NAMES.length}곳</span></header>
-        <Scroll axis="x" show={s.show} hideDelay={s.hideDelay} size={s.size} fade={s.fade} label="이번 달 거래처">
-          <ul className="demo-row">
-            {NAMES.map((n, i) => (
-              <li key={n}><b>{n}</b><span>견적 {(i % 4) + 1}건</span><em>{(1200 + i * 375).toLocaleString()}만 원</em></li>
-            ))}
-          </ul>
+      <div className="glass-stage glass-stage-x">
+        <Scroll axis="x" {...common} fade={s.fade} label="가로 스크롤 예시">
+          <div className="glass-row">{Array.from({ length: 14 }, (_, i) => <div key={i} className="glass glass-card" />)}</div>
         </Scroll>
       </div>
     )
-  }
-  if (s.axis === "both") {
-    const cols = ["상호", "공급가액", "세액", "합계금액", "작성일자", "상태", "담당", "문서 번호"]
+  if (s.axis === "both")
     return (
-      <div className="demo-card demo-wide">
-        <header><b>전자세금계산서</b><span>{NAMES.length}건</span></header>
-        <Scroll axis="both" show={s.show} hideDelay={s.hideDelay} size={s.size} fade={false} label="전자세금계산서" className="demo-table-scroll">
-          <table className="demo-table">
-            <thead><tr>{cols.map((c) => <th key={c}>{c}</th>)}</tr></thead>
-            <tbody>
-              {NAMES.map((n, i) => (
-                <tr key={n}>
-                  <td>{n}</td>
-                  <td>{(4200000 - i * 213000).toLocaleString()}</td>
-                  <td>{(420000 - i * 21300).toLocaleString()}</td>
-                  <td>{(4620000 - i * 234300).toLocaleString()}</td>
-                  <td>2026-12-{String((i % 9) + 1).padStart(2, "0")}</td>
-                  <td>{i % 5 === 3 ? "전송 실패" : "전송 완료"}</td>
-                  <td>관리자</td>
-                  <td>TI-202612-{String(90 - i).padStart(4, "0")}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      <div className="glass-stage">
+        <Scroll axis="both" {...common} fade={false} label="양방향 스크롤 예시">
+          <div className="glass-grid">{Array.from({ length: 96 }, (_, i) => <div key={i} className="glass glass-cell" />)}</div>
         </Scroll>
       </div>
     )
-  }
   return (
-    <div className="demo-card">
-      <header><b>최근 활동</b><span>오늘</span></header>
-      <Scroll show={s.show} hideDelay={s.hideDelay} size={s.size} fade={s.fade} label="최근 활동" className="demo-list-scroll">
-        <ul className="demo-list">
-          {NAMES.map((n, i) => (
-            <li key={n}>
-              <i style={{ background: `hsl(${(i * 47) % 360} 55% 58%)` }}>{n[0]}</i>
-              <div><b>{n}</b><span>{ACTS[i % ACTS.length]}</span></div>
-              <time>{i < 3 ? `${(i + 1) * 4}분 전` : `${i - 1}시간 전`}</time>
-            </li>
-          ))}
-        </ul>
+    <div className="glass-stage">
+      <Scroll {...common} fade={s.fade} label="세로 스크롤 예시">
+        <div className="glass-col">{Array.from({ length: 16 }, (_, i) => <div key={i} className="glass glass-line" />)}</div>
       </Scroll>
     </div>
   )
 }
-
 
 export const scroll: Entry = {
   slug: "scroll",
