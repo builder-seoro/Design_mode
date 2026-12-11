@@ -186,10 +186,17 @@ h2 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
 .mini-scroll { height: 100%; overflow-y: auto; scrollbar-width: none; overscroll-behavior: contain; outline: none; }
 .mini-scroll::-webkit-scrollbar { display: none; }
 .mini-s { height: 440px; display: flex; align-items: center; justify-content: center; padding: 28px 44px 28px 28px; box-sizing: border-box; }
-.mini-s .glass { width: 100%; height: 100%; }
+.mini-s > .glass { width: 100%; height: 100%; }
 .mini-dots { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); display: grid; gap: 8px; }
 .mini-dots button { width: 7px; height: 7px; border-radius: 99px; border: 0; padding: 0; background: var(--glass-edge); cursor: pointer; transition: height .3s; }
 .mini-dots button[data-on] { height: 20px; background: #2F5BFF; }
+.glass-hold { width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: clamp(20px, 5%, 48px); box-sizing: border-box; }
+.skel { border-radius: 999px; background: var(--glass-hi); opacity: .7; }
+.skel-t { width: 55%; height: 26px; }
+.skel-l { width: 85%; height: 12px; opacity: .45; }
+.skel-s { width: 140px; height: 34px; margin-top: 6px; }
+.skel-row { display: flex; gap: 12px; }
+.skel-card { flex: 1; height: 96px; border-radius: 16px; }
 .glass-stage > .scroll { position: absolute; inset: 0; }
 .glass-col { display: grid; gap: 12px; padding: 20px; }
 .glass-line { height: 64px; border-radius: 16px; }
