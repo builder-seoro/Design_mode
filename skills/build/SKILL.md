@@ -25,7 +25,7 @@ Copy these into the todo list before you start.
 2. Read the project's own instructions and conventions before writing code.
 3. Plan the build in small units that each end in something you can look at. Read the site's shape from `.design/state.json`: one route for a one-page site, one route per page in the content map for a multi-page site. With many or large pages, use the **page-sessions** skill.
 4. Implement in the project's stack. Take content from the content map and values from `DESIGN.md`, not from memory of the prototype.
-5. Install the chosen parts from `.design/components/picks.md` with the ids recorded there, compare them with `.design/components/vendor/`, and keep their licence notices (the **component-sources** skill, steps 12 and 13).
+5. Install the chosen parts from `.design/components/picks.md` with the ids recorded there, compare them with `.design/components/vendor/`, and keep their licence notices (the **component-sources** skill, steps 13 and 14).
 6. Put the logo kit's site files in place if `.design/logo/kit/` exists: tab icon, app icons, share image. Replace what the old site had.
 7. Run the project's own checks after each unit, and the **layout-audit** skill's parity scripts after each page. Apply the **scrolling** skill to every screen: every region that scrolls is `<Scroll>` from that skill's `library/src/scroll.tsx` on ui-sdk, and its script shows no NOT-SCROLL line. If the project is not React, stop and ask the owner first.
 8. Write `.design/build.md`: what was built, where, and how it differs from the converged page and why.

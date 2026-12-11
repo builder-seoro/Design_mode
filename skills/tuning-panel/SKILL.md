@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 > Status: draft v0. The steps come from the source video. Best practices are added only after this skill has been run on a real project. Do not invent them.
 
-Make the detail live and hand over the knobs. Apply the **principle-build-disposable-tools** skill.
+Make the detail live and hand over the knobs. Variations already carry a panel for their parts (the **component-sources** kit's `@design-mode/tune`); start from the values the owner chose there, in `.design/components/picks.md`. Apply the **principle-build-disposable-tools** skill.
 
 ## Inputs
 
