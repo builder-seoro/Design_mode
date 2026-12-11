@@ -21,7 +21,7 @@ The source video has no separate step for this. It is added here because a desig
 Copy these into the todo list before you start.
 
 1. Run the project's own checks: lint, types, tests, build.
-2. Open every page at desktop and phone widths and screenshot it. Look at each screenshot.
+2. Open every page in the content map's page list (one, for a one-page site) at desktop and phone widths and screenshot it. Look at each screenshot.
 3. Check every link, form, and interactive control by using it.
 4. Run the **scrolling** skill's script on every page. Any NOT-SCROLL, NESTED or LEAKS line is a failure.
 5. Check keyboard access, focus visibility, text contrast, and reduced-motion behaviour.
