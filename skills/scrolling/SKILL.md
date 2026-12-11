@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 > Status: v0, written 2026-12 at the owner's request after the first real run (seoro-company-site): "scrolling is what always looks bad in the interfaces I get." The sheet and the checking script were run in a browser; the standard has not yet been through a whole project. Not in the video.
 
-Scrolling goes wrong by default. Left alone, a browser gives every overflowing box its own thick grey bar, lets boxes scroll inside boxes, and moves the page behind a panel when the panel reaches its end. None of that is chosen; it is what happens when nobody decides. This skill is the decision, made once. Apply the **principle-one-source-of-parameters** skill: one sheet, two colour tokens, three classes.
+Scrolling goes wrong by default. Left alone, a browser gives every overflowing box its own thick grey bar, lets boxes scroll inside boxes, and moves the page behind a panel when the panel reaches its end. None of that is chosen; it is what happens when nobody decides. This skill is the decision, made once. Apply the **principle-one-source-of-parameters** skill: one sheet, two colour tokens, four classes.
 
 This is about scrolling as a surface. A section whose content is driven by scroll position is the **scroll-scene** skill.
 
@@ -42,12 +42,12 @@ Copy these into the todo list before you start.
 1. Run `scripts/scrollers.js` on every screen at a wide and a narrow size. It lists each element that really scrolls and what is wrong with it: NESTED, BARE, LEAKS, SHIFTS, PAGE-X, TWO-BARS.
 2. For each scroller, ask whether it has one of the four reasons in rule 2. If not, remove the fixed height or the `overflow` that made it scroll, and let the page carry it.
 3. For each NESTED, decide which of the two is the scroller. The other grows.
-4. Copy `references/scroll.css` into the project's global sheet. Map `--scroll-thumb` and `--scroll-thumb-active` to the project's tokens for light and dark grounds, and set `--header-h` where the header is defined.
+4. Pick the parts the screen needs from `references/library.html` (open it in a browser). Copy `references/scroll.css` into the project's global sheet. Map `--scroll-thumb` and `--scroll-thumb-active` to the project's tokens for light and dark grounds, and set `--header-h` where the header is defined.
 5. Give each remaining scroller `scroll-y` or `scroll-x`, and `scroll-fade` where the edge should show there is more. Remove any scrollbar styling written by hand elsewhere.
 6. A row inside a grid or flex column: check the column did not grow to the row's full width. The sheet sets `min-width: 0` on the row; the column may need it too.
 7. Decide, with the user if it has not been said, whether the page's own bar is hidden (rule 11).
 8. Run the script again until every line reads `ok` or `only the page scrolls`.
-9. Look at it in a browser that draws classic scrollbars, with the pointer over a region and away from it, on a light and a dark ground. An automated browser usually hides scrollbars; turn that off or you will be checking nothing. `references/demo.html` shows the before and after side by side.
+9. Look at it in a browser that draws classic scrollbars, with the pointer over a region and away from it, on a light and a dark ground. An automated browser usually hides scrollbars; turn that off or you will be checking nothing. `references/demo.html` shows the before and after side by side, and `references/library.html` shows each part (list pane, app frame, wide table, card row, tab row, dialog, chat pane, the page itself) with a preview at desktop, tablet and phone widths on light and dark grounds, its code, and four ways to copy it for an agent: configuration, install command, markdown, prompt.
 10. Check on a touch device or emulation: rows swipe and snap, a dialog's end does not drag the page.
 11. Write the standard into the project's rules file, in one short section, so the next screen starts from it.
 
@@ -66,3 +66,4 @@ Each of these comes from the run named beside it.
 - **A sideways row breaks its column unless told not to.** seoro-company-site, while writing this skill: the demo page's two-column grid grew to several screens wide because a row of cards set the column's minimum width. `min-width: 0` on the row and `minmax(0, 1fr)` on the column fixed it.
 - **Screenshots from an automated browser lie about scrollbars.** seoro-company-site, while writing this skill: the first before-and-after picture showed no bars on either side, because the test browser hides them by default. With that default off, the left side showed the grey bars, the arrows and a white track on a dark panel.
 - **Run the script on pages you think are fine.** seoro-company-site: on the finished site it reported one row of category tabs that let a sideways swipe leak into the page on a phone.
+- **Show the standard as parts, not as rules.** seoro-company-site, while writing this skill: the owner pointed at a component library's documentation page and asked for the standard in that form. `references/library.html` is built from `library.src.html` and `scroll.css` by `scripts/build-library.py`, so the sheet shown and copied there is the sheet itself.
