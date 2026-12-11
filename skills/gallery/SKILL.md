@@ -18,7 +18,7 @@ An internal tool, not part of the site. Apply the **principle-build-disposable-t
 
 Copy these into the todo list before you start.
 
-1. Build one page at `.design/gallery/index.html` that shows every variation as a cover: a screenshot of its first screen at desktop and phone width, its number, a short name, and the parts it was built from (from its `rationale.md`). Clicking a cover opens that variation's own page, the real HTML, not a picture. Each variation page gets a fixed "back to the list" button.
+1. Build one page at `.design/gallery/index.html` that shows every variation as a cover: a screenshot of its first screen at desktop and phone width, its number, a short name, and the parts it was built from (from its `rationale.md`). Clicking a cover opens that variation's own page, the real HTML, not a picture. Each variation page gets a fixed "back to the list" button. Each also carries its tuning panel ("조정") from the **component-sources** kit, and the gallery says so in one line.
 2. Add a way to open each variation at full size and step to the next and previous.
 3. Add pinning. Pinned variations move to the top.
 4. Persist pins and the user's notes to `.design/pins.json`.

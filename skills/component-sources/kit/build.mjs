@@ -20,7 +20,7 @@ const res = await build({
   jsx: "automatic", legalComments: "none", loader: { ".png": "dataurl", ".jpg": "dataurl", ".svg": "dataurl", ".woff2": "dataurl" },
   nodePaths: [join(kit, "node_modules")],
   // One React for everything: a component package that brings its own copy breaks hooks.
-  alias: { "@design-mode/scroll": scroll, react: join(kit, "node_modules/react"), "react-dom": join(kit, "node_modules/react-dom") },
+  alias: { "@design-mode/scroll": scroll, "@design-mode/tune": join(kit, "tune.tsx"), react: join(kit, "node_modules/react"), "react-dom": join(kit, "node_modules/react-dom") },
   define: { "process.env.NODE_ENV": '"production"' },
 })
 const js = res.outputFiles.find((f) => f.path.endsWith(".js"))?.text.replace(/<\/script/gi, "<\\/script") || ""
