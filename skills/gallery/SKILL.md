@@ -18,12 +18,12 @@ An internal tool, not part of the site. Apply the **principle-build-disposable-t
 
 Copy these into the todo list before you start.
 
-1. Build one page at `.design/gallery/index.html` that lists every variation with a preview.
+1. Build one page at `.design/gallery/index.html` that lists every variation with a preview and, beside it, the parts it was built from (from its `rationale.md`).
 2. Add a way to open each variation at full size and step to the next and previous.
 3. Add pinning. Pinned variations move to the top.
 4. Persist pins and the user's notes to `.design/pins.json`.
 5. Tell the user how to open it. Wait for them to pin.
-6. Ask what they liked in each pin and record their words in `.design/pins.json`.
+6. Ask what they liked in each pin and record their words in `.design/pins.json`, including which parts they liked.
 
 ## Outputs
 

@@ -16,6 +16,7 @@ Many cheap, complete attempts, each in one shot. The video does this 16 times. A
 - `.design/content-map.md`
 - `.design/moodboard/`
 - the site's shape in `.design/state.json`
+- `.design/components/picks.md`
 
 ## Steps
 
@@ -23,9 +24,9 @@ Copy these into the todo list before you start.
 
 1. Set the count. Default 16.
 2. Write the shared brief: the content map, the reference images, and the instruction to one-shot a complete page. Every variation gets the same brief. For a multi-page site, each variation makes the home page and one inner page from the list (the one with the most different layout, often a post or a case), with the shared header and footer linking between them; the rest is built in converge.
-3. Decide how the variations will differ. Record the method you used in the Outputs note so it can be judged after the run.
+3. Decide how the variations will differ. One axis is always the combination of parts from `.design/components/picks.md`: build each variation from them with the **component-sources** skill's kit, and list its parts in `rationale.md`. Record the method you used in the Outputs note so it can be judged after the run.
 4. Fan out one subagent per variation, each with its own folder `.design/variations/<nn>/`. Follow the Subagents section of the **yc-mode** skill.
-5. Each variation is one self-contained page that opens from disk, plus a short rationale. Every region that scrolls uses the **scrolling** skill's component: copy `references/scroll-standalone.js` into the folder and mark the region `data-scroll`. Put this in the shared brief.
+5. Each variation is one self-contained page that opens from disk, plus a short rationale. Every region that scrolls uses the **scrolling** skill's component: in a variation built with the **component-sources** kit, `import { Scroll } from "@design-mode/scroll"`; in a hand-written HTML page, copy `references/scroll-standalone.js` into the folder and mark the region `data-scroll`. Put this in the shared brief.
 6. When all return, open every variation, run the **scrolling** skill's script on it, and check it renders, has no NOT-SCROLL line, uses real content, and leaks nothing marked not public. Drop one that fails and say so.
 7. Screenshot each variation for the gallery.
 

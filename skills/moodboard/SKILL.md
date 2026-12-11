@@ -25,11 +25,13 @@ Copy these into the todo list before you start.
 4. Name what the references share. This is the direction.
 5. Name what only one reference does and whether it is worth keeping.
 6. Write `.design/moodboard/analysis.md` with the shared direction first, then one short entry per reference.
+7. Run the shortlist part of the **component-sources** skill: candidates for each role from the catalog, each tied to what the owner asked for, written to `.design/components/picks.md`, and a board that shows them live. Show the board with the analysis; the owner approves both at this gate.
 
 ## Outputs
 
 - `.design/moodboard/` with the saved references
 - `.design/moodboard/analysis.md`
+- `.design/components/picks.md` and its board
 
 ## Best practices
 
