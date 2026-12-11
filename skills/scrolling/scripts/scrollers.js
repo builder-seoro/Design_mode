@@ -1,8 +1,8 @@
 // Lists every element on a page that really scrolls, and what is wrong with it by the scrolling standard:
 //   NESTED    it scrolls the same way as an ancestor that also scrolls (a scroller inside a scroller)
-//   BARE      it shows the browser's default bar (no scrollbar-width / scrollbar-color set)
+//   NOT-SCROLL it scrolls but is not the Scroll component (library/src/scroll.tsx, or data-scroll with references/scroll-standalone.js)
 //   LEAKS     scrolling past its end moves the page behind it (no overscroll-behavior)
-//   SHIFTS    a default bar that takes space when it appears, moving the content
+//   (a preview inside [data-scroll-demo] on a docs page is not counted as NESTED)
 //   PAGE-X    the page itself scrolls sideways
 //   TWO-BARS  both <html> and <body> scroll
 // node scrollers.js <page.html | url> [more pages...]        CHROMIUM=/path uses an installed browser
@@ -35,12 +35,13 @@ const url = (t) => (/^https?:\/\//.test(t) ? t : "file://" + path.resolve(t));
             const c = getComputedStyle(el);
             const problems = [];
             for (let a = el.parentElement; a && a !== body; a = a.parentElement) {
+              if (el.closest("[data-scroll-demo]")) break; // a preview of a component on a docs page
               if (scrolls(a, axis)) { problems.push(`NESTED in ${name(a)}`); break; }
             }
-            if (c.scrollbarWidth === "auto" && c.scrollbarColor === "auto") problems.push("BARE");
+            const isScroll = el.matches('[data-slot="scroll-area-viewport"]');
+            if (!isScroll) problems.push("NOT-SCROLL");
             const over = axis === "y" ? c.overscrollBehaviorY : c.overscrollBehaviorX;
             if (over === "auto") problems.push("LEAKS");
-            if (axis === "y" && c.scrollbarGutter === "auto" && c.scrollbarWidth === "auto") problems.push("SHIFTS");
             out.push(`${axis} ${name(el)}: ${problems.length ? problems.join(", ") : "ok"}`);
           }
         });

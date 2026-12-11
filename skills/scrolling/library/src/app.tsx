@@ -404,7 +404,7 @@ export function App() {
 
               <TabsPanel value="preview">
                 <div className="stage" ref={stage}>
-                  <div className="frame" style={{ width: frameWidth ? `min(${frameWidth}px, 100%)` : "100%" }}>
+                  <div className="frame" data-scroll-demo="" style={{ width: frameWidth ? `min(${frameWidth}px, 100%)` : "100%" }}>
                     <Demo key={run} s={s} />
                   </div>
                   <button type="button" className="handle" aria-label="Drag to resize the preview" onPointerDown={startResize}

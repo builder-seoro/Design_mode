@@ -30,3 +30,12 @@ const banner = `/* React (MIT) and ui-sdk ${version} (Apache-2.0, vercel-labs/ui
 const page = readFileSync(here("template.html"), "utf8").replace("/*CSS*/", () => styles).replace("/*JS*/", () => banner + js)
 writeFileSync(here("../references/library.html"), page)
 console.log(`wrote references/library.html, ${(page.length / 1024).toFixed(0)} KB`)
+
+// ../references/scroll-standalone.js: the same Scroll for plain HTML mocks.
+const solo = await build({
+  entryPoints: [new URL("src/standalone.tsx", import.meta.url).pathname],
+  bundle: true, minify: true, write: false, format: "iife", target: "es2020", jsx: "automatic", legalComments: "none",
+  define: { "process.env.NODE_ENV": '"production"', __SCROLL_CSS__: JSON.stringify(css) },
+})
+writeFileSync(here("../references/scroll-standalone.js"), banner + solo.outputFiles[0].text)
+console.log(`wrote references/scroll-standalone.js, ${(solo.outputFiles[0].text.length / 1024).toFixed(0)} KB`)

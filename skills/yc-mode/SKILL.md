@@ -47,10 +47,20 @@ These are not stages. A stage calls them, or you reach for one when its situatio
 - the **reposition** skill: the user changes who the site is for or what it sells after the content map is approved. Stop the stage and run it.
 - the **layout-audit** skill: scripts that find broken lines, boxes off screen and overlaps, and that compare a built page with its mock. Converge and build run it.
 - the **ground-check** skill: where the project really stands: default branch, deploy, data, what already works. Build runs it first.
-- the **scrolling** skill: one standard for what may scroll, how a bar looks and what never happens. Run it on any screen with a list, a panel, a dialog or a row, before showing it.
+- the **scrolling** skill: one standard for what may scroll, how a bar looks and what never happens, and the one Scroll component. Required on every run; see Scrolling below.
 - the **scroll-scene** skill: a section driven by scroll position.
 - the **product-replica** skill: a product's screens rebuilt in the page with invented data.
 - the **blog-post** skill: one post, researched, in a fixed order, approved by the owner.
+
+## Scrolling
+
+Every region that scrolls, in every variation, mock, prototype and build of every run, is the **scrolling** skill's `Scroll` component. The owner asked for this after the first run. There is no other scrollbar: no browser default, no hand-styled `::-webkit-scrollbar`, no other library's scroll area.
+
+- In a plain HTML page (diverge, converge, a mock): load `skills/scrolling/references/scroll-standalone.js` and give each region `data-scroll="y"`, `"x"` or `"both"`.
+- In a React build: install `@ui-sdk/react` and `@ui-sdk/core`, copy `library/src/scroll.tsx` and `scroll.css`, and use `<Scroll>`.
+- In a build that is not React: stop and ask the owner before you choose anything else.
+- Before showing any page, run `skills/scrolling/scripts/scrollers.js` on it. A line reading NOT-SCROLL means a region scrolls without the component; fix it before you show the page.
+- Put this rule in each subagent brief that makes a page.
 
 ## Keeping the run honest
 
