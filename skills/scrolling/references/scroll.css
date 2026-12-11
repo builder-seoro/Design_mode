@@ -1,19 +1,27 @@
-/* Scrolling, one standard (scrolling skill). Copy into the project's global sheet and map the two
-   colour tokens to the project's own. Nothing here needs a script.
+/* Scrolling, one standard (scrolling skill). Copy into the project's global sheet, load scroll.js once,
+   and map the two colour tokens to the project's own.
+
+   The look is the one Apple's systems use: no track, no arrows, no reserved space. A thin rounded
+   bar floats over the content, appears while you scroll, fades out when you stop, and grows a little
+   when the pointer is on it. scroll.js draws that bar on every desktop system, so Windows and Linux
+   get the same thing as a Mac. Phones and tablets keep their own bar, which already looks like this.
 
    The rules in one breath: the page scrolls and almost nothing else does; a region that must scroll
-   says so with one of these classes; its bar is thin, sits on a clear track and shows only while the
-   pointer is over the region; scrolling never leaks from a region into the page behind it. */
+   says so with one of these classes; scrolling never leaks from a region into the page behind it. */
 
 :root {
-  --scroll-thumb: rgba(28, 31, 37, .28);        /* on light grounds */
-  --scroll-thumb-active: rgba(28, 31, 37, .5);
-  --scroll-size: 10px;                           /* bar thickness where the browser lets us set it */
+  --scroll-thumb: rgba(0, 0, 0, .42);            /* on light grounds */
+  --scroll-thumb-active: rgba(0, 0, 0, .6);
+  --scroll-track: rgba(0, 0, 0, .06);            /* shown only while the pointer is on the bar */
+  --scroll-bar: 7px;                             /* thickness at rest */
+  --scroll-bar-active: 11px;                     /* thickness under the pointer */
+  --scroll-inset: 3px;                           /* distance from the edge */
   --scroll-fade: 28px;                           /* how far content fades at an edge that has more */
 }
 .on-dark, [data-theme="dark"] {
-  --scroll-thumb: rgba(255, 255, 255, .3);
-  --scroll-thumb-active: rgba(255, 255, 255, .55);
+  --scroll-thumb: rgba(255, 255, 255, .46);
+  --scroll-thumb-active: rgba(255, 255, 255, .66);
+  --scroll-track: rgba(255, 255, 255, .1);
 }
 
 /* ── The page ─────────────────────────────────────────────────────────────── */
@@ -21,29 +29,19 @@
 /* Fixed headers must not cover what a link jumps to. Set --header-h where the header is defined. */
 html { scroll-padding-top: calc(var(--header-h, 0px) + 16px); }
 
-/* A site meant to be read top to bottom (marketing, a document) may hide the page bar: the page is the
-   scroller and the content shows there is more. An app keeps it. Opt in on <html>. */
-html.page-bar-hidden { scrollbar-width: none; }
-html.page-bar-hidden::-webkit-scrollbar { display: none; }
-
 /* Never let the page scroll sideways. `clip`, not `hidden`: hidden makes <body> a scroller and breaks sticky. */
 body { overflow-x: clip; }
 
-/* ── A region that scrolls down ───────────────────────────────────────────── */
+/* ── The three kinds of region ────────────────────────────────────────────── */
 
+/* 1. Scrolls down: a list, a pane, a dialog's body, a log. */
 .scroll-y {
   overflow-y: auto;
   overflow-x: clip;
   overscroll-behavior: contain;      /* reaching the end does not start scrolling the page behind */
-  scrollbar-gutter: stable;          /* the bar appearing does not shift the content */
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
-  transition: scrollbar-color 160ms ease;
 }
-.scroll-y:hover, .scroll-y:focus-within { scrollbar-color: var(--scroll-thumb) transparent; }
 
-/* ── A row that scrolls sideways (cards, tabs, chips) ─────────────────────── */
-
+/* 2. A row you swipe sideways: cards, tabs, chips. No bar at all; the next item peeks in. */
 .scroll-x {
   display: flex;
   min-width: 0;                      /* inside a grid or flex parent, a row must not push its column wider */
@@ -52,44 +50,61 @@ body { overflow-x: clip; }
   overflow-y: clip;
   overscroll-behavior-x: contain;
   scroll-snap-type: x proximity;
-  scrollbar-width: none;             /* a row shows there is more by letting the next item peek in */
-  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
 }
 .scroll-x::-webkit-scrollbar { display: none; }
 .scroll-x > * { flex: none; scroll-snap-align: start; }
 
-/* ── Something wider than its column (a table, a code block) ──────────────── */
-/* Sideways only. Unlike a row of cards it keeps a bar, because nothing peeks in to say there is more. */
-
+/* 3. Wider than its column: a table, a code block. Sideways, with the same floating bar. */
 .scroll-wide {
   overflow-x: auto;
   overflow-y: clip;
   min-width: 0;
   max-width: 100%;
   overscroll-behavior-x: contain;
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
-  transition: scrollbar-color 160ms ease;
 }
-.scroll-wide:hover, .scroll-wide:focus-within { scrollbar-color: var(--scroll-thumb) transparent; }
 
-/* ── Browsers without scrollbar-color (older Safari): the same look through the WebKit parts ── */
+/* ── The bar ──────────────────────────────────────────────────────────────── */
 
-@supports not (scrollbar-color: auto) {
-  :is(.scroll-y, .scroll-wide)::-webkit-scrollbar { width: var(--scroll-size); height: var(--scroll-size); }
-  :is(.scroll-y, .scroll-wide)::-webkit-scrollbar-track { background: transparent; }
-  :is(.scroll-y, .scroll-wide)::-webkit-scrollbar-thumb {
-    background: transparent;
-    border-radius: 999px;
-    border: 3px solid transparent;   /* inset the thumb so it reads thinner than the hit area */
-    background-clip: content-box;
-  }
-  :is(.scroll-y, .scroll-wide):hover::-webkit-scrollbar-thumb { background-color: var(--scroll-thumb); }
-  :is(.scroll-y, .scroll-wide)::-webkit-scrollbar-thumb:hover { background-color: var(--scroll-thumb-active); }
+/* Before scroll.js has run, or without it: the thinnest bar the browser offers, on a clear track. */
+.scroll-y, .scroll-wide { scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) transparent; }
+
+/* Once scroll.js has taken a region over, the browser's own bar goes and the floating one replaces it. */
+.scroll-floating, html.scroll-floating { scrollbar-width: none; }
+.scroll-floating::-webkit-scrollbar, html.scroll-floating::-webkit-scrollbar { display: none; }
+
+/* The floating bar. scroll.js creates these in one fixed layer and places them over their regions. */
+.scroll-bars { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; overflow: clip; }
+.scroll-bar {
+  position: absolute;
+  opacity: 0;
+  border-radius: 999px;
+  pointer-events: auto;
+  touch-action: none;
+  transition: opacity 420ms ease 0ms, background-color 160ms ease;
+}
+.scroll-bar.is-on { opacity: 1; transition: opacity 90ms ease, background-color 160ms ease; }
+.scroll-bar > i {
+  position: absolute;
+  border-radius: 999px;
+  background: var(--scroll-thumb);
+  transition: background-color 160ms ease, inset 160ms ease;
+}
+.scroll-bar.v { width: calc(var(--scroll-bar-active) + var(--scroll-inset) * 2); }
+.scroll-bar.h { height: calc(var(--scroll-bar-active) + var(--scroll-inset) * 2); }
+.scroll-bar.v > i { right: var(--scroll-inset); width: var(--scroll-bar); transition: background-color 160ms ease, width 160ms ease; }
+.scroll-bar.h > i { bottom: var(--scroll-inset); height: var(--scroll-bar); transition: background-color 160ms ease, height 160ms ease; }
+.scroll-bar:hover, .scroll-bar.is-held { background: var(--scroll-track); }
+.scroll-bar:hover > i, .scroll-bar.is-held > i { background: var(--scroll-thumb-active); }
+.scroll-bar.v:hover > i, .scroll-bar.v.is-held > i { width: var(--scroll-bar-active); }
+.scroll-bar.h:hover > i, .scroll-bar.h.is-held > i { height: var(--scroll-bar-active); }
+
+@media (prefers-reduced-motion: reduce) {
+  .scroll-bar, .scroll-bar.is-on, .scroll-bar > i { transition: none; }
 }
 
 /* ── "There is more": fade the edge that still has content beyond it ──────── */
-/* Add .scroll-fade to a .scroll-y or .scroll-x. Where the browser cannot tie it to the scroll position,
+/* Add .scroll-fade to any of the three. Where the browser cannot tie it to the scroll position,
    nothing fades, which is better than a fade that never goes away. */
 
 @supports (animation-timeline: scroll()) {
@@ -106,7 +121,7 @@ body { overflow-x: clip; }
   .scroll-y.scroll-fade {
     mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-a), #000 calc(100% - var(--fade-b)), transparent);
   }
-  .scroll-x.scroll-fade {
+  :is(.scroll-x, .scroll-wide).scroll-fade {
     animation-timeline: scroll(self inline), scroll(self inline);
     mask-image: linear-gradient(to right, transparent, #000 var(--fade-a), #000 calc(100% - var(--fade-b)), transparent);
   }
@@ -114,4 +129,4 @@ body { overflow-x: clip; }
 
 /* ── While a dialog is open the page behind it does not move ──────────────── */
 
-html:has(dialog[open]), html.scroll-locked { overflow: hidden; scrollbar-gutter: stable; }
+html:has(dialog[open]), html.scroll-locked { overflow: hidden; }
