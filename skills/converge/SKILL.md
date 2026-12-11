@@ -23,7 +23,7 @@ Copy these into the todo list before you start.
 2. Pick the base: the pin that carries the most of what the user said they liked.
 3. From each other pin, name the one or two things worth carrying over. Not most of it.
 4. Rebuild those parts inside the base by hand so the page stays coherent. Do not paste sections together.
-5. Write the result to `.design/converged/index.html`. For a multi-page site, build every page in the content map's page list under `.design/converged/`, from one generator that shares the header, footer and styles.
+5. Write the result to `.design/converged/index.html`. For a multi-page site, build every page in the content map's page list under `.design/converged/`, from one generator that shares the header, footer and styles. With many or large pages, use the **page-sessions** skill.
 6. Write `.design/converge.md`: the base and why, each graft and its source, and what you left out and why.
 7. Run the **layout-audit** skill on the result before you show it, and again before every later preview. Run the **scrolling** skill's script with it; every region that scrolls is the Scroll component (`data-scroll` with `scroll-standalone.js`), and no line reads NOT-SCROLL.
 8. Log every round after that in `.design/converge.md`: what the user asked, what changed, what you decided on your own. If the user changes who the site is for or what it sells, stop and run the **reposition** skill.
