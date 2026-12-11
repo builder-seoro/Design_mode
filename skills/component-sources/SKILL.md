@@ -42,13 +42,14 @@ Copy these into the todo list before you start.
 ### Compose, in the diverge stage
 
 9. Each variation is built from the shortlist: a different combination per variation, recorded in its `rationale.md` (which part fills which role). Use the kit: fetch, write `src/main.tsx`, build to `index.html`. Every scrolling region is the Scroll component (`import { Scroll } from "@design-mode/scroll"`).
-10. Keep a copy of every fetched part's source under `.design/components/vendor/<Name>/`. The registries change; the copy makes a rerun produce the same page.
-11. The gallery shows each variation's parts beside it, so a pin also says which parts were liked.
+10. Give every variation a tuning panel for its main parts: `import { useTune, TunePanel } from "@design-mode/tune"`, one `useTune(part, knobs, plainNames)` per part with the props worth adjusting (size, count, shape, colour, speed) and plain Korean names for the owner, and `<TunePanel />` once. Values persist in the viewer's browser; "값 복사" gives JSON the owner pastes back. Write pasted values into `picks.md` as that part's props.
+11. Keep a copy of every fetched part's source under `.design/components/vendor/<Name>/`. The registries change; the copy makes a rerun produce the same page.
+12. The gallery shows each variation's parts beside it, so a pin also says which parts were liked.
 
 ### Carry into the build
 
-12. Install the chosen parts into the real project from the same ids: `npx shadcn@latest add @react-bits/<Name>-TS-TW` (or `-TS-CSS` without Tailwind), `npx shadcn@latest add <name>` for shadcn, `npm install @astryxdesign/core` for Astryx. Compare with the vendored copy; the build uses the version the owner saw.
-13. Put the licence notices beside the parts (React Bits needs its notice kept) and list every part and its licence in `.design/build.md`.
+13. Install the chosen parts into the real project from the same ids: `npx shadcn@latest add @react-bits/<Name>-TS-TW` (or `-TS-CSS` without Tailwind), `npx shadcn@latest add <name>` for shadcn, `npm install @astryxdesign/core` for Astryx. Compare with the vendored copy; the build uses the version the owner saw.
+14. Put the licence notices beside the parts (React Bits needs its notice kept) and list every part and its licence in `.design/build.md`.
 
 ## Outputs
 
@@ -61,6 +62,7 @@ Copy these into the todo list before you start.
 
 - `scripts/catalog.mjs <out-dir>`: one catalog from all reachable sources, grouped by a guessed role. The guess is a starting point; read the descriptions.
 - `scripts/fetch.mjs <dir> <Name...>`: copies React Bits parts (TypeScript + plain CSS) into `<dir>/src/components/`, and prints the npm packages they import.
+- `kit/tune.tsx` (`@design-mode/tune`): the tuning panel. Knobs: `[value, min, max, step]` slider, `"#rrggbb"` colour, boolean switch, `[value, [options]]` choice.
 - `kit/build.mjs <dir> [--title ...]`: bundles `<dir>/src/main.tsx` and its CSS into one `index.html` that opens from disk, with one React for everything and the Scroll component and its sheet included.
 
 ## Best practices
@@ -72,5 +74,6 @@ Each of these comes from the run named beside it.
 - **Check the licence the day a part is picked.** seoro-company-site: Antigravity carried a "check the licence before this ships" note for days. React Bits is MIT + Commons Clause; a site may use it, nobody may sell the part.
 - **One React per page.** While writing this skill: an Astryx part and a React Bits part in one page showed a blank screen ("Cannot read properties of null (reading 'useId')") until the kit pointed every import of React at one copy.
 - **A rerun lands close, but only as close as the records.** seoro-company-site, replay test 2026-12-11: four variations were built from the soul, the content map, the moodboard analysis and the owner's quoted words, without seeing the site. All four kept the light ground, black and one blue, the exact headline, the pill menu and a dot field. They missed three things, each traced to the records: Antigravity came out as blue dashes, not the tuned ring of dots, because its props were never written down; one variation used Ballpit, which the owner had already turned down, because the shortlist did not drop rejected parts; and step names and FAQ answers were invented where the content map had none.
+- **Knobs come with the variations, not after the build.** Same replay: the owner asked for sliders as soon as the gallery appeared. With a panel on the first-screen part, Antigravity changed from blue dashes to round dots (shape "sphere", larger size), close to the site's tuned look, in two moves.
 - **A brief never overrides the owner's words.** Same replay: the brief said "black and one blue only", the owner had asked for "DX" and "원인" in red on one poster, and every variation followed the brief. Briefs now quote the records instead of restating them.
 - **Node's fetch ignores the proxy.** While writing this skill: the catalog reported shadcn unreachable while `curl` reached it. `NODE_USE_ENV_PROXY=1` fixed it.
