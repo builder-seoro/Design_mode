@@ -50,7 +50,7 @@ These are not stages. A stage calls them, or you reach for one when its situatio
 - the **scrolling** skill: one standard for what may scroll, how a bar looks and what never happens, and the one Scroll component. Required on every run; see Scrolling below.
 - the **component-sources** skill: React Bits, shadcn/ui and Astryx connected, one catalog, a shortlist per role from what the owner asked for, and variations composed from it. Set up at the start of a run; moodboard, diverge, gallery and build use it.
 - the **page-sessions** skill: a multi-page site split across sessions, one per page, with this session leading. Converge and build reach for it when there are many or large pages.
-- the **motion** skill: one standard for timings, curves, section transitions and reveals, with the parts (Section Pager, Reveal) and a flick test. Required wherever something moves.
+- the **motion** skill: one standard for timings, curves, section transitions and reveals, with the parts (Section Pager, Reveal) and a flick test. Its Section Pager is on by default on every page.
 - the **scroll-scene** skill: a section driven by scroll position.
 - the **product-replica** skill: a product's screens rebuilt in the page with invented data.
 - the **blog-post** skill: one post, researched, in a fixed order, approved by the owner.
@@ -65,11 +65,13 @@ Every region that scrolls, in every variation, mock, prototype and build of ever
 - Before showing any page, run `skills/scrolling/scripts/scrollers.js` on it. A line reading NOT-SCROLL means a region scrolls without the component; fix it before you show the page.
 - Put this rule in each subagent brief that makes a page.
 
-## Landing pages: one screen per section
+## Defaults on every page: Scroll and section motion
+
+Two things are on by default on every page of every run, without being asked: the **scrolling** skill's Scroll for any region that scrolls (above), and the section motion below. The owner asked for both to be the default after the first run.
 
 On a home or landing page, every section is at least one screen tall at every size, with its content centred in it: `min-height: 100svh` (with a `100vh` fallback), so the next section never shows underneath and phone toolbars do not make it jump. A section whose content needs more room grows; one that has too little gets fewer, larger things, not empty space. The fixed nav's height is inside the section's top padding. The footer is exempt. The owner asked for this after the first run: it was the biggest difference in quality they saw. `skills/layout-audit/scripts/sections.js` checks it; a SHORT line is fixed before the page is shown.
 
-Moving from one section to the next is itself the motion: one wheel turn, swipe or arrow key carries the page to the next section in an eased glide with a slight elastic give ("쫀득하게"), instead of the page sliding freely and stopping between two sections. A section taller than the screen is read normally a screen at a time, then the next gesture moves on; an inner scroll region scrolls first. The speed and the curve are on the tuning panel for the owner to choose. Use the **motion** skill's `SectionPager` (`TunedSectionPager` in the kit while the owner chooses) or the same behaviour in the project's stack. Off under reduced motion. This is about the hand-over between sections, not an animation inside each section; a section driven by scroll position is the **scroll-scene** skill.
+On every page, moving from one section to the next is itself the motion: one wheel turn, swipe or arrow key carries the page to the next section in an eased glide with a slight elastic give ("쫀득하게"), instead of the page sliding freely and stopping between two sections. A section taller than the screen is read normally a screen at a time, then the next gesture moves on; an inner scroll region scrolls first. The speed and the curve are on the tuning panel for the owner to choose. Use the **motion** skill's `SectionPager` (`TunedSectionPager` in the kit while the owner chooses) or the same behaviour in the project's stack. On a page that is one long section (a blog post, a policy) it does nothing until the end, so it is always safe to include. Off under reduced motion. This is about the hand-over between sections, not an animation inside each section; a section driven by scroll position is the **scroll-scene** skill.
 
 ## Keeping the run honest
 

@@ -1,6 +1,6 @@
 ---
 name: motion
-description: "Give every interface one standard for motion: how fast things move, which curves, what moves between sections of a landing page, how pieces appear, and what never happens. Ships the parts (Section Pager, Reveal) and the checks. Use for /motion, 'the motion feels off', when a page needs section transitions, reveals, hover highlights or any animation, and before showing a page that moves."
+description: "Give every interface one standard for motion: how fast things move, which curves, what moves between sections of every page, how pieces appear, and what never happens. Ships the parts (Section Pager, Reveal) and the checks. Use for /motion, 'the motion feels off', when a page needs section transitions, reveals, hover highlights or any animation, and before showing a page that moves."
 disable-model-invocation: true
 ---
 
@@ -15,7 +15,7 @@ Motion goes wrong the same way scrolling does: each screen invents its own, the 
 1. **Timings.** Press and hover 150ms. Menus, dropdowns, tabs 250ms. Panels and dialogs 400ms. One section to the next 850ms. Nothing that blocks reading takes longer than 1s.
 2. **Curves.** Things that arrive: `expo.out` or `power3.out` (start at once, settle softly). Things that leave: `power2.in`. Back and forth: `power2.inOut`. For an elastic give, `back.out(1.3)`, used on one thing per page. A curve that starts slowly feels like lag after a hand has moved.
 3. **Move with transform and opacity.** Never animate width, height, top or margin: it shakes the layout and stutters on phones.
-4. **Between sections of a landing page, the move itself is the motion** (Section Pager): one physical gesture moves exactly one section, with the glide starting at once. A trackpad flick and its momentum count as one gesture. Tall sections are read normally; inner scroll regions scroll first; typing never pages.
+4. **Between sections, on every page by default, the move itself is the motion** (Section Pager): one physical gesture moves exactly one section, with the glide starting at once. A trackpad flick and its momentum count as one gesture. Tall sections are read normally; inner scroll regions scroll first; typing never pages.
 5. **Inside a section, pieces may appear** (Reveal): rise a little, sharpen, fade in, one after another. Optional. After scrolling through, nothing is left faded or hidden. Text being read is never dimmed.
 6. **A highlight lands on its item.** A sliding pill, blob or underline is centred on the item under the pointer, at the top and after scrolling. Anything added to a library part goes inside what the part measures.
 7. **Reduced motion turns it off.** Pieces simply show; pages simply scroll.
@@ -35,7 +35,7 @@ Both need `gsap`. In a variation built with the **component-sources** kit, impor
 Copy these into the todo list before you start.
 
 1. List what moves on the page and give each one a timing and curve from the standard. Anything not on the list does not move.
-2. For a home or landing page: every section at least one screen tall (the **yc-mode** skill), then `SectionPager` (tuned version while the owner is choosing).
+2. Put `SectionPager` on every page (tuned version while the owner is choosing). On a home or landing page, first make every section at least one screen tall (the **yc-mode** skill). On a page of one long section it simply waits for the end.
 3. Use `Reveal` only where pieces should arrive rather than be there; check nothing is left faded.
 4. Adapt library parts with props first, then a wrapper, then an edit to the vendored copy.
 5. Check: `node scripts/flick.js <page> [scroller]` — every flick and notch moves one section, the nudge moves none. `skills/layout-audit/scripts/interactions.js` with `HOVER` and `HL` for highlights. Look at a mid-transition screenshot.
