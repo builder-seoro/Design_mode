@@ -10,6 +10,8 @@ disable-model-invocation: true
 
 Scrolling goes wrong by default. Left alone, a browser gives every overflowing box its own thick grey bar, lets boxes scroll inside boxes, and moves the page behind a panel when the panel reaches its end. None of that is chosen; it is what happens when nobody decides. This skill is the decision, made once. Apply the **principle-one-source-of-parameters** skill: one component, `Scroll`, with three colour tokens.
 
+**Required.** The **yc-mode** skill makes this component the only scrollbar on every run: variations, mocks and builds alike. In plain HTML use `references/scroll-standalone.js` with `data-scroll="y" | "x" | "both"`; in React use `library/src/scroll.tsx`.
+
 This is about scrolling as a surface. A section whose content is driven by scroll position is the **scroll-scene** skill.
 
 ## The standard
@@ -41,10 +43,10 @@ Scrolling is one thing. It differs only by direction, so there is one component,
 
 Copy these into the todo list before you start.
 
-1. Run `scripts/scrollers.js` on every screen at a wide and a narrow size. It lists each element that really scrolls and what is wrong with it: NESTED, BARE, LEAKS, SHIFTS, PAGE-X, TWO-BARS.
+1. Run `scripts/scrollers.js` on every screen at a wide and a narrow size. It lists each element that really scrolls and what is wrong with it: NESTED, NOT-SCROLL (scrolls without the component), LEAKS, PAGE-X, TWO-BARS.
 2. For each scroller, ask whether it has one of the four reasons in rule 2. If not, remove the fixed height or the `overflow` that made it scroll, and let the page carry it.
 3. For each NESTED, decide which of the two is the scroller. The other grows.
-4. Install `@ui-sdk/react` and `@ui-sdk/core` (Apache-2.0, React 19), then copy `library/src/scroll.tsx` and `library/src/scroll.css` into the project. The component wraps ui-sdk's Scroll Area, which draws the floating bar. Map `--scroll-thumb`, `--scroll-thumb-active` and `--scroll-track` to the project's tokens for light and dark grounds.
+4. For a plain HTML page, copy `references/scroll-standalone.js` beside it, load it once, and mark each region `data-scroll` (optional `data-scroll-show`, `-delay`, `-size`, `-fade="false"`, `-label`). For React, install `@ui-sdk/react` and `@ui-sdk/core` (Apache-2.0, React 19), then copy `library/src/scroll.tsx` and `library/src/scroll.css` into the project. The component wraps ui-sdk's Scroll Area, which draws the floating bar. Map `--scroll-thumb`, `--scroll-thumb-active` and `--scroll-track` to the project's tokens for light and dark grounds.
 5. Replace each remaining scroller with `<Scroll>` and the right `axis`. Remove any scrollbar styling written by hand elsewhere.
 6. A row inside a grid or flex column: check the column did not grow to the row's full width. Give the column `min-width: 0` or `minmax(0, 1fr)`.
 7. Run the script again until every line reads `ok` or `only the page scrolls`.

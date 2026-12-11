@@ -23,9 +23,10 @@ Copy these into the todo list before you start.
 1. Run the project's own checks: lint, types, tests, build.
 2. Open every page at desktop and phone widths and screenshot it. Look at each screenshot.
 3. Check every link, form, and interactive control by using it.
-4. Check keyboard access, focus visibility, text contrast, and reduced-motion behaviour.
-5. Compare the shipped text against the content map: every public item present, nothing not public.
-6. Write `.design/verify.md`: each check, its result, and the evidence path. List what you did not check.
+4. Run the **scrolling** skill's script on every page. Any NOT-SCROLL, NESTED or LEAKS line is a failure.
+5. Check keyboard access, focus visibility, text contrast, and reduced-motion behaviour.
+6. Compare the shipped text against the content map: every public item present, nothing not public.
+7. Write `.design/verify.md`: each check, its result, and the evidence path. List what you did not check.
 
 ## Outputs
 
