@@ -68,6 +68,8 @@ Every region that scrolls, in every variation, mock, prototype and build of ever
 
 On a home or landing page, every section is at least one screen tall at every size, with its content centred in it: `min-height: 100svh` (with a `100vh` fallback), so the next section never shows underneath and phone toolbars do not make it jump. A section whose content needs more room grows; one that has too little gets fewer, larger things, not empty space. The fixed nav's height is inside the section's top padding. The footer is exempt. The owner asked for this after the first run: it was the biggest difference in quality they saw. `skills/layout-audit/scripts/sections.js` checks it; a SHORT line is fixed before the page is shown.
 
+Every hand-over between sections moves, so the page feels continuous and expensive rather than stacked: as a section arrives its pieces rise, sharpen from a slight blur and fade in one after another; as it leaves it drifts up and softens. Use the kit's `SectionMotion` (`@design-mode/motion`, GSAP ScrollTrigger) or the same motion in the project's stack. No snapping: the reader keeps control of the scroll. Off under reduced motion. Nothing may stay hidden: after scrolling through, every piece on screen is fully visible. A section driven by scroll position is the **scroll-scene** skill, not this.
+
 ## Keeping the run honest
 
 Learned on the first real run (seoro-company-site, 2026-12).

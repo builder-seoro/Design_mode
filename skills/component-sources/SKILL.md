@@ -63,6 +63,7 @@ Copy these into the todo list before you start.
 - `scripts/catalog.mjs <out-dir>`: one catalog from all reachable sources, grouped by a guessed role. The guess is a starting point; read the descriptions.
 - `scripts/fetch.mjs <dir> <Name...>`: copies React Bits parts (TypeScript + plain CSS) into `<dir>/src/components/`, and prints the npm packages they import.
 - `kit/tune.tsx` (`@design-mode/tune`): the tuning panel. Knobs: `[value, min, max, step]` slider, `"#rrggbb"` colour, boolean switch, `[value, [options]]` choice.
+- `kit/motion.tsx` (`@design-mode/motion`): `<SectionMotion />` once after the page: section pieces rise, sharpen and fade in on arrival (staggered), and drift up and soften on departure. Props: `rise`, `blur`, `stagger`, `duration`, `depart`.
 - `kit/build.mjs <dir> [--title ...]`: bundles `<dir>/src/main.tsx` and its CSS into one `index.html` that opens from disk, with one React for everything and the Scroll component and its sheet included.
 
 ## Best practices
@@ -80,5 +81,6 @@ Each of these comes from the run named beside it.
 - **Anything added to a part must be inside what the part measures.** Same replay: a caret added with CSS after the menu label made PillNav's blue hover pill land off-centre with its white text cut, because PillNav measures each item and draws the white text in a second layer that the caret was not in. Passing the caret as the item's own icon fixed it. After adapting a part, hover every item at the top and after scrolling, and check the highlight sits on the item.
 - **A shared part must not assume the page's ids.** Same replay: one nav was shared by four variations and its 문의 button pointed at `#contact`; only one variation had that id, so in three it did nothing. It now finds the page's form. Click every button in every variation before showing them.
 - **A part's own stylesheet comes with it.** Same replay: Astryx's DropdownMenu showed as bare browser buttons in a variation that had not imported `@astryxdesign/core/astryx.css`.
+- **Departure dims only the last part of a section's exit.** Same replay: with the fade starting when a section's bottom reached the middle of the screen, a tall FAQ on a phone was dimmed while it was still being read. It now starts at 40% from the top and stops at half opacity.
 - **A brief never overrides the owner's words.** Same replay: the brief said "black and one blue only", the owner had asked for "DX" and "원인" in red on one poster, and every variation followed the brief. Briefs now quote the records instead of restating them.
 - **Node's fetch ignores the proxy.** While writing this skill: the catalog reported shadcn unreachable while `curl` reached it. `NODE_USE_ENV_PROXY=1` fixed it.
