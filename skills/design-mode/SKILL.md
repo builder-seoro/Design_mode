@@ -49,7 +49,6 @@ These are not stages. A stage calls them, or you reach for one when its situatio
 - the **ground-check** skill: where the project really stands: default branch, deploy, data, what already works. Build runs it first.
 - the **scrolling** skill: one standard for what may scroll, how a bar looks and what never happens, and the one Scroll component. Required on every run; see Scrolling below.
 - the **component-sources** skill: React Bits, shadcn/ui and Astryx connected, one catalog, a shortlist per role from what the owner asked for, and variations composed from it. Set up at the start of a run; moodboard, diverge, gallery and build use it.
-- the **replay** skill: rebuild from the records alone and trace every difference to a missing record. Run it before handing a run on, and after a long run.
 - the **page-sessions** skill: a multi-page site split across sessions, one per page, with this session leading. Converge and build reach for it when there are many or large pages.
 - the **scroll-scene** skill: a section driven by scroll position.
 - the **product-replica** skill: a product's screens rebuilt in the page with invented data.
