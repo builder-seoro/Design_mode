@@ -18,7 +18,7 @@ Motion goes wrong the same way scrolling does: each screen invents its own, the 
 4. **Between sections, on every page by default, the move itself is the motion** (Section Pager): one physical gesture moves exactly one section, with the glide starting at once. A trackpad flick and its momentum count as one gesture. Tall sections are read normally; inner scroll regions scroll first; typing never pages.
 5. **Inside a section, pieces may appear** (Reveal): rise a little, sharpen, fade in, one after another. Optional. After scrolling through, nothing is left faded or hidden. Text being read is never dimmed.
 6. **A highlight lands on its item.** A sliding pill, blob or underline is centred on the item under the pointer, at the top and after scrolling. Anything added to a library part goes inside what the part measures.
-7. **Reduced motion turns it off.** Pieces simply show; pages simply scroll.
+7. **Reduced motion softens; it does not remove the move.** The owner wants section moves shown to everyone: with the system's reduce-motion setting on, the pager still moves one section per gesture, in 0.45s at most, with no overshoot or squash. Reveal and other decoration simply show.
 8. **The owner picks the feel.** Speed, curve and sensitivity sit on the tuning panel (the **component-sources** kit) until the owner has chosen; then the values go into the records.
 
 ## The parts
@@ -54,5 +54,6 @@ Each of these comes from the run named beside it.
 - **Ask which motion is meant.** seoro-company-site replay: asked for motion "when moving between sections", the agent animated each section's contents. The owner meant the page gliding to the next section with some give.
 - **One gesture, one move.** seoro-company-site replay: the first pager reacted to any 4px of wheel and unlocked 120ms after its glide; a trackpad's momentum skipped sections and the slow-starting curve felt late. Summing deltas per gesture, waiting for quiet and an ease that starts at once fixed it (research: lethargy-ts, GSAP Observer onStop 250ms, Lenis snap debounce 500ms, open fullPage.js issues).
 - **Dim only the end of an exit.** seoro-company-site replay: fading a section from its midpoint dimmed a tall FAQ on a phone while it was being read.
+- **The move between sections stays for everyone.** seoro-company-site, 2026-12-11: the pager first turned itself off under reduce motion; the owner asked for the move to show for those visitors too. It now softens instead (`reducedMotion: "soften"`).
 - **Demo the behaviour, not a page.** 서로 UI, 2026-12-11: the first previews were small Seoro pages with headlines and cards. The owner asked for dummy rounded grey glass boxes so only the motion or the scrolling is seen. Previews on the library page now use four glass boxes; a part that moves what is inside a section (Reveal) gets placeholder bars and glass cards inside them, since without contents there is nothing to see move.
 - **Measure hover, do not eyeball it.** seoro-company-site replay: a caret added after a PillNav label put the blue pill off-centre with its text cut; the owner saw it before any check did.
