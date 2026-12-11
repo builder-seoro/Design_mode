@@ -40,7 +40,7 @@ Stage 01 also settles the logo: the `logo` skill finds out whether the project h
 
 Every skill also works on its own: `/soul`, `/grill`, `/logo`, `/moodboard`, `/diverge`, `/gallery`, and so on.
 
-Twelve skills sit beside the pipeline. `replay` rebuilds a design from its records alone and traces every difference to what the records missed. `component-sources` connects React Bits, shadcn/ui and Astryx, builds one catalog, shortlists parts for each role from what the owner asked for, and composes variations from them. `reposition` handles a change of audience or business model that arrives after the content is approved. `layout-audit` is a set of scripts that find broken lines, boxes off screen and overlaps, and compare a built page with its mock. `ground-check` finds out where the project really stands (default branch, deploy, data) before building. `page-sessions` splits a multi-page site across sessions, one per page, after the shared parts are built. `scrolling` is one standard for scrollbars and scroll regions and the one Scroll component every run must use (React, or a single script for plain HTML), with a script that lists every scroller on a page and flags any that is not the component. `scroll-scene`, `product-replica` and `blog-post` cover a scroll-driven section, a product shown as a replica of its screens, and a post.
+Eleven skills sit beside the pipeline. `component-sources` connects React Bits, shadcn/ui and Astryx, builds one catalog, shortlists parts for each role from what the owner asked for, and composes variations from them. `reposition` handles a change of audience or business model that arrives after the content is approved. `layout-audit` is a set of scripts that find broken lines, boxes off screen and overlaps, and compare a built page with its mock. `ground-check` finds out where the project really stands (default branch, deploy, data) before building. `page-sessions` splits a multi-page site across sessions, one per page, after the shared parts are built. `scrolling` is one standard for scrollbars and scroll regions and the one Scroll component every run must use (React, or a single script for plain HTML), with a script that lists every scroller on a page and flags any that is not the component. `scroll-scene`, `product-replica` and `blog-post` cover a scroll-driven section, a product shown as a replica of its screens, and a post.
 
 Stages 01 to 08 have been run once on a real project. The best practices in those skills, and all of the skills beside the pipeline, come from that run. Stages 09 to 11 are still as the video describes them.
 
@@ -56,7 +56,6 @@ skills/
   soul/ grill/ logo/ content-map/ moodboard/ diverge/ gallery/ converge/
   design-md/ build/ tuning-panel/ machine-page/ verify/
   component-sources/                            component libraries: setup, catalog, shortlist, variation kit
-  replay/                                       rebuild from the records alone, find what they missed
   reposition/ layout-audit/ ground-check/ page-sessions/ called by stages when their situation comes up
   scrolling/                                    the Scroll component (required), its docs page, checking script
   scroll-scene/ product-replica/ blog-post/     for particular kinds of section or content
@@ -86,3 +85,5 @@ node scripts/validate.mjs
 ## License
 
 MIT
+
+`maintainers/replay/` is not a skill: it is how the skills themselves are tested, by rebuilding a finished run from its records alone and tracing each difference to a fix.
