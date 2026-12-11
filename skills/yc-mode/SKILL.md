@@ -49,6 +49,7 @@ These are not stages. A stage calls them, or you reach for one when its situatio
 - the **ground-check** skill: where the project really stands: default branch, deploy, data, what already works. Build runs it first.
 - the **scrolling** skill: one standard for what may scroll, how a bar looks and what never happens, and the one Scroll component. Required on every run; see Scrolling below.
 - the **component-sources** skill: React Bits, shadcn/ui and Astryx connected, one catalog, a shortlist per role from what the owner asked for, and variations composed from it. Set up at the start of a run; moodboard, diverge, gallery and build use it.
+- the **replay** skill: rebuild from the records alone and trace every difference to a missing record. Run it before handing a run on, and after a long run.
 - the **page-sessions** skill: a multi-page site split across sessions, one per page, with this session leading. Converge and build reach for it when there are many or large pages.
 - the **scroll-scene** skill: a section driven by scroll position.
 - the **product-replica** skill: a product's screens rebuilt in the page with invented data.
@@ -71,6 +72,7 @@ Learned on the first real run (seoro-company-site, 2026-12).
 - Update `.design/state.json` the moment a stage changes status, including when an approved artifact is revised. On that run it sat unchanged for three days while two approved documents went stale.
 - The site's shape (one page or several) is decided in the content map stage and recorded as `shape` in `.design/state.json`. Read it before diverge, converge, build and verify. If the owner changes it later, go back to the content map.
 - A late stage does not absorb an early decision. If what the user says belongs to the soul or the content map, write it there first, then return.
+- Keep `.design/owner-words.md`: the owner's own words, quoted exactly, by topic, added to as they come. Decisions that live only in conversation are lost to the next session and the next run.
 - Ask one question at a time, and end a reply with at most one.
 - After each reply, the user should know three things without asking: what changed, what you decided on your own, and what you did not check.
 - When a session has run long enough that tools start to fail, write the remaining work into the repository as a handoff note and continue in a new session.
