@@ -64,6 +64,10 @@ Every region that scrolls, in every variation, mock, prototype and build of ever
 - Before showing any page, run `skills/scrolling/scripts/scrollers.js` on it. A line reading NOT-SCROLL means a region scrolls without the component; fix it before you show the page.
 - Put this rule in each subagent brief that makes a page.
 
+## Landing pages: one screen per section
+
+On a home or landing page, every section is at least one screen tall at every size, with its content centred in it: `min-height: 100svh` (with a `100vh` fallback), so the next section never shows underneath and phone toolbars do not make it jump. A section whose content needs more room grows; one that has too little gets fewer, larger things, not empty space. The fixed nav's height is inside the section's top padding. The footer is exempt. The owner asked for this after the first run: it was the biggest difference in quality they saw. `skills/layout-audit/scripts/sections.js` checks it; a SHORT line is fixed before the page is shown.
+
 ## Keeping the run honest
 
 Learned on the first real run (seoro-company-site, 2026-12).
