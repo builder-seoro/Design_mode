@@ -1,0 +1,88 @@
+/* Scroll: the floating bar. Put this once in the global stylesheet.
+   Colours follow the ground: set --scroll-thumb on a dark section to a light value. */
+
+@layer ui-sdk;
+
+:root {
+  --scroll-thumb: rgba(0, 0, 0, .42);
+  --scroll-thumb-active: rgba(0, 0, 0, .62);
+  --scroll-track: rgba(0, 0, 0, .05);
+  --scroll-fade-size: 28px;
+}
+[data-theme="dark"], .on-dark {
+  --scroll-thumb: rgba(255, 255, 255, .42);
+  --scroll-thumb-active: rgba(255, 255, 255, .66);
+  --scroll-track: rgba(255, 255, 255, .07);
+}
+
+.scroll { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+.scroll [data-slot="scroll-area-viewport"] {
+  width: 100%;
+  height: 100%;
+  overscroll-behavior: contain;          /* the end of this region never moves the page behind it */
+}
+.scroll[data-axis="y"] [data-slot="scroll-area-content"] { min-width: 0; }
+
+/* Edge fades: the viewport fades only on the edges that still have more beyond them. */
+.scroll[data-fade] [data-slot="scroll-area-viewport"] {
+  --scroll-area-overflow-y-start: inherit;
+  --scroll-area-overflow-y-end: inherit;
+  --scroll-area-overflow-x-start: inherit;
+  --scroll-area-overflow-x-end: inherit;
+}
+.scroll[data-fade][data-axis="y"] [data-slot="scroll-area-viewport"] {
+  mask-image: linear-gradient(to bottom,
+    transparent, #000 min(var(--scroll-fade-size), var(--scroll-area-overflow-y-start, 0px)),
+    #000 calc(100% - min(var(--scroll-fade-size), var(--scroll-area-overflow-y-end, 0px))), transparent);
+}
+.scroll[data-fade][data-axis="x"] [data-slot="scroll-area-viewport"] {
+  mask-image: linear-gradient(to right,
+    transparent, #000 min(var(--scroll-fade-size), var(--scroll-area-overflow-x-start, 0px)),
+    #000 calc(100% - min(var(--scroll-fade-size), var(--scroll-area-overflow-x-end, 0px))), transparent);
+}
+
+/* The bar: no track at rest, a thin rounded thumb floating over the content. */
+.scroll [data-slot="scroll-area-scrollbar"] {
+  --bar: var(--scroll-size, 7px);
+  display: flex;
+  padding: 2px;
+  border-radius: 999px;
+  opacity: 0;
+  transition: opacity 360ms ease, background-color 160ms ease;
+  touch-action: none;
+  user-select: none;
+  z-index: 1;
+}
+.scroll [data-slot="scroll-area-scrollbar"][data-visible] { opacity: 1; transition: opacity 90ms ease, background-color 160ms ease; }
+.scroll [data-slot="scroll-area-scrollbar"][data-orientation="vertical"] {
+  top: 2px; bottom: 2px; right: 2px;
+  width: calc(var(--bar) * 1.5 + 4px);
+  justify-content: flex-end;
+}
+.scroll [data-slot="scroll-area-scrollbar"][data-orientation="horizontal"] {
+  left: 2px; right: 2px; bottom: 2px;
+  height: calc(var(--bar) * 1.5 + 4px);
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.scroll [data-slot="scroll-area-thumb"] {
+  border-radius: 999px;
+  background: var(--scroll-thumb);
+  transition: background-color 160ms ease, width 160ms ease, height 160ms ease;
+}
+.scroll [data-slot="scroll-area-thumb"][data-orientation="vertical"] { width: var(--bar); height: var(--scroll-area-thumb-height); }
+.scroll [data-slot="scroll-area-thumb"][data-orientation="horizontal"] { height: var(--bar); width: var(--scroll-area-thumb-width); }
+
+/* Under the pointer, or while dragged: a faint track appears and the thumb grows. */
+.scroll [data-slot="scroll-area-scrollbar"]:hover,
+.scroll [data-slot="scroll-area-scrollbar"][data-dragging] { background: var(--scroll-track); }
+.scroll [data-slot="scroll-area-scrollbar"]:hover [data-slot="scroll-area-thumb"],
+.scroll [data-slot="scroll-area-thumb"][data-dragging] { background: var(--scroll-thumb-active); }
+.scroll [data-slot="scroll-area-scrollbar"]:hover [data-slot="scroll-area-thumb"][data-orientation="vertical"],
+.scroll [data-slot="scroll-area-thumb"][data-dragging][data-orientation="vertical"] { width: calc(var(--bar) * 1.5); }
+.scroll [data-slot="scroll-area-scrollbar"]:hover [data-slot="scroll-area-thumb"][data-orientation="horizontal"],
+.scroll [data-slot="scroll-area-thumb"][data-dragging][data-orientation="horizontal"] { height: calc(var(--bar) * 1.5); }
+
+@media (prefers-reduced-motion: reduce) {
+  .scroll [data-slot="scroll-area-scrollbar"], .scroll [data-slot="scroll-area-thumb"] { transition: none; }
+}
