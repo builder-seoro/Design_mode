@@ -2,7 +2,7 @@
 //   NESTED    it scrolls the same way as an ancestor that also scrolls (a scroller inside a scroller)
 //   BARE      it shows the browser's default bar (no scrollbar-width / scrollbar-color set)
 //   LEAKS     scrolling past its end moves the page behind it (no overscroll-behavior)
-//   SHIFTS    a vertical scroller without scrollbar-gutter: the bar appearing moves the content
+//   SHIFTS    a default bar that takes space when it appears, moving the content
 //   PAGE-X    the page itself scrolls sideways
 //   TWO-BARS  both <html> and <body> scroll
 // node scrollers.js <page.html | url> [more pages...]        CHROMIUM=/path uses an installed browser
@@ -40,7 +40,7 @@ const url = (t) => (/^https?:\/\//.test(t) ? t : "file://" + path.resolve(t));
             if (c.scrollbarWidth === "auto" && c.scrollbarColor === "auto") problems.push("BARE");
             const over = axis === "y" ? c.overscrollBehaviorY : c.overscrollBehaviorX;
             if (over === "auto") problems.push("LEAKS");
-            if (axis === "y" && c.scrollbarGutter === "auto" && c.scrollbarWidth !== "none") problems.push("SHIFTS");
+            if (axis === "y" && c.scrollbarGutter === "auto" && c.scrollbarWidth === "auto") problems.push("SHIFTS");
             out.push(`${axis} ${name(el)}: ${problems.length ? problems.join(", ") : "ok"}`);
           }
         });
