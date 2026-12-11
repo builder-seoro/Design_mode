@@ -16,7 +16,7 @@ import {
  * The browser still does the scrolling, so wheel, touch, keyboard and
  * find-in-page work as usual. Built on ui-sdk's Scroll Area.
  *
- * Give the Scroll a size (or let a flex/grid parent give it one).
+ * It fills its parent: give the parent a size (or pass one in style).
  * Never put a Scroll inside another Scroll on the same axis.
  */
 export type ScrollProps = {

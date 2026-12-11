@@ -24,7 +24,7 @@ Error generating stack: `+l.message+`
   --scroll-track: rgba(255, 255, 255, .07);
 }
 
-.scroll { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+.scroll { position: relative; width: 100%; height: 100%; min-width: 0; min-height: 0; overflow: hidden; } /* fills a sized parent; its own style can set another size */
 .scroll [data-slot="scroll-area-viewport"] {
   width: 100%;
   height: 100%;
