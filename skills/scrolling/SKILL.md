@@ -1,0 +1,68 @@
+---
+name: scrolling
+description: "Give every interface one standard for scrolling: what is allowed to scroll, how a scrollbar looks, how a region shows there is more, and what never happens (a scroller inside a scroller, a default grey bar, a page that moves behind a panel). Use for /scrolling, 'the scrolling looks bad', when building any screen with a list, a table, a side panel, a dialog or a row of cards, and before showing a page."
+disable-model-invocation: true
+---
+
+# Scrolling
+
+> Status: v0, written 2026-12 at the owner's request after the first real run (seoro-company-site): "scrolling is what always looks bad in the interfaces I get." The sheet and the checking script were run in a browser; the standard has not yet been through a whole project. Not in the video.
+
+Scrolling goes wrong by default. Left alone, a browser gives every overflowing box its own thick grey bar, lets boxes scroll inside boxes, and moves the page behind a panel when the panel reaches its end. None of that is chosen; it is what happens when nobody decides. This skill is the decision, made once. Apply the **principle-one-source-of-parameters** skill: one sheet, two colour tokens, three classes.
+
+This is about scrolling as a surface. A section whose content is driven by scroll position is the **scroll-scene** skill.
+
+## The standard
+
+1. **The page scrolls. Almost nothing else does.** A screen has one vertical scroller. If a region is tall, the page grows.
+2. **A region scrolls only for one of these reasons**, and says so with a class:
+   - an app's fixed frame: a side list or a main pane beside navigation that stays put
+   - a dialog or drawer whose content can exceed the screen
+   - a table or code block that is wider than its column (sideways only)
+   - a row of cards, tabs or chips (sideways only)
+3. **Never a scroller inside a scroller on the same axis.** A list inside a scrolling pane grows to its full height. A dialog's body scrolls; nothing inside the body does.
+4. **The bar is thin, on a clear track, and appears while the pointer is over the region.** No arrows, no grey trough, no white bar on a dark panel. Its colour comes from two tokens that follow the ground.
+5. **A sideways row has no bar.** It shows there is more by letting the next item peek in, and it snaps loosely to items.
+6. **An edge with more content beyond it fades.** The fade goes when that end is reached.
+7. **Scrolling does not leak.** Reaching the end of a region does not start moving the page behind it. While a dialog is open the page does not move at all.
+8. **A bar appearing never shifts content.** Regions reserve its space.
+9. **The page never scrolls sideways.** One row that is too wide is clipped at its own edge, not at the window's.
+10. **A link into the page lands below the fixed header**, not under it.
+11. **A reading site may hide the page's own bar.** An app keeps it.
+
+## Inputs
+
+- The screen or page, running.
+- The project's colour tokens for light and dark grounds.
+
+## Steps
+
+Copy these into the todo list before you start.
+
+1. Run `scripts/scrollers.js` on every screen at a wide and a narrow size. It lists each element that really scrolls and what is wrong with it: NESTED, BARE, LEAKS, SHIFTS, PAGE-X, TWO-BARS.
+2. For each scroller, ask whether it has one of the four reasons in rule 2. If not, remove the fixed height or the `overflow` that made it scroll, and let the page carry it.
+3. For each NESTED, decide which of the two is the scroller. The other grows.
+4. Copy `references/scroll.css` into the project's global sheet. Map `--scroll-thumb` and `--scroll-thumb-active` to the project's tokens for light and dark grounds, and set `--header-h` where the header is defined.
+5. Give each remaining scroller `scroll-y` or `scroll-x`, and `scroll-fade` where the edge should show there is more. Remove any scrollbar styling written by hand elsewhere.
+6. A row inside a grid or flex column: check the column did not grow to the row's full width. The sheet sets `min-width: 0` on the row; the column may need it too.
+7. Decide, with the user if it has not been said, whether the page's own bar is hidden (rule 11).
+8. Run the script again until every line reads `ok` or `only the page scrolls`.
+9. Look at it in a browser that draws classic scrollbars, with the pointer over a region and away from it, on a light and a dark ground. An automated browser usually hides scrollbars; turn that off or you will be checking nothing. `references/demo.html` shows the before and after side by side.
+10. Check on a touch device or emulation: rows swipe and snap, a dialog's end does not drag the page.
+11. Write the standard into the project's rules file, in one short section, so the next screen starts from it.
+
+## Outputs
+
+- The sheet in the project, with its tokens mapped
+- A clean run of the script
+- A scrolling section in the project's rules file
+
+## Best practices
+
+Each of these comes from the run named beside it.
+
+- **Ask what "bad" means before fixing it.** seoro-company-site: the owner said scrolling always looks bad. One question with examples separated three things: how it looks, the shape of the bar, and scrollers inside scrollers. Jumpy motion and wrong landing positions, which an agent would have guessed first, were not chosen.
+- **A reading site can lose the page bar entirely.** seoro-company-site: the owner asked first for the bar to be invisible and then for its space to go. The page bar was hidden on the public site and scrolling itself was left alone.
+- **A sideways row breaks its column unless told not to.** seoro-company-site, while writing this skill: the demo page's two-column grid grew to several screens wide because a row of cards set the column's minimum width. `min-width: 0` on the row and `minmax(0, 1fr)` on the column fixed it.
+- **Screenshots from an automated browser lie about scrollbars.** seoro-company-site, while writing this skill: the first before-and-after picture showed no bars on either side, because the test browser hides them by default. With that default off, the left side showed the grey bars, the arrows and a white track on a dark panel.
+- **Run the script on pages you think are fine.** seoro-company-site: on the finished site it reported one row of category tabs that let a sideways swipe leak into the page on a phone.
