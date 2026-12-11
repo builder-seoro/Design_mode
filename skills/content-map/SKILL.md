@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Content map
 
-> Status: draft v0. The steps come from the source video. Best practices are added only after this skill has been run on a real project. Do not invent them.
+> Status: draft v0. The steps come from the source video. Best practices below come from one real run (seoro-company-site, 2026-12). Add more only from a real run.
 
 The step between context and design. The source video has no separate step for this. It is added here because a variation built on undecided content cannot be judged.
 
@@ -32,4 +32,8 @@ Copy these into the todo list before you start.
 
 ## Best practices
 
-None recorded yet. Add one only after a real run showed it, with the project and what happened.
+Each of these comes from the run named beside it.
+
+- **When the positioning moves, rewrite the map; do not patch it.** seoro-company-site: the map was approved with five services and a company page. During convergence the business model and the audience changed, and for three days the map described a site that no longer existed. It was rewritten from the converged pages in one pass and re-approved. Use the **reposition** skill as soon as this starts.
+- **List what must never appear, with the reason, as its own section.** seoro-company-site: external statistics, competitor price comparison, client operating figures, client screens and a client's name were each kept out by one line in that section through a hundred and fifty revisions of the page.
+- **Record the exact strings the owner wrote.** seoro-company-site: three sets of agent-written lines for the opening section were rejected as unnatural, and the owner's own four lines were used. Headlines the owner dictated were then kept character for character, including where a line breaks.

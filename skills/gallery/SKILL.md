@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Gallery
 
-> Status: draft v0. The steps come from the source video. Best practices are added only after this skill has been run on a real project. Do not invent them.
+> Status: draft v0. The steps come from the source video. Best practices below come from one real run (seoro-company-site, 2026-12). Add more only from a real run.
 
 An internal tool, not part of the site. Apply the **principle-build-disposable-tools** skill.
 
@@ -32,4 +32,6 @@ Copy these into the todo list before you start.
 
 ## Best practices
 
-None recorded yet. Add one only after a real run showed it, with the project and what happened.
+Each of these comes from the run named beside it.
+
+- **Let the user pin by section.** seoro-company-site: no variation was chosen whole. The owner pinned one for the loop and services, another for the opening, a third for motion. The pins file recorded which part of each was wanted, and convergence started from that.

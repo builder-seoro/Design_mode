@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Design rules
 
-> Status: draft v0. The steps come from the source video. Best practices are added only after this skill has been run on a real project. Do not invent them.
+> Status: draft v0. The steps come from the source video. Best practices below come from one real run (seoro-company-site, 2026-12). Add more only from a real run.
 
 The video keeps design rules in their own file beside the soul file. Apply the **principle-one-source-of-parameters** skill.
 
@@ -32,4 +32,8 @@ Copy these into the todo list before you start.
 
 ## Best practices
 
-None recorded yet. Add one only after a real run showed it, with the project and what happened.
+Each of these comes from the run named beside it.
+
+- **Give every kind of value one home, and name the file.** seoro-company-site: the rules file opens with a table: tokens in the global sheet, logos in one component, words in one content file, cases and posts in their own. The build followed it, and a later change to a question's wording was one edit.
+- **Say what the old rules file loses.** seoro-company-site: the repository already had a rules file for an earlier design (paper canvas, hairline grid, "no pills", "no scroll snap"). The new file lists what is kept and what is retired, so nobody merges the two by accident. Tell the user in plain words that those rules belonged to the old site; they had not seen that file and asked what it was.
+- **Write the forbidden list from what the user rejected.** seoro-company-site: each line of "what we do not do" carries the sentence the owner said when rejecting it.
