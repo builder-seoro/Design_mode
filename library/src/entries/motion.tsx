@@ -69,7 +69,7 @@ const REVEAL = { rise: 36, blur: 8, stagger: 0.08, duration: 0.9, depart: false 
 
 function RevealDemo({ s }: { s: Record<string, any> }) {
   const [root, setRoot] = useState<HTMLElement | null>(null)
-  return <MiniSite onRoot={setRoot}>{root && <Reveal key={JSON.stringify(s)} container={root} rise={s.rise} blur={s.blur} stagger={s.stagger} duration={s.duration} depart={s.depart} />}</MiniSite>
+  return <MiniSite pieces onRoot={setRoot}>{root && <Reveal key={JSON.stringify(s)} container={root} rise={s.rise} blur={s.blur} stagger={s.stagger} duration={s.duration} depart={s.depart} />}</MiniSite>
 }
 
 export const reveal: Entry = {
