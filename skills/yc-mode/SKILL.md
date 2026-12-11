@@ -38,6 +38,29 @@ Never skip a stage. Never run two stages at once. If the user asks to redo an ea
 
 Stage files live at `stages/<id>.md`, with ids `01-soul` through `11-verify`.
 
+## Skills beside the pipeline
+
+These are not stages. A stage calls them, or you reach for one when its situation comes up.
+
+- the **grill** skill: an interview in rounds. The soul stage runs it.
+- the **logo** skill: whether the project has a mark, whether it needs one, making it, the kit. The soul stage runs it.
+- the **reposition** skill: the user changes who the site is for or what it sells after the content map is approved. Stop the stage and run it.
+- the **layout-audit** skill: scripts that find broken lines, boxes off screen and overlaps, and that compare a built page with its mock. Converge and build run it.
+- the **ground-check** skill: where the project really stands: default branch, deploy, data, what already works. Build runs it first.
+- the **scroll-scene** skill: a section driven by scroll position.
+- the **product-replica** skill: a product's screens rebuilt in the page with invented data.
+- the **blog-post** skill: one post, researched, in a fixed order, approved by the owner.
+
+## Keeping the run honest
+
+Learned on the first real run (seoro-company-site, 2026-12).
+
+- Update `.design/state.json` the moment a stage changes status, including when an approved artifact is revised. On that run it sat unchanged for three days while two approved documents went stale.
+- A late stage does not absorb an early decision. If what the user says belongs to the soul or the content map, write it there first, then return.
+- Ask one question at a time, and end a reply with at most one.
+- After each reply, the user should know three things without asking: what changed, what you decided on your own, and what you did not check.
+- When a session has run long enough that tools start to fail, write the remaining work into the repository as a handoff note and continue in a new session.
+
 ## Gates
 
 - **auto:** proceed without asking once the artifact exists and passes the skill's checks.

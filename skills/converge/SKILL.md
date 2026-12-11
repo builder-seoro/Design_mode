@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Converge
 
-> Status: draft v0. The steps come from the source video. Best practices are added only after this skill has been run on a real project. Do not invent them.
+> Status: draft v0. The steps come from the source video. Best practices below come from one real run (seoro-company-site, 2026-12). Add more only from a real run.
 
 Take this piece from that one and put it together. The result must read as one design.
 
@@ -25,6 +25,8 @@ Copy these into the todo list before you start.
 4. Rebuild those parts inside the base by hand so the page stays coherent. Do not paste sections together.
 5. Write the result to `.design/converged/index.html`.
 6. Write `.design/converge.md`: the base and why, each graft and its source, and what you left out and why.
+7. Run the **layout-audit** skill on the result before you show it, and again before every later preview.
+8. Log every round after that in `.design/converge.md`: what the user asked, what changed, what you decided on your own. If the user changes who the site is for or what it sells, stop and run the **reposition** skill.
 
 ## Outputs
 
@@ -33,4 +35,13 @@ Copy these into the todo list before you start.
 
 ## Best practices
 
-None recorded yet. Add one only after a real run showed it, with the project and what happened.
+Each of these comes from the run named beside it.
+
+- **Publish one preview and keep it at one address.** seoro-company-site: the converged pages went to a single link that was republished about a hundred and fifty times. The owner always looked at the same place, on a phone as often as a desktop.
+- **One question at a time, and say what you changed that was not asked.** seoro-company-site: the owner asked for this early. Every reply then ended with at most one question, and listed separately anything the agent decided on its own (a split of one question into two, a word changed for grammar).
+- **A rejected direction is recorded and not offered again.** seoro-company-site: a 3D laptop scene in the style of a component gallery was built, rejected in one sentence, and reverted. The note "do not propose this again" kept it from returning in later rounds.
+- **Changes to who the site is for do not belong to this stage.** seoro-company-site: convergence absorbed a new business model, a new audience and a new headline without going back. The page stayed coherent only because each change was written into the soul file at once; the content map went stale. Run the **reposition** skill instead of carrying on.
+- **Audit the pages with scripts, not by eye.** seoro-company-site: stray last words on a line, two titles visible at once during a transition, laptops cut off on wide screens and a phone menu bar inflated by the browser's minimum font size were each found by the owner first. After that the **layout-audit** skill's scripts ran before every publish.
+- **Build the pages from one generator.** seoro-company-site: twelve pages shared a header, footer and styles through one small build script. A footer change was one edit. Before that, a shared block had been pasted into several files and drifted.
+- **Publish the pages as files, not as one inlined document.** seoro-company-site: inlining the font into every page made each one about 6MB and the upload failed. Separate files with shared assets brought pages to under 200KB.
+- **Read what sits between two markers before replacing it.** seoro-company-site: a style block replaced "between two comments" also held two unrelated rules, which vanished. They came back from version control. Commit after every round so that is possible.

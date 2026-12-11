@@ -40,6 +40,10 @@ Stage 01 also settles the logo: the `logo` skill finds out whether the project h
 
 Every skill also works on its own: `/soul`, `/grill`, `/logo`, `/moodboard`, `/diverge`, `/gallery`, and so on.
 
+Eight skills sit beside the pipeline. `reposition` handles a change of audience or business model that arrives after the content is approved. `layout-audit` is a set of scripts that find broken lines, boxes off screen and overlaps, and compare a built page with its mock. `ground-check` finds out where the project really stands (default branch, deploy, data) before building. `scroll-scene`, `product-replica` and `blog-post` cover a scroll-driven section, a product shown as a replica of its screens, and a post.
+
+Stages 01 to 08 have been run once on a real project. The best practices in those skills, and all of the skills beside the pipeline, come from that run. Stages 09 to 11 are still as the video describes them.
+
 ## How it is put together
 
 ```
@@ -51,6 +55,8 @@ skills/
     references/           state file template
   soul/ grill/ logo/ content-map/ moodboard/ diverge/ gallery/ converge/
   design-md/ build/ tuning-panel/ machine-page/ verify/
+  reposition/ layout-audit/ ground-check/       called by stages when their situation comes up
+  scroll-scene/ product-replica/ blog-post/     for particular kinds of section or content
   principle-*/            six short principles from the video
 pipeline.json             the stage list the validator checks everything against
 scripts/validate.mjs      structural checks
