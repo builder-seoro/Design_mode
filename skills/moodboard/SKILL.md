@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Moodboard
 
-> Status: draft v0. The steps come from the source video. Best practices are added only after this skill has been run on a real project. Do not invent them.
+> Status: draft v0. The steps come from the source video. Best practices below come from one real run (seoro-company-site, 2026-12). Add more only from a real run.
 
 The user does not need to know why they like a reference. Read the pattern for them. Apply the **principle-taste-from-references** skill.
 
@@ -33,4 +33,6 @@ Copy these into the todo list before you start.
 
 ## Best practices
 
-None recorded yet. Add one only after a real run showed it, with the project and what happened.
+Each of these comes from the run named beside it.
+
+- **Take a pattern from each reference, never one reference whole.** seoro-company-site: the owner brought four sites and said not to follow any one of them completely. The reading that survived was two sentences about motion and a dot that guides the page, not a layout.

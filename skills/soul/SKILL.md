@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Soul
 
-> Status: draft v0. The steps come from the source video, with an interview step added. Best practices are added only after this skill has been run on a real project. Do not invent them.
+> Status: draft v0. The steps come from the source video, with an interview step added. Best practices below come from one real run (seoro-company-site, 2026-12). Add more only from a real run.
 
 One file that holds as much context as you can get. It is the source of truth for the project, and every later stage is only as good as this file. Apply the **principle-dump-dont-summarize** skill throughout.
 
@@ -54,4 +54,8 @@ Copy these into the todo list before you start.
 
 ## Best practices
 
-None recorded yet. Add one only after a real run showed it, with the project and what happened.
+Each of these comes from the run named beside it.
+
+- **Keep writing Decisions after the gate.** seoro-company-site: the soul file was approved on day two, and thirteen more decisions (business model, who the site speaks to, prices, what a free diagnosis is, what happens to customer data) arrived during convergence. Each went into the Decisions table the day it was said, with the user's words. Without that the later stages would have had only a chat log.
+- **A decision that reverses an earlier one names it.** seoro-company-site: "terms are never defined on the page", "no comparison with other developers" and "the representative's name is not shown" were each reversed later, in one place and for one reason. The row says what held before and where the exception applies, so the old rule still governs everywhere else.
+- **Ask what a number means before it reaches a page.** seoro-company-site: a survey figure was written three ways across the sources (share satisfied, rise in satisfaction). The agent flagged the difference twice; the owner fixed the wording once and it was recorded as fixed. Later stages stopped reopening it.
