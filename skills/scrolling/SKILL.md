@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 > Status: v0, written 2026-12 at the owner's request after the first real run (seoro-company-site): "scrolling is what always looks bad in the interfaces I get." The sheet and the checking script were run in a browser; the standard has not yet been through a whole project. Not in the video.
 
-Scrolling goes wrong by default. Left alone, a browser gives every overflowing box its own thick grey bar, lets boxes scroll inside boxes, and moves the page behind a panel when the panel reaches its end. None of that is chosen; it is what happens when nobody decides. This skill is the decision, made once. Apply the **principle-one-source-of-parameters** skill: one sheet, one script, three colour tokens, three classes.
+Scrolling goes wrong by default. Left alone, a browser gives every overflowing box its own thick grey bar, lets boxes scroll inside boxes, and moves the page behind a panel when the panel reaches its end. None of that is chosen; it is what happens when nobody decides. This skill is the decision, made once. Apply the **principle-one-source-of-parameters** skill: one component, `Scroll`, with three colour tokens.
 
 This is about scrolling as a surface. A section whose content is driven by scroll position is the **scroll-scene** skill.
 
@@ -23,14 +23,14 @@ This is about scrolling as a surface. A section whose content is driven by scrol
 3. **Never a scroller inside a scroller on the same axis.** A list inside a scrolling pane grows to its full height. A dialog's body scrolls; nothing inside the body does.
 4. **The bar is the one Apple's systems use.** No track, no arrows. A thin rounded bar floats over the content, appears while you scroll, fades out when you stop, grows a little under the pointer, and can be dragged. Its colour follows the ground it is on.
 5. **The bar takes no space.** It appearing never shifts content. Leave a little inner padding at the edge so it does not sit on text.
-6. **A sideways row has no bar.** It shows there is more by letting the next item peek in, and it snaps loosely to items.
+6. **A sideways row shows its bar only while it moves**, like any other. It also shows there is more by letting the next item peek in.
 7. **An edge with more content beyond it fades.** The fade goes when that end is reached.
 8. **Scrolling does not leak.** Reaching the end of a region does not start moving the page behind it. While a dialog is open the page does not move at all.
 9. **The page never scrolls sideways.** One row that is too wide is clipped at its own edge, not at the window's.
 10. **A link into the page lands below the fixed header**, not under it.
 11. **Phones and tablets keep their own bar.** It already behaves this way.
 
-Scrolling is one thing. It differs only by direction, so there are three classes: `scroll-y` (down), `scroll-x` (a row you swipe, no bar), `scroll-wide` (a table or code wider than its column). A list, an app pane, a dialog body and a chat log are all `scroll-y`; they are examples, not separate parts.
+Scrolling is one thing. It differs only by direction, so there is one component, `Scroll`, with `axis="y"` (down, the default), `"x"` (a row) or `"both"` (a big table). A list, an app pane, a dialog body, a chat log, a row of cards and a wide table are all `Scroll`; they are examples, not separate parts.
 
 ## Inputs
 
@@ -44,18 +44,17 @@ Copy these into the todo list before you start.
 1. Run `scripts/scrollers.js` on every screen at a wide and a narrow size. It lists each element that really scrolls and what is wrong with it: NESTED, BARE, LEAKS, SHIFTS, PAGE-X, TWO-BARS.
 2. For each scroller, ask whether it has one of the four reasons in rule 2. If not, remove the fixed height or the `overflow` that made it scroll, and let the page carry it.
 3. For each NESTED, decide which of the two is the scroller. The other grows.
-4. Copy `references/scroll.css` into the project's global sheet and load `references/scroll.js` once per page (it draws the floating bar; without it the browser's thinnest bar shows instead). Map `--scroll-thumb`, `--scroll-thumb-active` and `--scroll-track` to the project's tokens for light and dark grounds, and set `--header-h` where the header is defined. `references/library.html` shows each class with examples.
-5. Give each remaining scroller `scroll-y`, `scroll-x` or `scroll-wide`, and `scroll-fade` where the edge should show there is more. Remove any scrollbar styling written by hand elsewhere.
-6. A row inside a grid or flex column: check the column did not grow to the row's full width. The sheet sets `min-width: 0` on the row; the column may need it too.
-7. For the page's own bar to match, add `scroll-page` to `<html>`.
-8. Run the script again until every line reads `ok` or `only the page scrolls`.
-9. Look at it in a browser on a system that draws classic scrollbars (Windows or Linux): scroll a region, stop, put the pointer on the bar, drag it, on a light and a dark ground. An automated browser usually hides scrollbars; turn that off or you will be checking nothing. `references/demo.html` shows the before and after side by side, and `references/library.html` shows the three classes and the page, each with examples (list, app frame, dialog, chat; cards, tabs; table, code), a preview at desktop, tablet and phone widths on light and dark grounds, its code, and four ways to copy it for an agent: configuration, install command, markdown, prompt.
-10. Check on a touch device or emulation: rows swipe and snap, a dialog's end does not drag the page.
-11. Write the standard into the project's rules file, in one short section, so the next screen starts from it.
+4. Install `@ui-sdk/react` and `@ui-sdk/core` (Apache-2.0, React 19), then copy `library/src/scroll.tsx` and `library/src/scroll.css` into the project. The component wraps ui-sdk's Scroll Area, which draws the floating bar. Map `--scroll-thumb`, `--scroll-thumb-active` and `--scroll-track` to the project's tokens for light and dark grounds.
+5. Replace each remaining scroller with `<Scroll>` and the right `axis`. Remove any scrollbar styling written by hand elsewhere.
+6. A row inside a grid or flex column: check the column did not grow to the row's full width. Give the column `min-width: 0` or `minmax(0, 1fr)`.
+7. Run the script again until every line reads `ok` or `only the page scrolls`.
+8. Look at it in a browser on a system that draws classic scrollbars (Windows or Linux): scroll a region, stop, put the pointer on the bar, drag it, on a light and a dark ground. An automated browser usually hides scrollbars; turn that off or you will be checking nothing. `references/library.html` is the component's page: a live preview at desktop, tablet and phone widths on light and dark grounds, its code, its settings, and four ways to copy it for an agent: configuration, install command, markdown, prompt.
+9. Check on a touch device or emulation: rows swipe, a dialog's end does not drag the page.
+10. Write the standard into the project's rules file, in one short section, so the next screen starts from it.
 
 ## Outputs
 
-- The sheet in the project, with its tokens mapped
+- The Scroll component in the project, with its tokens mapped
 - A clean run of the script
 - A scrolling section in the project's rules file
 
@@ -68,7 +67,8 @@ Each of these comes from the run named beside it.
 - **A sideways row breaks its column unless told not to.** seoro-company-site, while writing this skill: the demo page's two-column grid grew to several screens wide because a row of cards set the column's minimum width. `min-width: 0` on the row and `minmax(0, 1fr)` on the column fixed it.
 - **Screenshots from an automated browser lie about scrollbars.** seoro-company-site, while writing this skill: the first before-and-after picture showed no bars on either side, because the test browser hides them by default. With that default off, the left side showed the grey bars, the arrows and a white track on a dark panel.
 - **Run the script on pages you think are fine.** seoro-company-site: on the finished site it reported one row of category tabs that let a sideways swipe leak into the page on a phone.
-- **Show the standard as parts, not as rules.** seoro-company-site, while writing this skill: the owner pointed at a component library's documentation page and asked for the standard in that form. `references/library.html` is built from `library.src.html` and `scroll.css` by `scripts/build-library.py`, so the sheet shown and copied there is the sheet itself.
+- **Show the standard as parts, not as rules.** seoro-company-site, while writing this skill: the owner pointed at a component library's documentation page and asked for the standard in that form. `references/library.html` is built from `library/` by `npm run build`, so the code shown and copied there is the component itself.
 - **Ask which scrollbar, by name.** seoro-company-site, while writing this skill: the first version was a thin bar that showed on hover and kept its own space. The owner then said it was not what they wanted: they had meant the bar Apple's systems use. One more question at the start ("like a Mac's, or always visible?") would have saved a full rebuild.
 - **Do not split one thing into parts to fill a template.** seoro-company-site, while writing this skill: the first library page listed eight parts (list, app frame, chat, table, cards, tabs, dialog, page). The owner asked why, since they were all the same scroll. There were three: down, a swiped row, something too wide. The rest became examples.
-- **The floating bar needs a script, and that is fine.** seoro-company-site, while writing this skill: CSS alone cannot make a bar that overlays content, appears only while scrolling and looks the same on Windows. About 130 lines draw the bar and leave scrolling to the browser. Without the script the page still scrolls.
+- **One part means one entry.** seoro-company-site, while writing this skill: the second page still had a getting-started section and three entries. The owner asked for one item, Scroll, under Components. The page now has nothing else.
+- **The floating bar needs a script, and that is fine.** seoro-company-site, while writing this skill: CSS alone cannot make a bar that overlays content, appears only while scrolling and looks the same on Windows. The first version drew it with 130 lines of our own; it now uses ui-sdk's Scroll Area, which the owner chose, so the bar's behaviour is someone else's tested code.
