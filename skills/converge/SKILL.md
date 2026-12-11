@@ -25,7 +25,7 @@ Copy these into the todo list before you start.
 4. Rebuild those parts inside the base by hand so the page stays coherent. Do not paste sections together.
 5. Write the result to `.design/converged/index.html`.
 6. Write `.design/converge.md`: the base and why, each graft and its source, and what you left out and why.
-7. Run the **layout-audit** skill on the result before you show it, and again before every later preview.
+7. Run the **layout-audit** skill on the result before you show it, and again before every later preview. Run the **scrolling** skill's script with it.
 8. Log every round after that in `.design/converge.md`: what the user asked, what changed, what you decided on your own. If the user changes who the site is for or what it sells, stop and run the **reposition** skill.
 
 ## Outputs
