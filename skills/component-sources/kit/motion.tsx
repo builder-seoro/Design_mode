@@ -65,88 +65,108 @@ import { ScrollToPlugin } from "gsap/ScrollToPlugin"
 import { useTune } from "./tune"
 gsap.registerPlugin(ScrollToPlugin)
 
-export const PAGER_EASES = ["expo.inOut", "power4.inOut", "back.inOut(1.2)", "elastic.out(1,0.8)", "circ.inOut", "sine.inOut"]
+export const PAGER_EASES = ["expo.out", "power3.out", "back.out(1.3)", "power4.inOut", "expo.inOut", "sine.inOut"]
 
-export function SectionPager({ selector = "body section", duration = 1.05, ease = "expo.inOut", squash = 0.04 }: { selector?: string; duration?: number; ease?: string; squash?: number }) {
+// Why it is built this way (researched 2026-12, see component-sources SKILL.md):
+// - A Mac trackpad or Magic Mouse sends a stream of wheel events for one flick, and momentum keeps sending them for
+//   about a second after the finger lifts. Paging on every event, or unlocking right after the glide, skips sections.
+//   So deltas are added up per gesture, one move fires when they pass a threshold, and nothing else fires until the
+//   wheel has been quiet for `quiet` ms (GSAP Observer's onStop uses 250 ms; Lenis snap debounces 500 ms).
+// - An ease that starts slowly (expo.inOut) reads as lag after the hand has moved. The move starts at once and
+//   settles softly (expo.out), with a little overshoot available (back.out) for the elastic feel.
+// - Touch is decided on release by distance or flick speed, not on every touchmove.
+export function SectionPager({ selector = "body section", duration = 0.85, ease = "expo.out", threshold = 50, quiet = 220, squash = 0 }:
+  { selector?: string; duration?: number; ease?: string; threshold?: number; quiet?: number; squash?: number }) {
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return
-    let busy = false
-    let touchY = 0
+    let moving = false, locked = false, acc = 0, lastWheel = 0, quietTimer = 0, mode: "page" | "native" | null = null
+    let touchY = 0, touchT = 0, touchPaging = false
     const list = () => (Array.from(document.querySelectorAll(selector)) as HTMLElement[]).filter((s) => !s.parentElement?.closest(selector))
     const top = (s: HTMLElement) => s.getBoundingClientRect().top + scrollY
     const H = () => innerHeight
-    const current = (secs: HTMLElement[]) => {
-      let i = 0
-      secs.forEach((s, k) => { if (top(s) <= scrollY + H() * 0.5) i = k })
-      return i
-    }
+    const current = (secs: HTMLElement[]) => { let i = 0; secs.forEach((s, k) => { if (top(s) <= scrollY + H() * 0.5) i = k }); return i }
     const innerCanScroll = (el: EventTarget | null, dir: number) => {
       let x = el as HTMLElement | null
       while (x && x !== document.body) {
-        if (x.scrollHeight > x.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(x).overflowY)) {
+        if (x.scrollHeight > x.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(x).overflowY))
           if (dir > 0 ? x.scrollTop + x.clientHeight < x.scrollHeight - 1 : x.scrollTop > 0) return true
-        }
         x = x.parentElement
       }
       return false
     }
-    // Returns where to go, or null to let the browser scroll (inside a tall section, past the last one).
+    // Where one move goes, or null to let the browser scroll (inside a tall section, after the last section).
     const targetFor = (dir: number): number | null => {
       const secs = list(); if (!secs.length) return null
       const i = current(secs), s = secs[i], t = top(s), b = t + s.offsetHeight
       if (dir > 0) {
-        if (b - (scrollY + H()) > H() * 0.15) return Math.min(b - H(), scrollY + H() * 0.85) // read the rest of a tall section a screen at a time
+        if (b - (scrollY + H()) > H() * 0.15) return null
         const n = secs[i + 1]; return n ? top(n) : null
       }
-      if (scrollY - t > H() * 0.15) return Math.max(t, scrollY - H() * 0.85)
+      if (scrollY - t > H() * 0.15) return null
       const p = secs[i - 1]; if (!p) return null
       return p.offsetHeight > H() * 1.15 ? top(p) + p.offsetHeight - H() : top(p)
     }
     const go = (y: number, dir: number) => {
-      busy = true
+      moving = true
       const secs = list(), from = secs[current(secs)]
-      // The chewy part: the section being left squashes a touch and the page glides with an eased overshoot.
-      if (squash) gsap.fromTo(from, { scaleY: 1 }, { scaleY: 1 - squash, transformOrigin: dir > 0 ? "50% 0%" : "50% 100%", duration: duration * 0.35, ease: "power2.out", yoyo: true, repeat: 1 })
-      gsap.to(window, { scrollTo: { y, autoKill: false }, duration, ease, onComplete: () => { setTimeout(() => { busy = false }, 120) } })
+      if (squash) gsap.fromTo(from, { scaleY: 1 }, { scaleY: 1 - squash, transformOrigin: dir > 0 ? "50% 0%" : "50% 100%", duration: duration * 0.3, ease: "power2.out", yoyo: true, repeat: 1 })
+      gsap.to(window, { scrollTo: { y, autoKill: false }, duration, ease, overwrite: true, onComplete: () => { moving = false } })
     }
-    const handle = (dir: number, e: Event, target: EventTarget | null) => {
-      if (busy) { e.preventDefault(); return }
-      if (innerCanScroll(target, dir)) return
+    const wheel = (e: WheelEvent) => {
+      if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
+      const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? H() : 1)
+      const dir = Math.sign(dy); if (!dir) return
+      const now = performance.now()
+      // A new gesture begins after a quiet gap, or when the direction turns.
+      if (now - lastWheel > quiet || (acc && Math.sign(acc) !== dir)) { acc = 0; mode = null; if (!moving) locked = false }
+      lastWheel = now
+      clearTimeout(quietTimer); quietTimer = window.setTimeout(() => { acc = 0; mode = null; if (!moving) locked = false }, quiet)
+      if (moving || locked) { e.preventDefault(); return }
+      // A gesture keeps the mode it started in: reading inside a tall section never turns into a jump mid-flick.
+      if (mode === null) mode = innerCanScroll(e.target, dir) || targetFor(dir) === null ? "native" : "page"
+      if (mode === "native") return
+      const y = targetFor(dir); if (y === null) return
+      e.preventDefault()
+      acc += dy
+      if (Math.abs(acc) >= threshold) { locked = true; acc = 0; go(y, dir) }
+    }
+    const key = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement
+      if (/INPUT|TEXTAREA|SELECT/.test(el.tagName) || el.isContentEditable) return
+      const dir = ["ArrowDown", "PageDown"].includes(e.key) || (e.key === " " && !e.shiftKey) ? 1 : ["ArrowUp", "PageUp"].includes(e.key) || (e.key === " " && e.shiftKey) ? -1 : 0
+      if (!dir) return
+      if (moving) { e.preventDefault(); return }
       const y = targetFor(dir); if (y === null) return
       e.preventDefault(); go(y, dir)
     }
-    const wheel = (e: WheelEvent) => { if (Math.abs(e.deltaY) < 4 || e.ctrlKey) return; handle(Math.sign(e.deltaY), e, e.target) }
-    const key = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement).tagName
-      if (/INPUT|TEXTAREA|SELECT/.test(tag) || (e.target as HTMLElement).isContentEditable) return
-      const dir = ["ArrowDown", "PageDown", " "].includes(e.key) && !e.shiftKey ? 1 : ["ArrowUp", "PageUp"].includes(e.key) || (e.key === " " && e.shiftKey) ? -1 : 0
-      if (dir) handle(dir, e, e.target)
-    }
-    const tstart = (e: TouchEvent) => { touchY = e.touches[0].clientY }
-    const tmove = (e: TouchEvent) => { if (busy) e.preventDefault() }
-    const tend = (e: TouchEvent) => {
-      const d = touchY - e.changedTouches[0].clientY
-      if (Math.abs(d) < 40 || busy) return
-      const dir = Math.sign(d)
-      if (innerCanScroll(e.target, dir)) return
-      const y = targetFor(dir)
-      // On touch the browser has already moved a little; page only at a section's edge.
+    const tstart = (e: TouchEvent) => {
+      touchY = e.touches[0].clientY; touchT = performance.now()
+      // Page by touch only where the section fits the screen and nothing inside wants the swipe.
       const secs = list(), s = secs[current(secs)]
-      const atEdge = dir > 0 ? top(s) + s.offsetHeight <= scrollY + H() + 60 : scrollY <= top(s) + 60
-      if (y !== null && atEdge) go(dir > 0 ? (secs[current(secs) + 1] ? top(secs[current(secs) + 1]) : y) : y, dir)
+      touchPaging = !!s && s.offsetHeight <= H() * 1.15 && !innerCanScroll(e.target, 1) && !innerCanScroll(e.target, -1)
+    }
+    const tmove = (e: TouchEvent) => { if (moving || touchPaging) e.preventDefault() }
+    const tend = (e: TouchEvent) => {
+      if (moving) return
+      const d = touchY - e.changedTouches[0].clientY, v = Math.abs(d) / Math.max(1, performance.now() - touchT)
+      if (Math.abs(d) < 40 && v < 0.5) return
+      const dir = Math.sign(d)
+      if (!touchPaging && innerCanScroll(e.target, dir)) return
+      const y = targetFor(dir); if (y !== null) go(y, dir)
     }
     addEventListener("wheel", wheel, { passive: false })
     addEventListener("keydown", key)
     addEventListener("touchstart", tstart, { passive: true })
     addEventListener("touchmove", tmove, { passive: false })
     addEventListener("touchend", tend, { passive: true })
-    return () => { removeEventListener("wheel", wheel); removeEventListener("keydown", key); removeEventListener("touchstart", tstart); removeEventListener("touchmove", tmove); removeEventListener("touchend", tend) }
-  }, [selector, duration, ease, squash])
+    return () => { clearTimeout(quietTimer); removeEventListener("wheel", wheel); removeEventListener("keydown", key); removeEventListener("touchstart", tstart); removeEventListener("touchmove", tmove); removeEventListener("touchend", tend) }
+  }, [selector, duration, ease, threshold, quiet, squash])
   return null
 }
 
 /** SectionPager with its feel on the tuning panel, so the owner picks the speed and the curve. */
 export function TunedSectionPager() {
-  const t = useTune("섹션 이동", { duration: [1.05, 0.4, 2, 0.05], ease: ["expo.inOut", PAGER_EASES], squash: [0.04, 0, 0.12, 0.01] }, { duration: "넘어가는 시간(초)", ease: "움직임 곡선", squash: "눌리는 정도" })
-  return <SectionPager duration={t.duration} ease={t.ease} squash={t.squash} />
+  const t = useTune("섹션 이동", { duration: [0.85, 0.3, 1.8, 0.05], ease: ["expo.out", PAGER_EASES], threshold: [50, 10, 200, 5], quiet: [220, 80, 600, 10], squash: [0, 0, 0.12, 0.01] },
+    { duration: "넘어가는 시간(초)", ease: "움직임 곡선", threshold: "넘기는 데 필요한 휠 양", quiet: "한 번의 동작으로 보는 간격(ms)", squash: "눌리는 정도" })
+  return <SectionPager duration={t.duration} ease={t.ease} threshold={t.threshold} quiet={t.quiet} squash={t.squash} />
 }
