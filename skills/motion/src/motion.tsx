@@ -1,8 +1,8 @@
 // Motion for pages, on GSAP. Two parts, one file:
 //   SectionPager  one gesture moves one section, in an eased glide (landing pages).
 //   Reveal        a section's pieces rise, sharpen and fade in as it arrives (anything that should not just appear).
-// Both work on the page (default) or inside any scrolling element (`container`), and both turn off under
-// prefers-reduced-motion. Nothing is ever left hidden.
+// Both work on the page (default) or inside any scrolling element (`container`). Under prefers-reduced-motion the
+// pager still moves, shorter and plainer (the owner's call); Reveal simply shows. Nothing is ever left hidden.
 import { useEffect } from "react"
 import gsap from "gsap"
 import { ScrollTrigger } from "gsap/ScrollTrigger"
@@ -36,6 +36,9 @@ export type SectionPagerProps = {
   quiet?: number
   /** How much the section being left squashes (0 = none). */
   squash?: number
+  /** Under the system's reduce-motion setting: "soften" (default) still moves one section per gesture, shorter and
+   *  without overshoot or squash; "same" ignores the setting; "off" leaves the page to scroll normally. */
+  reducedMotion?: "soften" | "same" | "off"
 }
 
 // Why it is built this way (researched 2026-12; see skills/motion/SKILL.md):
@@ -46,9 +49,14 @@ export type SectionPagerProps = {
 // - An ease that starts slowly reads as lag after the hand has moved, so the default starts at once.
 // - A gesture that starts as reading inside a tall section stays reading; it never turns into a jump mid-flick.
 // - Touch is decided on release by distance or flick speed.
-export function SectionPager({ selector = "section", container, duration = 0.85, ease = "expo.out", threshold = 50, quiet = 220, squash = 0 }: SectionPagerProps) {
+export function SectionPager({ selector = "section", container, duration: baseDuration = 0.85, ease: baseEase = "expo.out", threshold = 50, quiet = 220, squash: baseSquash = 0, reducedMotion = "soften" }: SectionPagerProps) {
   useEffect(() => {
-    if (reduced()) return
+    // The owner wants the move shown to everyone; people who asked for less motion get a shorter, plainer glide.
+    const soft = reduced() && reducedMotion === "soften"
+    if (reduced() && reducedMotion === "off") return
+    const duration = soft ? Math.min(baseDuration, 0.45) : baseDuration
+    const ease = soft ? "power2.out" : baseEase
+    const squash = soft ? 0 : baseSquash
     const el = container ?? null
     const target: HTMLElement | Window = el ?? window
     const Y = () => (el ? el.scrollTop : scrollY)
@@ -142,7 +150,7 @@ export function SectionPager({ selector = "section", container, duration = 0.85,
       on.removeEventListener("touchend", tend as EventListener)
       window.removeEventListener("keydown", key)
     }
-  }, [selector, container, duration, ease, threshold, quiet, squash])
+  }, [selector, container, baseDuration, baseEase, threshold, quiet, baseSquash, reducedMotion])
   return null
 }
 

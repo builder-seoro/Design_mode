@@ -43,6 +43,7 @@ export const sectionPager: Entry = {
     { name: "threshold", type: "number", def: "50", desc: "한 동작에서 모여야 넘어가는 휠 양(px). 클수록 둔합니다." },
     { name: "quiet", type: "number", def: "220", desc: "입력이 이만큼(ms) 멈춰야 동작이 끝난 것으로 봅니다. 터치패드 관성은 한 동작 안에 들어갑니다." },
     { name: "squash", type: "number", def: "0", desc: "떠나는 섹션이 눌리는 정도. 0이면 없음." },
+    { name: "reducedMotion", type: '"soften" | "same" | "off"', def: '"soften"', desc: "동작 줄이기 설정을 켠 사람에게도 넘어가되, 더 짧고 단순하게(0.45초, 튀지 않음)." },
   ],
   rules: [
     "홈·랜딩 페이지에 쓴다. 섹션마다 최소 화면 한 장(min-height: 100svh).",
@@ -50,7 +51,7 @@ export const sectionPager: Entry = {
     "움직임은 바로 출발한다. 천천히 출발하는 곡선은 반응이 늦은 것처럼 느껴진다.",
     "화면보다 긴 섹션은 평소처럼 읽고, 끝까지 본 다음 동작에서 넘어간다. 안쪽 스크롤 칸이 먼저 움직인다.",
     "입력 칸에 쓰는 중에는 방향키가 페이지를 넘기지 않는다.",
-    "동작 줄이기 설정이면 끈다.",
+    "동작 줄이기 설정을 켠 사람에게도 넘어간다. 다만 더 짧고 단순하게(0.45초, 지나쳤다 돌아오기·눌림 없음).",
   ],
   install: install(),
   deps: deps(),
