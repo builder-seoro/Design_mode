@@ -47,6 +47,7 @@ These are not stages. A stage calls them, or you reach for one when its situatio
 - the **reposition** skill: the user changes who the site is for or what it sells after the content map is approved. Stop the stage and run it.
 - the **layout-audit** skill: scripts that find broken lines, boxes off screen and overlaps, and that compare a built page with its mock. Converge and build run it.
 - the **ground-check** skill: where the project really stands: default branch, deploy, data, what already works. Build runs it first.
+- the **scrolling** skill: one standard for what may scroll, how a bar looks and what never happens. Run it on any screen with a list, a panel, a dialog or a row, before showing it.
 - the **scroll-scene** skill: a section driven by scroll position.
 - the **product-replica** skill: a product's screens rebuilt in the page with invented data.
 - the **blog-post** skill: one post, researched, in a fixed order, approved by the owner.

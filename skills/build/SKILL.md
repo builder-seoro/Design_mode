@@ -26,7 +26,7 @@ Copy these into the todo list before you start.
 3. Plan the build in small units that each end in something you can look at.
 4. Implement in the project's stack. Take content from the content map and values from `DESIGN.md`, not from memory of the prototype.
 5. Put the logo kit's site files in place if `.design/logo/kit/` exists: tab icon, app icons, share image. Replace what the old site had.
-6. Run the project's own checks after each unit, and the **layout-audit** skill's parity scripts after each page.
+6. Run the project's own checks after each unit, and the **layout-audit** skill's parity scripts after each page. Apply the **scrolling** skill to every screen that has a region that scrolls.
 7. Write `.design/build.md`: what was built, where, and how it differs from the converged page and why.
 
 ## Outputs

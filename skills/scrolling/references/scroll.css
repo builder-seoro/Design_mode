@@ -1,0 +1,102 @@
+/* Scrolling, one standard (scrolling skill). Copy into the project's global sheet and map the two
+   colour tokens to the project's own. Nothing here needs a script.
+
+   The rules in one breath: the page scrolls and almost nothing else does; a region that must scroll
+   says so with one of these classes; its bar is thin, sits on a clear track and shows only while the
+   pointer is over the region; scrolling never leaks from a region into the page behind it. */
+
+:root {
+  --scroll-thumb: rgba(28, 31, 37, .28);        /* on light grounds */
+  --scroll-thumb-active: rgba(28, 31, 37, .5);
+  --scroll-size: 10px;                           /* bar thickness where the browser lets us set it */
+  --scroll-fade: 28px;                           /* how far content fades at an edge that has more */
+}
+.on-dark, [data-theme="dark"] {
+  --scroll-thumb: rgba(255, 255, 255, .3);
+  --scroll-thumb-active: rgba(255, 255, 255, .55);
+}
+
+/* ── The page ─────────────────────────────────────────────────────────────── */
+
+/* Fixed headers must not cover what a link jumps to. Set --header-h where the header is defined. */
+html { scroll-padding-top: calc(var(--header-h, 0px) + 16px); }
+
+/* A site meant to be read top to bottom (marketing, a document) may hide the page bar: the page is the
+   scroller and the content shows there is more. An app keeps it. Opt in on <html>. */
+html.page-bar-hidden { scrollbar-width: none; }
+html.page-bar-hidden::-webkit-scrollbar { display: none; }
+
+/* Never let the page scroll sideways. `clip`, not `hidden`: hidden makes <body> a scroller and breaks sticky. */
+body { overflow-x: clip; }
+
+/* ── A region that scrolls down ───────────────────────────────────────────── */
+
+.scroll-y {
+  overflow-y: auto;
+  overflow-x: clip;
+  overscroll-behavior: contain;      /* reaching the end does not start scrolling the page behind */
+  scrollbar-gutter: stable;          /* the bar appearing does not shift the content */
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  transition: scrollbar-color 160ms ease;
+}
+.scroll-y:hover, .scroll-y:focus-within { scrollbar-color: var(--scroll-thumb) transparent; }
+
+/* ── A row that scrolls sideways (cards, tabs, chips) ─────────────────────── */
+
+.scroll-x {
+  display: flex;
+  min-width: 0;                      /* inside a grid or flex parent, a row must not push its column wider */
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: clip;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;             /* a row shows there is more by letting the next item peek in */
+  -webkit-overflow-scrolling: touch;
+}
+.scroll-x::-webkit-scrollbar { display: none; }
+.scroll-x > * { flex: none; scroll-snap-align: start; }
+
+/* ── Browsers without scrollbar-color (older Safari): the same look through the WebKit parts ── */
+
+@supports not (scrollbar-color: auto) {
+  .scroll-y::-webkit-scrollbar { width: var(--scroll-size); height: var(--scroll-size); }
+  .scroll-y::-webkit-scrollbar-track { background: transparent; }
+  .scroll-y::-webkit-scrollbar-thumb {
+    background: transparent;
+    border-radius: 999px;
+    border: 3px solid transparent;   /* inset the thumb so it reads thinner than the hit area */
+    background-clip: content-box;
+  }
+  .scroll-y:hover::-webkit-scrollbar-thumb { background-color: var(--scroll-thumb); }
+  .scroll-y::-webkit-scrollbar-thumb:hover { background-color: var(--scroll-thumb-active); }
+}
+
+/* ── "There is more": fade the edge that still has content beyond it ──────── */
+/* Add .scroll-fade to a .scroll-y or .scroll-x. Where the browser cannot tie it to the scroll position,
+   nothing fades, which is better than a fade that never goes away. */
+
+@supports (animation-timeline: scroll()) {
+  @property --fade-a { syntax: "<length>"; inherits: false; initial-value: 0px; }
+  @property --fade-b { syntax: "<length>"; inherits: false; initial-value: 0px; }
+  @keyframes scroll-fade-a { from { --fade-a: 0px; } to { --fade-a: var(--scroll-fade); } }
+  @keyframes scroll-fade-b { from { --fade-b: var(--scroll-fade); } to { --fade-b: 0px; } }
+
+  .scroll-fade {
+    animation: scroll-fade-a linear both, scroll-fade-b linear both;
+    animation-timeline: scroll(self), scroll(self);
+    animation-range: 0px 64px, calc(100% - 64px) 100%;
+  }
+  .scroll-y.scroll-fade {
+    mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-a), #000 calc(100% - var(--fade-b)), transparent);
+  }
+  .scroll-x.scroll-fade {
+    animation-timeline: scroll(self inline), scroll(self inline);
+    mask-image: linear-gradient(to right, transparent, #000 var(--fade-a), #000 calc(100% - var(--fade-b)), transparent);
+  }
+}
+
+/* ── While a dialog is open the page behind it does not move ──────────────── */
+
+html:has(dialog[open]), html.scroll-locked { overflow: hidden; scrollbar-gutter: stable; }
