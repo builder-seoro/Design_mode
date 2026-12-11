@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Content map
 
-> Status: draft v0. The steps come from the source video. Best practices below come from one real run (seoro-company-site, 2026-12). Add more only from a real run.
+> Status: draft v0. The steps come from the source video. Best practices below come from one real run (seoro-company-site, 2026-12). Add more only from a real run. The shape question in step 3 was added at the owner's request after that run and has not been run yet.
 
 The step between context and design. The source video has no separate step for this. It is added here because a variation built on undecided content cannot be judged.
 
@@ -20,15 +20,20 @@ Copy these into the todo list before you start.
 
 1. List every claim, fact, number, name, and story in the soul file that a visitor could be shown.
 2. For each one, decide: shown, shown in altered form, or not public. Give the reason for every `not public`.
-3. Group what is shown into sections and order them. For each section write the one thing a visitor should leave knowing.
-4. State the page's motive plainly, near the top. A visitor should know why this exists before anything else.
-5. For every number, record its source next to it. A number with no source is not shown.
-6. Write `.design/content-map.md` as a table: source item, where it appears, public or not, reason.
-7. List the real strings later stages must use: names, headlines in the user's own words, section titles.
+3. Decide the site's shape with the owner, before any section is ordered. Ask one question: one page, or several pages (for example company, portfolio, blog)? Give your recommendation first, with the reason:
+   - **One page** when there are few sections, one kind of visitor, one action you want from them, and little that will be added later.
+   - **Several pages** when something keeps growing (posts, cases, portfolio), when a part needs its own link to send or to be found in search, or when different visitors come for different things.
+   Record the answer and the page list in `.design/content-map.md` and as `"shape": "one-page" | "multi-page"` in `.design/state.json`. Every later stage reads it. Changing it later means coming back to this stage.
+4. Group what is shown into sections and order them. For several pages, first assign each item to a page, then order the sections inside each page. For each section write the one thing a visitor should leave knowing.
+5. State the page's motive plainly, near the top. A visitor should know why this exists before anything else.
+6. For every number, record its source next to it. A number with no source is not shown.
+7. Write `.design/content-map.md`: the shape and page list first, then a table: source item, page and section where it appears, public or not, reason.
+8. List the real strings later stages must use: names, headlines in the user's own words, section titles.
 
 ## Outputs
 
-- `.design/content-map.md`
+- `.design/content-map.md`, starting with the site's shape and its page list
+- `"shape"` in `.design/state.json`
 
 ## Best practices
 

@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "shape": null,
   "stages": {
     "01-soul": {
       "status": "pending",

@@ -67,6 +67,7 @@ Every region that scrolls, in every variation, mock, prototype and build of ever
 Learned on the first real run (seoro-company-site, 2026-12).
 
 - Update `.design/state.json` the moment a stage changes status, including when an approved artifact is revised. On that run it sat unchanged for three days while two approved documents went stale.
+- The site's shape (one page or several) is decided in the content map stage and recorded as `shape` in `.design/state.json`. Read it before diverge, converge, build and verify. If the owner changes it later, go back to the content map.
 - A late stage does not absorb an early decision. If what the user says belongs to the soul or the content map, write it there first, then return.
 - Ask one question at a time, and end a reply with at most one.
 - After each reply, the user should know three things without asking: what changed, what you decided on your own, and what you did not check.
