@@ -1,11 +1,13 @@
 {
-  "name": "scroll-library",
+  "name": "seoro-ui-library",
   "private": true,
-  "description": "The scrolling standard shown as a component library page, built with React and ui-sdk. `npm run build` writes ../references/library.html.",
+  "type": "module",
+  "description": "서로 UI: the docs page for every standard part in design-mode (Scroll, motion). Builds into index.html.",
   "scripts": { "build": "node build.mjs" },
   "dependencies": {
     "@ui-sdk/core": "0.1.0-beta.25",
     "@ui-sdk/react": "0.1.0-beta.25",
+    "gsap": "3.13.0",
     "react": "19.2.0",
     "react-dom": "19.2.0"
   },
