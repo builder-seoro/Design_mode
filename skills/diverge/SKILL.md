@@ -28,7 +28,7 @@ Copy these into the todo list before you start.
 4. Fan out one subagent per variation, each with its own folder `.design/variations/<nn>/`. Follow the Subagents section of the **yc-mode** skill.
 5. Each variation is one self-contained page that opens from disk, plus a short rationale. Every region that scrolls uses the **scrolling** skill's component: in a variation built with the **component-sources** kit, `import { Scroll } from "@design-mode/scroll"`; in a hand-written HTML page, copy `references/scroll-standalone.js` into the folder and mark the region `data-scroll`. Put this in the shared brief.
 6. When all return, open every variation, run the **scrolling** skill's script on it, and check it renders, has no NOT-SCROLL line, uses real content, and leaks nothing marked not public. Drop one that fails and say so.
-7. Screenshot each variation for the gallery.
+7. Screenshot each variation's first screen at desktop and phone width for the gallery's covers. The owner sees variations only through the gallery.
 
 ## Outputs
 
