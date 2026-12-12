@@ -5,6 +5,7 @@
 //   (a preview inside [data-scroll-demo] on a docs page is not counted as NESTED)
 //   PAGE-X    the page itself scrolls sideways
 //   TWO-BARS  both <html> and <body> scroll
+// A page wrapped in PageScroll scrolls inside a Scroll; that is the page, not a NESTED parent.
 // node scrollers.js <page.html | url> [more pages...]        CHROMIUM=/path uses an installed browser
 const path = require("path");
 const { chromium } = require("playwright");
@@ -36,6 +37,7 @@ const url = (t) => (/^https?:\/\//.test(t) ? t : "file://" + path.resolve(t));
             const problems = [];
             for (let a = el.parentElement; a && a !== body; a = a.parentElement) {
               if (el.closest("[data-scroll-demo]")) break; // a preview of a component on a docs page
+              if (a.matches('[data-page-scroll] [data-slot="scroll-area-viewport"]')) break; // the page itself (PageScroll) is not a nested scroller
               if (scrolls(a, axis)) { problems.push(`NESTED in ${name(a)}`); break; }
             }
             const isScroll = el.matches('[data-slot="scroll-area-viewport"]');

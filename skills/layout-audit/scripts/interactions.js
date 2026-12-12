@@ -30,19 +30,19 @@ const { launch, url } = require("./_browser");
           const id = decodeURIComponent(info.href.slice(1));
           info.missing = !(await page.evaluate((id) => !!document.getElementById(id), id));
           // A link to where the page already is (the logo's #top while at the top) has nothing to do; skip it.
-          info.here = !info.missing && (await page.evaluate((id) => { const t = document.getElementById(id).getBoundingClientRect(); return Math.abs(t.top) < 8 || (id === "top" && scrollY < 8); }, id));
+          info.here = !info.missing && (await page.evaluate((id) => { const t = document.getElementById(id).getBoundingClientRect(); return Math.abs(t.top) < 8 || (id === "top" && (document.querySelector('[data-page-scroll] [data-slot="scroll-area-viewport"]') || document.scrollingElement).scrollTop < 8); }, id));
           if (info.here) continue;
         }
         if (info.href && !/^(#|javascript:)/.test(info.href) && !info.href.startsWith("mailto:") && !info.href.startsWith("tel:")) { out.push(`LEAVES "${info.text}" → ${info.href}`); continue; }
-        const before = await page.evaluate(() => ({ y: scrollY, u: location.href, n: [...document.querySelectorAll("body *")].filter((e) => e.getBoundingClientRect().height > 0).length, x: document.querySelectorAll('[aria-expanded="true"],[open],[data-open]').length }));
+        const before = await page.evaluate(() => ({ y: (document.querySelector('[data-page-scroll] [data-slot="scroll-area-viewport"]') || document.scrollingElement).scrollTop, u: location.href, n: [...document.querySelectorAll("body *")].filter((e) => e.getBoundingClientRect().height > 0).length, x: document.querySelectorAll('[aria-expanded="true"],[open],[data-open]').length }));
         await el.click({ timeout: 2000 }).catch(() => {});
         await page.waitForTimeout(900);
-        const after = await page.evaluate(() => ({ y: scrollY, u: location.href, n: [...document.querySelectorAll("body *")].filter((e) => e.getBoundingClientRect().height > 0).length, x: document.querySelectorAll('[aria-expanded="true"],[open],[data-open]').length }));
+        const after = await page.evaluate(() => ({ y: (document.querySelector('[data-page-scroll] [data-slot="scroll-area-viewport"]') || document.scrollingElement).scrollTop, u: location.href, n: [...document.querySelectorAll("body *")].filter((e) => e.getBoundingClientRect().height > 0).length, x: document.querySelectorAll('[aria-expanded="true"],[open],[data-open]').length }));
         const moved = Math.abs(after.y - before.y) > 4, changed = after.n !== before.n || after.x !== before.x, nav = after.u.split("#")[0] !== before.u.split("#")[0];
         if (!moved && !changed && !nav) out.push(`${info.missing ? "NO-TARGET" : "DEAD"} "${info.text}"${info.href ? " → " + info.href : ""}`);
         await page.keyboard.press("Escape").catch(() => {});
         if (nav) await page.goBack().catch(() => {});
-        await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+        await page.evaluate(() => (document.querySelector('[data-page-scroll] [data-slot="scroll-area-viewport"]') || document.scrollingElement).scrollTo({ top: 0, behavior: "instant" }));
         await page.waitForTimeout(200);
       }
       if (process.env.HOVER && process.env.HL) {
