@@ -82,6 +82,7 @@ Learned on the first real run (seoro-company-site, 2026-12).
 - The site's shape (one page or several) is decided in the content map stage and recorded as `shape` in `.design/state.json`. Read it before diverge, converge, build and verify. If the owner changes it later, go back to the content map.
 - A late stage does not absorb an early decision. If what the user says belongs to the soul or the content map, write it there first, then return.
 - Keep `.design/owner-words.md`: the owner's own words, quoted exactly, by topic, added to as they come. Decisions that live only in conversation are lost to the next session and the next run.
+- The owner looks at previews in Claude's built-in browser first, and it does not behave like a web browser: it reports reduce motion when the Mac has it on and does not keep browser storage. A preview that works only in a web browser is broken. Run `component-sources/scripts/environments.js` on every page before showing it; it must print SAME.
 - Ask one question at a time, and end a reply with at most one.
 - After each reply, the user should know three things without asking: what changed, what you decided on your own, and what you did not check.
 - When a session has run long enough that tools start to fail, write the remaining work into the repository as a handoff note and continue in a new session.

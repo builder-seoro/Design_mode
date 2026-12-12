@@ -1,0 +1,83 @@
+// Opens a preview the way each viewer will see it and checks that it behaves the same everywhere.
+//   node environments.js <page.html | url> [more pages…]
+// Profiles:
+//   web          an ordinary desktop browser
+//   claude-app   Claude's built-in browser on a Mac with "Reduce motion" on: reduce motion reported, browser storage
+//                blocked, device pixel ratio 1 (seen on the owner's machine, 2026-12-12)
+//   phone        touch, narrow, reduce motion off
+// For each: whether the page sees reduce motion, how much the first screen changes while the pointer moves (under it,
+// far from it, whole screen) and on its own, one wheel notch moving one section, the tuning panel opening, and errors.
+// Ends each page with SAME or DIFFERS (web against claude-app; exit code 1 on DIFFERS). A part alive on the web and
+// dead in claude-app is the 2026-12-12 bug. Needs Playwright and python3 + Pillow.
+const { chromium, devices } = require("playwright");
+const { execFileSync } = require("child_process");
+const fs = require("fs"), os = require("os"), path = require("path");
+
+const PROFILES = {
+  web: { viewport: { width: 1440, height: 900 } },
+  "claude-app": { viewport: { width: 1440, height: 900 }, reducedMotion: "reduce", deviceScaleFactor: 1,
+    userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Claude/18.0", blockStorage: true },
+  phone: { ...devices["iPhone 13"] },
+};
+const PAGE_SCROLLER = '[data-page-scroll] [data-slot="scroll-area-viewport"]';
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "env-"));
+
+// Mean pixel difference between two screenshots inside a box (x, y, w, h in image pixels), computed with Pillow.
+const diff = (a, b, box) => Number(execFileSync("python3", ["-I", "-c",
+  "import sys\nfrom PIL import Image, ImageChops, ImageStat\nx,y,w,h=map(int,sys.argv[3:7])\na=Image.open(sys.argv[1]).convert('L').crop((x,y,x+w,y+h));b=Image.open(sys.argv[2]).convert('L').crop((x,y,x+w,y+h))\nprint(ImageStat.Stat(ImageChops.difference(a,b)).mean[0])", a, b, ...box.map((v) => String(Math.round(v)))]).toString());
+
+(async () => {
+  const browser = await chromium.launch();
+  for (const target of process.argv.slice(2)) {
+    const url = /^(https?|file):/.test(target) ? target : "file://" + path.resolve(target.split("?")[0]) + (target.includes("?") ? "?" + target.split("?")[1] : "");
+    console.log(`\n## ${target}`);
+    const metrics = {}, summary = {};
+    for (const [name, prof] of Object.entries(PROFILES)) {
+      const { blockStorage, ...opts } = prof;
+      const ctx = await browser.newContext(opts);
+      if (blockStorage) await ctx.addInitScript(() => { for (const k of ["localStorage", "sessionStorage"]) Object.defineProperty(window, k, { get() { throw new Error("storage blocked") } }) });
+      const page = await ctx.newPage(); const errors = [];
+      page.on("pageerror", (e) => errors.push(e.message.slice(0, 80)));
+      await page.goto(url); await page.waitForTimeout(2000);
+      const out = [];
+      out.push(`reduce motion seen by page: ${await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches ? "on" : "off")}`);
+      if (name !== "phone") {
+        // reaction: what changes near the pointer while it moves, against what changes far from it in the same time.
+        // Parts that move on their own change everywhere; a reaction adds change where the pointer is.
+        const vw = opts.viewport.width, vh = opts.viewport.height, clip = { x: 0, y: 0, width: vw, height: vh };
+        const shot = async (n) => { const f = path.join(tmp, `${name}-${n}.png`); await page.screenshot({ path: f, clip }); return f };
+        const cx = vw * 0.28, cy = vh * 0.62;
+        await page.mouse.move(cx, cy); await page.waitForTimeout(700);
+        const span = 30 * 16 + 200;
+        const r0 = await shot(0); await page.waitForTimeout(span); const r1 = await shot(1);   // resting, same length
+        for (let k = 0; k < 30; k++) { await page.mouse.move(cx + Math.cos(k / 3) * 80, cy + Math.sin(k / 3) * 50); await page.waitForTimeout(16) }
+        const m = await shot(2);
+        const dpr = opts.deviceScaleFactor ?? 1, near = [(cx - 140) * dpr, (cy - 110) * dpr, 280 * dpr, 220 * dpr], far = [(vw * 0.72 - 140) * dpr, (cy - 110) * dpr, 280 * dpr, 220 * dpr];
+        const whole = [0, 0, vw * dpr, vh * dpr];
+        const dn = diff(r1, m, near), df = diff(r1, m, far), restN = diff(r0, r1, near), dw = diff(r1, m, whole), restW = diff(r0, r1, whole);
+        // Parts that move on their own make a single-page REACTS/STILL guess unreliable, so the numbers are kept and
+        // compared between profiles at the end: the same page must change about as much in each.
+        metrics[name] = { "under the pointer": dn, "far from it": df, "whole screen": dw, "on its own": restW };
+        out.push(`first screen: under the pointer ${dn.toFixed(1)}, far ${df.toFixed(1)}, whole ${dw.toFixed(1)}, on its own ${restW.toFixed(1)} (near rest ${restN.toFixed(1)})`);
+        const pos = () => page.evaluate((s) => (document.querySelector(s) || document.scrollingElement).scrollTop, PAGE_SCROLLER);
+        const y0 = await pos(); await page.mouse.wheel(0, 100); await page.waitForTimeout(1400); const y1 = await pos();
+        out.push(`one wheel notch: ${y1 > y0 + 50 ? "moves one section" : "DOES NOT MOVE"} (${Math.round(y0)} → ${Math.round(y1)})`);
+      }
+      const launcher = page.locator(".dm-launch");
+      if (await launcher.count()) { await launcher.click(); await page.waitForTimeout(300); out.push(`tuning panel: ${await page.locator(".dm-panel").count() ? "opens" : "DOES NOT OPEN"}`); }
+      out.push(`errors: ${errors.length ? errors.join(" | ") : "none"}`);
+      console.log(`- ${name}: ` + out.join("; "));
+      summary[name] = out.filter((l) => /^(reduce motion|one wheel|tuning panel|errors)/.test(l)).map((l) => l.replace(/ \(.*\)$/, "")).join("; ");
+      await ctx.close();
+    }
+    // Verdict: the owner's browser must behave like a web browser. Screenshots of moving parts are noisy, so only a
+    // large gap counts (the 2026-12-12 bug read 4.8 → 0.4 under the pointer).
+    const a = metrics.web, b = metrics["claude-app"], gaps = [];
+    for (const k of Object.keys(a || {})) if (Math.abs(a[k] - b[k]) > Math.max(0.8, 0.5 * Math.max(a[k], b[k]))) gaps.push(`${k} ${a[k].toFixed(1)} vs ${b[k].toFixed(1)}`);
+    if (summary.web !== summary["claude-app"]) gaps.push(`web "${summary.web}" vs claude-app "${summary["claude-app"]}"`);
+    console.log(gaps.length ? `DIFFERS web vs claude-app: ${gaps.join("; ")}` : "SAME web and claude-app behave alike");
+    if (gaps.length) process.exitCode = 1;
+  }
+  await browser.close();
+  fs.rmSync(tmp, { recursive: true, force: true });
+})();

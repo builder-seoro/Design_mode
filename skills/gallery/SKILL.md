@@ -22,8 +22,9 @@ Copy these into the todo list before you start.
 2. Add a way to open each variation at full size and step to the next and previous.
 3. Add pinning. Pinned variations move to the top.
 4. Persist pins and the user's notes to `.design/pins.json`.
-5. Publish the gallery and the variation pages together at one address (an artifact with each variation as a file beside it), so the owner opens one link on a laptop or a phone. Never show variations as a pasted screenshot sheet. Wait for them to pin.
-6. Ask what they liked in each pin and record their words in `.design/pins.json`, including which parts they liked.
+5. Before publishing, run `skills/component-sources/scripts/environments.js` on every variation page and fix any DIFFERS line: the owner opens these in Claude's built-in browser, which reports reduce motion and blocks storage.
+6. Publish the gallery and the variation pages together at one address (an artifact with each variation as a file beside it), so the owner opens one link on a laptop or a phone. Never show variations as a pasted screenshot sheet. Wait for them to pin.
+7. Ask what they liked in each pin and record their words in `.design/pins.json`, including which parts they liked.
 
 ## Outputs
 
