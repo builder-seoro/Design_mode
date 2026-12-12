@@ -32,6 +32,10 @@ const res = await build({
 const js = res.outputFiles.find((f) => f.path.endsWith(".js"))?.text.replace(/<\/script/gi, "<\\/script") || ""
 const css = res.outputFiles.filter((f) => f.path.endsWith(".css")).map((f) => f.text).join("\n")
 const scrollCss = readFileSync(resolve(kit, "../../scrolling/library/src/scroll.css"), "utf8")
-const html = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><style>html,body{margin:0}\n${scrollCss}\n${css}</style></head><body><div id="root"></div><script>${js}</script></body></html>`
+// Previews show full motion even where the browser reports reduce motion (Claude's built-in browser does when the
+// Mac has it on), on every preview page, with or without the tuning panel. ?motion=reduced shows the visitor's view.
+// The real setting stays at window.__dmRealMatchMedia for the panel's diagnostics. --production leaves it alone.
+const PREVIEW_MOTION = `<script>(function(){if(/[?&]motion=reduced\\b/.test(location.search))return;var r=window.matchMedia.bind(window);window.__dmRealMatchMedia=r;window.matchMedia=function(q){if(!/prefers-reduced-motion:\\s*reduce/.test(q))return r(q);return{matches:false,media:q,onchange:null,addEventListener:function(){},removeEventListener:function(){},addListener:function(){},removeListener:function(){},dispatchEvent:function(){return false}}}})()</script>`
+const html = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><style>html,body{margin:0}\n${scrollCss}\n${css}</style></head><body><div id="root"></div>${production ? "" : PREVIEW_MOTION}<script>${js}</script></body></html>`
 writeFileSync(join(dir, "index.html"), html)
 console.log(`wrote ${join(dir, "index.html")}, ${(html.length / 1024).toFixed(0)} KB`)
