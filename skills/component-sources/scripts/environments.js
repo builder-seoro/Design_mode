@@ -1,14 +1,19 @@
 // Opens a preview the way each viewer will see it and checks that it behaves the same everywhere.
-//   node environments.js <page.html | url> [more pages…]
+//   node environments.js [--production] <page.html | url> [more pages…]
 // Profiles:
 //   web          an ordinary desktop browser
 //   claude-app   Claude's built-in browser on a Mac with "Reduce motion" on: reduce motion reported, browser storage
 //                blocked, device pixel ratio 1 (seen on the owner's machine, 2026-12-12)
+//   claude-pane  the same browser 720 wide: the preview pane beside the chat, where the owner often looks first
 //   phone        touch, narrow, reduce motion off
 // For each: whether the page sees reduce motion, how much the first screen changes while the pointer moves (under it,
 // far from it, whole screen) and on its own, one wheel notch moving one section, the tuning panel opening, and errors.
-// Ends each page with SAME or DIFFERS (web against claude-app; exit code 1 on DIFFERS). A part alive on the web and
-// dead in claude-app is the 2026-12-12 bug. Needs Playwright and python3 + Pillow.
+// Ends each page with SAME or DIFFERS (exit code 1 on DIFFERS): the first-screen numbers of web against claude-app,
+// and the reduce-motion, wheel, panel and errors lines of web, claude-app and claude-pane. A part alive on the web
+// and dead in claude-app is the 2026-12-12 bug.
+// --production: for the built site, which follows the visitor's reduce-motion setting on purpose (motion skill).
+// The reduce-motion line and the first-screen numbers may then differ and are not compared; the wheel must still
+// move one section, and the panel and errors lines must match. Needs Playwright and python3 + Pillow.
 const { chromium, devices } = require("playwright");
 const { execFileSync } = require("child_process");
 const fs = require("fs"), os = require("os"), path = require("path");
@@ -16,6 +21,8 @@ const fs = require("fs"), os = require("os"), path = require("path");
 const PROFILES = {
   web: { viewport: { width: 1440, height: 900 } },
   "claude-app": { viewport: { width: 1440, height: 900 }, reducedMotion: "reduce", deviceScaleFactor: 1,
+    userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Claude/18.0", blockStorage: true },
+  "claude-pane": { viewport: { width: 720, height: 900 }, reducedMotion: "reduce", deviceScaleFactor: 1,
     userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Claude/18.0", blockStorage: true },
   phone: { ...devices["iPhone 13"] },
 };
@@ -28,7 +35,8 @@ const diff = (a, b, box) => Number(execFileSync("python3", ["-I", "-c",
 
 (async () => {
   const browser = await chromium.launch();
-  for (const target of process.argv.slice(2)) {
+  const args = process.argv.slice(2), production = args.includes("--production");
+  for (const target of args.filter((a) => a !== "--production")) {
     const url = /^(https?|file):/.test(target) ? target : "file://" + path.resolve(target.split("?")[0]) + (target.includes("?") ? "?" + target.split("?")[1] : "");
     console.log(`\n## ${target}`);
     const metrics = {}, summary = {};
@@ -67,15 +75,15 @@ const diff = (a, b, box) => Number(execFileSync("python3", ["-I", "-c",
       if (await launcher.count()) { await launcher.click(); await page.waitForTimeout(300); out.push(`tuning panel: ${await page.locator(".dm-panel").count() ? "opens" : "DOES NOT OPEN"}`); }
       out.push(`errors: ${errors.length ? errors.join(" | ") : "none"}`);
       console.log(`- ${name}: ` + out.join("; "));
-      summary[name] = out.filter((l) => /^(reduce motion|one wheel|tuning panel|errors)/.test(l)).map((l) => l.replace(/ \(.*\)$/, "")).join("; ");
+      summary[name] = out.filter((l) => (production ? /^(one wheel|tuning panel|errors)/ : /^(reduce motion|one wheel|tuning panel|errors)/).test(l)).map((l) => l.replace(/ \(.*\)$/, "")).join("; ");
       await ctx.close();
     }
     // Verdict: the owner's browser must behave like a web browser. Screenshots of moving parts are noisy, so only a
     // large gap counts (the 2026-12-12 bug read 4.8 → 0.4 under the pointer).
     const a = metrics.web, b = metrics["claude-app"], gaps = [];
-    for (const k of Object.keys(a || {})) if (Math.abs(a[k] - b[k]) > Math.max(0.8, 0.5 * Math.max(a[k], b[k]))) gaps.push(`${k} ${a[k].toFixed(1)} vs ${b[k].toFixed(1)}`);
-    if (summary.web !== summary["claude-app"]) gaps.push(`web "${summary.web}" vs claude-app "${summary["claude-app"]}"`);
-    console.log(gaps.length ? `DIFFERS web vs claude-app: ${gaps.join("; ")}` : "SAME web and claude-app behave alike");
+    if (!production) for (const k of Object.keys(a || {})) if (Math.abs(a[k] - b[k]) > Math.max(0.8, 0.5 * Math.max(a[k], b[k]))) gaps.push(`${k} ${a[k].toFixed(1)} vs ${b[k].toFixed(1)}`);
+    for (const n of ["claude-app", "claude-pane"]) if (summary[n] !== summary.web) gaps.push(`web "${summary.web}" vs ${n} "${summary[n]}"`);
+    console.log(gaps.length ? `DIFFERS: ${gaps.join("; ")}` : `SAME web, claude-app and claude-pane behave alike${production ? " (production: reduce motion followed, not compared)" : ""}`);
     if (gaps.length) process.exitCode = 1;
   }
   await browser.close();

@@ -24,7 +24,7 @@ Copy these into the todo list before you start.
 2. Open every page in the content map's page list (one, for a one-page site) at desktop and phone widths and screenshot it. Look at each screenshot.
 3. Check every link, form, and interactive control by using it.
 4. Run the **scrolling** skill's script on every page. Any NOT-SCROLL, NESTED or LEAKS line is a failure.
-5. Check keyboard access, focus visibility and reduced-motion behaviour by using them; check text contrast with `skills/layout-audit/scripts/contrast.js` (no LOW line). Run `skills/component-sources/scripts/environments.js` on the built pages: wheel, panel and errors must read the same in every profile. The production build respects reduce motion on purpose, so there the first-screen numbers may differ in `claude-app`; check that the section move still happens.
+5. Check keyboard access, focus visibility and reduced-motion behaviour by using them; check text contrast with `skills/layout-audit/scripts/contrast.js` (no LOW line). Run `skills/component-sources/scripts/environments.js --production` on the built pages; it must print SAME. The site follows the visitor's reduce-motion setting on purpose, so that mode compares only the wheel, panel and errors lines, and the section move must still happen. Check that every **Left for build** item in `.design/build.md` is built or has its reason.
 6. Compare the shipped text against the content map with `skills/layout-audit/scripts/content.js <page> .design/content-map.md --never "…"`: every string present, nothing from the never list. Run `layout.js` too: no COVERED line.
 7. Write `.design/verify.md`: each check, its result, and the evidence path. List what you did not check.
 

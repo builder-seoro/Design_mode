@@ -1,4 +1,4 @@
-// Lists every section of a landing page and whether it fills the screen, at 1440x900, 1024x768 and 390x780.
+// Lists every section of a landing page and whether it fills the screen, at 1440x900, 1024x768, 720x900 and 390x780.
 //   node sections.js <pages…>        SECTIONS='<selector>' overrides which blocks count (default: body section, main > *)
 // SHORT     the section is shorter than the screen (by more than 4%), so the next one shows underneath it
 // The footer and the nav are not counted. A section taller than the screen is fine: its content needs the room.
@@ -8,7 +8,7 @@ const SEL = process.env.SECTIONS || "body section";
 (async () => {
   const browser = await launch();
   for (const target of process.argv.slice(2)) {
-    for (const [w, h] of [[1440, 900], [1024, 768], [390, 780]]) {
+    for (const [w, h] of [[1440, 900], [1024, 768], [720, 900], [390, 780]]) {
       const page = await browser.newPage({ viewport: { width: w, height: h } });
       await page.goto(url(target));
       await page.waitForTimeout(1200);

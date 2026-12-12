@@ -7,7 +7,7 @@ const { launch, url } = require("./_browser");
   const [a, b, ...ws] = process.argv.slice(2);
   const ignore = process.env.IGNORE || "script";
   const browser = await launch();
-  for (const w of ws.length ? ws.map(Number) : [1440, 390]) {
+  for (const w of ws.length ? ws.map(Number) : [1440, 720, 390]) {
     const sides = {};
     for (const [key, target] of [["mock", a], ["built", b]]) {
       const page = await browser.newPage({ viewport: { width: w, height: 900 } });

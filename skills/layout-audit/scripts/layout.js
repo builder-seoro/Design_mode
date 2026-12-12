@@ -11,7 +11,7 @@ const { launch, url, SKIP, settle } = require("./_browser");
 (async () => {
   const browser = await launch();
   for (const target of process.argv.slice(2)) {
-    for (const [w, h] of [[1440, 900], [1024, 768], [390, 780], [360, 640]]) {
+    for (const [w, h] of [[1440, 900], [1024, 768], [720, 900], [390, 780], [360, 640]]) {
       const page = await browser.newPage({ viewport: { width: w, height: h } });
       await page.goto(url(target));
       await page.waitForTimeout(900);
