@@ -41,7 +41,7 @@ Copy these into the todo list before you start.
 
 ### Compose, in the diverge stage
 
-9. Each variation is built from the shortlist, each part changed to fit the owner's spec (props first, then a wrapper, then an edit to the vendored copy; the licences allow changes): a different combination per variation, recorded in its `rationale.md` (which part fills which role). Use the kit: fetch, write `src/main.tsx`, build to `index.html`. Every scrolling region is the Scroll component (`import { Scroll } from "@design-mode/scroll"`).
+9. Each variation is built from the shortlist, each part changed to fit the owner's spec (props first, then a wrapper, then an edit to the vendored copy; the licences allow changes): a different combination per variation, recorded in its `rationale.md` (which part fills which role). Use the kit: fetch, write `src/main.tsx`, build to `index.html`. The page is wrapped in `PageScroll` and every inner scrolling region is `Scroll` (both from `"@design-mode/scroll"`).
 10. Give every variation a tuning panel for its main parts: `import { useTune, TunePanel } from "@design-mode/tune"`, one `useTune(part, knobs, plainNames)` per part with the props worth adjusting (size, count, shape, colour, speed) and plain Korean names for the owner, and `<TunePanel />` once. Values persist in the viewer's browser; "값 복사" gives JSON the owner pastes back. Write pasted values into `picks.md` as that part's props.
 11. Keep a copy of every fetched part's source under `.design/components/vendor/<Name>/`. The registries change; the copy makes a rerun produce the same page.
 12. The gallery shows each variation's parts beside it, so a pin also says which parts were liked.

@@ -14,6 +14,8 @@ gsap.registerPlugin(ScrollTrigger, ScrollToPlugin)
 
 type Root = HTMLElement | null | undefined
 const reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches
+/** The page's scroller: the PageScroll viewport if the page uses one, otherwise the window (null). */
+const pageScroller = (): HTMLElement | null => document.querySelector('[data-page-scroll] [data-slot="scroll-area-viewport"]')
 const sectionsIn = (root: Root, selector: string) =>
   (Array.from((root ?? document).querySelectorAll(selector)) as HTMLElement[]).filter((s) => !s.parentElement?.closest(selector) && !s.closest("footer"))
 
@@ -57,7 +59,7 @@ export function SectionPager({ selector = "section", container, duration: baseDu
     const duration = soft ? Math.min(baseDuration, 0.45) : baseDuration
     const ease = soft ? "power2.out" : baseEase
     const squash = soft ? 0 : baseSquash
-    const el = container ?? null
+    const el = container ?? pageScroller()
     const target: HTMLElement | Window = el ?? window
     const Y = () => (el ? el.scrollTop : scrollY)
     const H = () => (el ? el.clientHeight : innerHeight)
@@ -188,7 +190,7 @@ function pieces(section: Element): HTMLElement[] {
 export function Reveal({ selector = "section", container, rise = 36, blur = 8, stagger = 0.08, duration = 0.9, depart = false }: RevealProps) {
   useEffect(() => {
     if (reduced()) return
-    const scroller = container ?? undefined
+    const scroller = container ?? pageScroller() ?? undefined
     const ctx = gsap.context(() => {
       const secs = sectionsIn(scroller, scroller ? selector : "body " + selector)
       secs.forEach((s, i) => {

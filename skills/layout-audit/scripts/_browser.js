@@ -17,11 +17,14 @@ exports.SKIP = process.env.SKIP || '[aria-hidden="true"],svg,canvas,[inert]';
 
 /** Scroll through the page once so anything revealed on scroll is in its final state. */
 exports.settle = async (page, height) => {
-  const total = await page.evaluate(() => document.documentElement.scrollHeight);
+  const total = await page.evaluate(() => (document.querySelector('[data-page-scroll] [data-slot="scroll-area-viewport"]') || document.scrollingElement).scrollHeight);
   for (let y = 0; y < total; y += height * 0.8) {
-    await page.evaluate((v) => scrollTo({ top: v, behavior: "instant" }), y);
+    await page.evaluate((v) => (document.querySelector('[data-page-scroll] [data-slot="scroll-area-viewport"]') || document.scrollingElement).scrollTo({ top: v, behavior: "instant" }), y);
     await page.waitForTimeout(50);
   }
-  await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+  await page.evaluate(() => (document.querySelector('[data-page-scroll] [data-slot="scroll-area-viewport"]') || document.scrollingElement).scrollTo({ top: 0, behavior: "instant" }));
   await page.waitForTimeout(400);
 };
+
+/** The element that scrolls the page: the PageScroll viewport when the page uses one (scrolling skill), else the document. */
+exports.PAGE = `(document.querySelector('[data-page-scroll] [data-slot="scroll-area-viewport"]') || document.scrollingElement)`;
