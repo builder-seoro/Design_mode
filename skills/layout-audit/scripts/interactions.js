@@ -1,5 +1,5 @@
 // Clicks every visible link and button and reports the ones that do nothing.
-//   node interactions.js <pages…>          at 1280 and 390 wide
+//   node interactions.js <pages…>          at 1440, 720 and 390 wide
 // DEAD      clicking changed nothing: no scroll, no new page, no menu opened, no element shown or hidden
 // NO-TARGET a dead in-page link (#name) whose target does not exist
 // A link to where the page already is (such as #top at the top) is skipped, not reported.
@@ -11,7 +11,7 @@ const { launch, url } = require("./_browser");
 (async () => {
   const browser = await launch();
   for (const target of process.argv.slice(2)) {
-    for (const [w, h] of [[1280, 800], [390, 780]]) {
+    for (const [w, h] of [[1440, 900], [720, 900], [390, 780]]) {
       const page = await browser.newPage({ viewport: { width: w, height: h } });
       await page.goto(url(target));
       await page.waitForTimeout(1500);
