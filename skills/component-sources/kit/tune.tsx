@@ -15,7 +15,7 @@ import { Scroll } from "../../scrolling/library/src/scroll"
 // The panel offers to ignore it for this preview only; the real site always follows the visitor's setting.
 const IGNORE_KEY = "design-mode-ignore-reduce"
 const RM = "(prefers-reduced-motion: reduce)"
-const realMatchMedia = typeof window !== "undefined" ? window.matchMedia.bind(window) : null
+const realMatchMedia: ((q: string) => MediaQueryList) | null = typeof window !== "undefined" ? ((window as any).__dmRealMatchMedia ?? window.matchMedia.bind(window)) : null
 const systemReduces = () => !!realMatchMedia && realMatchMedia(RM).matches
 // The choice lives in the address (?motion=full) as well as in storage: some embedded browsers block or wipe
 // storage, and then a choice kept only there is lost on the reload that applies it.
