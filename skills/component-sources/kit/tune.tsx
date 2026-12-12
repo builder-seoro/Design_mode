@@ -4,7 +4,12 @@
 //   (optional third argument: plain names shown to the owner, { count: "점 개수" })
 //   <Antigravity {...bg} />   ...   <TunePanel />   (once, anywhere)
 // Schema: [value, min, max, step] slider · "#rrggbb" colour · boolean switch · [value, [options]] choice · string text.
-import { useSyncExternalStore } from "react"
+import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react"
+import { Slider, SliderControl, SliderIndicator, SliderThumb, SliderTrack } from "@ui-sdk/react/slider"
+import { Switch, SwitchThumb } from "@ui-sdk/react/switch"
+import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/react/tooltip"
+import { Scroll } from "../../scrolling/library/src/scroll"
 // Preview override for the system's reduce-motion setting. Variations are previews the owner judges by their motion;
 // with reduce motion on (some in-app browsers report it), parts switch their motion off and the knobs seem dead.
 // The panel offers to ignore it for this preview only; the real site always follows the visitor's setting.
@@ -56,6 +61,7 @@ export function useTune<T = Record<string, any>>(part: string, schema: Schema, n
   return out as T
 }
 
+function resetPart(part: string) { const { [part]: _, ...rest } = values; values = rest; emit() }
 function set(part: string, k: string, v: unknown) { values = { ...values, [part]: { ...values[part], [k]: v } }; emit() }
 function current() {
   const o: Record<string, Record<string, unknown>> = {}
@@ -63,59 +69,244 @@ function current() {
   return o
 }
 
-const css = `
-.dm-tune{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:16px;z-index:2147483646;font:13px/1.4 system-ui,sans-serif;color:#111}
-.dm-tune>button.dm-open{background:#111;color:#fff;border:0;border-radius:999px;padding:12px 16px;font-weight:600;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.2)}
-.dm-tune .dm-box{width:min(320px,calc(100vw - 32px));max-height:min(70vh,560px);overflow:auto;background:#fff;border:1px solid #e3e4e8;border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.18);padding:12px 14px}
-.dm-tune h4{margin:12px 0 6px;font-size:13px}.dm-tune h4:first-child{margin-top:0}
-.dm-tune label{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;margin:6px 0}
-.dm-tune label span{color:#555}.dm-tune label b{font-weight:600;font-variant-numeric:tabular-nums}
-.dm-tune input[type=range]{grid-column:1/-1;width:100%;accent-color:#2F5BFF}
-.dm-tune select,.dm-tune input[type=text]{font:inherit;padding:4px 6px;border:1px solid #ccc;border-radius:6px;max-width:150px}
-.dm-tune .dm-row{display:flex;gap:6px;margin-top:10px}.dm-tune .dm-row button{flex:1;padding:8px;border:1px solid #ddd;background:#f6f7f9;border-radius:8px;cursor:pointer;font:inherit;font-weight:600}
-.dm-tune .dm-msg{color:#2F5BFF;margin-top:6px;min-height:1em}
-.dm-tune .dm-rm{background:#fff7e6;border:1px solid #f3d19c;border-radius:10px;padding:8px 10px;margin:0 0 10px;font-size:12.5px;line-height:1.45}
-.dm-tune .dm-rm button{margin-top:6px;width:100%;padding:7px;border:1px solid #e2b866;background:#fff;border-radius:8px;cursor:pointer;font:inherit;font-weight:600}`
 
-import { useState } from "react"
+/* ───────────── how knobs are shown ───────────── */
+
+// Hints written at the end of a name ("(마우스를 올리면 보여요)") become an icon with a tooltip.
+const HINTS: [RegExp, "pointer" | "press" | "time", string][] = [
+  [/\s*\(마우스를 올리면 보여요\)\s*$/, "pointer", "마우스를 올리면 보여요"],
+  [/\s*\(누르면 보여요\)\s*$/, "press", "누르면 보여요"],
+  [/\s*\(움직일 때 보여요\)\s*$/, "time", "움직일 때 보여요"],
+]
+function parseName(raw: string) {
+  for (const [re, kind, text] of HINTS) if (re.test(raw)) return { name: raw.replace(re, ""), hint: { kind, text } }
+  return { name: raw.replace(/\s*[—-]\s.*$/, ""), hint: null as null | { kind: string; text: string } }
+}
+
+// Curves, drawn instead of named, with short Korean names.
+const CURVES: Record<string, { name: string; f: (t: number) => number }> = {
+  "expo.out": { name: "빠르게", f: (t) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t)) },
+  "power3.out": { name: "고르게", f: (t) => 1 - Math.pow(1 - t, 4) },
+  "back.out(1.3)": { name: "튕기듯", f: (t) => { const c = 1.3, u = t - 1; return 1 + (c + 1) * u * u * u + c * u * u } },
+  "power4.inOut": { name: "단단하게", f: (t) => (t < 0.5 ? 16 * t ** 5 : 1 - Math.pow(-2 * t + 2, 5) / 2) },
+  "expo.inOut": { name: "천천히 출발", f: (t) => (t === 0 ? 0 : t === 1 ? 1 : t < 0.5 ? Math.pow(2, 20 * t - 10) / 2 : (2 - Math.pow(2, -20 * t + 10)) / 2) },
+  "sine.inOut": { name: "부드럽게", f: (t) => -(Math.cos(Math.PI * t) - 1) / 2 },
+}
+const isCurveChoice = (s: Spec) => isChoice(s) && s[1].every((o) => o in CURVES)
+const isColor = (s: Spec) => typeof s === "string" && /^#[0-9a-f]{6}$/i.test(s)
+
+function CurveIcon({ f }: { f: (t: number) => number }) {
+  const pts = Array.from({ length: 33 }, (_, i) => { const t = i / 32; return `${4 + t * 40},${36 - f(t) * 28}` }).join(" ")
+  return <svg viewBox="0 0 48 44" aria-hidden="true"><path d="M4 36H44M4 8H44" className="dm-guide" /><polyline points={pts} /></svg>
+}
+
+const HintIcon = ({ kind }: { kind: string }) => (
+  <svg viewBox="0 0 16 16" aria-hidden="true" className="dm-hint-i">
+    {kind === "time" ? <><circle cx="8" cy="8" r="5.5" /><path d="M8 5v3.2l2 1.3" /></>
+      : kind === "press" ? <><circle cx="8" cy="8" r="2.2" /><circle cx="8" cy="8" r="5.5" /></>
+      : <path d="M5 2.5v9.2l2.4-2.2 1.6 3.6 1.6-.7-1.6-3.5h3.2z" />}
+  </svg>
+)
+
+function Row({ part, k, label, children, value }: { part: string; k: string; label: string; children: ReactNode; value?: string }) {
+  const { name, hint } = parseName(label)
+  return (
+    <div className="dm-row-k" data-k={k}>
+      <div className="dm-head-k">
+        <span className="dm-name">{name}</span>
+        {hint && (
+          <Tooltip delay={200}>
+            <TooltipTrigger render={<button type="button" className="dm-hint" aria-label={hint.text}><HintIcon kind={hint.kind} /></button>} />
+            <TooltipContent className="dm-tip">{hint.text}</TooltipContent>
+          </Tooltip>
+        )}
+        {value != null && <b className="dm-val">{value}</b>}
+      </div>
+      {children}
+    </div>
+  )
+}
+
+const fmt = (v: number, step: number) => (step < 1 ? v.toFixed(Math.min(3, String(step).split(".")[1]?.length ?? 2)) : String(Math.round(v)))
+
+function Knobs({ part }: { part: string }) {
+  const sc = schemas[part] ?? {}, names = labels[part] ?? {}
+  const entries = Object.entries(sc)
+  const colors = entries.filter(([, s]) => isColor(s))
+  const out: ReactNode[] = []
+  let colorsDone = false
+  for (const [k, s] of entries) {
+    const v = values[part]?.[k] ?? initial(s), label = names[k] || k
+    if (isColor(s)) {
+      if (colorsDone) continue
+      colorsDone = true
+      out.push(
+        <div className="dm-row-k" key="__colors"><div className="dm-head-k"><span className="dm-name">색</span></div>
+          <div className="dm-swatches">{colors.map(([ck, cs]) => { const cv = String(values[part]?.[ck] ?? initial(cs)); return (
+            <label className="dm-sw" key={ck} title={names[ck] || ck}><span className="dm-dot" style={{ background: cv }} /><span className="dm-sw-name">{parseName(names[ck] || ck).name}</span>
+              <input type="color" value={cv} onChange={(e) => set(part, ck, e.target.value)} aria-label={names[ck] || ck} /></label>) })}</div></div>)
+      continue
+    }
+    if (isNum(s)) {
+      out.push(<Row key={k} part={part} k={k} label={label} value={fmt(Number(v), s[3])}>
+        <Slider value={Number(v)} min={s[1]} max={s[2]} step={s[3]} onValueChange={(x) => set(part, k, x as number)} className="dm-slider">
+          <SliderControl><SliderTrack><SliderIndicator /><SliderThumb aria-label={parseName(label).name} /></SliderTrack></SliderControl>
+        </Slider></Row>)
+    } else if (isCurveChoice(s)) {
+      out.push(<Row key={k} part={part} k={k} label={label}>
+        <div className="dm-curves" role="radiogroup" aria-label={parseName(label).name}>
+          {(s as Choice)[1].map((o) => (
+            <button key={o} type="button" role="radio" aria-checked={v === o} className="dm-curve" onClick={() => set(part, k, o)}>
+              <CurveIcon f={CURVES[o].f} /><span>{CURVES[o].name}</span></button>))}
+        </div></Row>)
+    } else if (isChoice(s)) {
+      out.push(<Row key={k} part={part} k={k} label={label}>
+        <SegmentedControl value={String(v)} onValueChange={(x) => x && set(part, k, x)} aria-label={parseName(label).name} className="dm-seg">
+          <SegmentedControlIndicator className="dm-seg-ind" />
+          {(s as Choice)[1].map((o) => <SegmentedControlItem key={o} value={o}>{o}</SegmentedControlItem>)}
+        </SegmentedControl></Row>)
+    } else if (typeof s === "boolean") {
+      const { name, hint } = parseName(label)
+      out.push(<div className="dm-row-k dm-row-sw" key={k}><div className="dm-head-k"><span className="dm-name">{name}</span>
+        {hint && <Tooltip delay={200}><TooltipTrigger render={<button type="button" className="dm-hint" aria-label={hint.text}><HintIcon kind={hint.kind} /></button>} /><TooltipContent className="dm-tip">{hint.text}</TooltipContent></Tooltip>}
+        <Switch checked={Boolean(v)} onCheckedChange={(x) => set(part, k, x)} className="dm-switch" aria-label={name}><SwitchThumb /></Switch></div></div>)
+    } else {
+      out.push(<Row key={k} part={part} k={k} label={label}><input className="dm-text" value={String(v)} onChange={(e) => set(part, k, e.target.value)} /></Row>)
+    }
+  }
+  return <>{out}</>
+}
+
+// "Try it" for the section move: sends one wheel step to whatever scrolls the page.
+function nudge(dir: number) {
+  const el = document.querySelector('[data-page-scroll] [data-slot="scroll-area-viewport"]') as HTMLElement | null
+  const target: EventTarget = el ?? document.body
+  target.dispatchEvent(new WheelEvent("wheel", { deltaY: 120 * dir, bubbles: true, cancelable: true }))
+}
+
+// Korean names for parts' tabs when the part was registered under its library name.
+const PART_NAMES: Record<string, string> = { Antigravity: "점 고리", Particles: "떠다니는 점", DotGrid: "점 격자", Ballpit: "공 더미", Aurora: "오로라", PillNav: "메뉴" }
+const partName = (p: string) => PART_NAMES[p] ?? p
+
+/* ───────────── look ───────────── */
+
+const css = `
+.dm-tune{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:16px;z-index:2147483646;font:13px/1.45 Pretendard,system-ui,sans-serif;color:#1d1d24;-webkit-font-smoothing:antialiased}
+.dm-launch{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 16px;border:0;border-radius:999px;background:rgba(22,22,30,.86);color:#fff;font:600 13px/1 inherit;font-family:inherit;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.22);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.dm-launch i{width:7px;height:7px;border-radius:50%;background:#f5b240}
+.dm-panel{position:relative;width:min(340px,calc(100vw - 32px));height:min(560px,calc(100svh - 32px));display:flex;flex-direction:column;border-radius:22px;background:rgba(250,250,252,.82);border:1px solid rgba(255,255,255,.7);box-shadow:0 24px 60px -12px rgba(20,20,40,.35),0 0 0 1px rgba(20,20,40,.06);backdrop-filter:blur(24px) saturate(1.4);-webkit-backdrop-filter:blur(24px) saturate(1.4);overflow:hidden;animation:dm-in .28s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes dm-in{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+.dm-top{display:flex;align-items:center;gap:8px;padding:14px 14px 8px 18px}
+.dm-title{font-weight:700;font-size:15px;letter-spacing:-.01em;flex:1}
+.dm-x{width:30px;height:30px;border-radius:999px;border:0;background:rgba(20,20,40,.06);cursor:pointer;display:grid;place-items:center}
+.dm-x svg{width:12px;height:12px;stroke:#333;stroke-width:2;fill:none}
+.dm-tabs{margin:0 12px 6px;position:relative;z-index:2}
+.dm-seg,.dm-tabs-seg{position:relative;display:flex;padding:3px;gap:2px;border-radius:12px;background:rgba(20,20,40,.06)}
+.dm-tabs-seg{box-shadow:0 6px 16px -8px rgba(20,20,40,.25)}
+.dm-seg [role=radio],.dm-tabs-seg [role=radio]{position:relative;z-index:1;flex:1;min-width:0;height:30px;padding:0 8px;border:0;border-radius:9px;background:none;color:#6b6b78;font:600 12.5px/1 inherit;font-family:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.dm-seg [role=radio][aria-checked=true],.dm-tabs-seg [role=radio][aria-checked=true]{color:#16161e}
+.dm-seg-ind{position:absolute;z-index:0;top:var(--segmented-control-indicator-top,3px);left:var(--segmented-control-indicator-left,3px);width:var(--segmented-control-indicator-width);height:var(--segmented-control-indicator-height);border-radius:9px;background:#fff;box-shadow:0 1px 3px rgba(20,20,40,.14),0 0 0 .5px rgba(20,20,40,.08);transition:left .28s cubic-bezier(.2,.9,.3,1.1),width .28s}
+.dm-body{flex:1;min-height:0}
+.dm-body .scroll{--scroll-thumb:rgba(20,20,40,.32);--scroll-thumb-active:rgba(20,20,40,.5)}
+.dm-pad{padding:6px 18px 14px}
+.dm-row-k{padding:12px 0;border-bottom:1px solid rgba(20,20,40,.06)}
+.dm-row-k:last-child{border-bottom:0}
+.dm-head-k{display:flex;align-items:center;gap:6px;min-height:22px}
+.dm-name{color:#3a3a46;font-weight:500}
+.dm-val{margin-left:auto;font:600 12.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:#16161e;background:rgba(20,20,40,.05);padding:4px 7px;border-radius:6px;font-variant-numeric:tabular-nums}
+.dm-row-sw .dm-switch{margin-left:auto}
+.dm-hint{width:20px;height:20px;padding:0;border:0;border-radius:6px;background:rgba(47,91,255,.1);display:grid;place-items:center;cursor:help}
+.dm-hint-i{width:12px;height:12px;fill:none;stroke:#2F5BFF;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.dm-hint-i path:only-child{fill:#2F5BFF;stroke:none}
+.dm-tip{padding:6px 9px;border-radius:8px;background:#16161e;color:#fff;font:500 12px/1.3 Pretendard,system-ui,sans-serif;z-index:2147483647}
+.dm-slider{padding:10px 0 2px}
+.dm-slider [data-slot=slider-control]{display:flex;align-items:center;height:20px;touch-action:none;cursor:pointer}
+.dm-slider [data-slot=slider-track]{position:relative;flex:1;height:5px;border-radius:999px;background:rgba(20,20,40,.1)}
+.dm-slider [data-slot=slider-indicator]{position:absolute;height:100%;border-radius:999px;background:linear-gradient(90deg,#5b7cff,#2F5BFF)}
+.dm-slider [data-slot=slider-thumb]{position:absolute;top:50%;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 0 0 .5px rgba(20,20,40,.2),0 2px 6px rgba(20,20,40,.28);transition:transform .15s}
+.dm-slider [data-slot=slider-thumb]:hover,.dm-slider [data-slot=slider-thumb][data-dragging]{transform:translate(-50%,-50%) scale(1.12)}
+.dm-switch{position:relative;width:40px;height:24px;padding:2px;border:0;border-radius:999px;background:rgba(20,20,40,.14);cursor:pointer;transition:background-color .16s}
+.dm-switch[data-checked]{background:#2F5BFF}
+.dm-switch [data-slot=switch-thumb]{display:block;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s cubic-bezier(.2,.9,.3,1.2)}
+.dm-switch[data-checked] [data-slot=switch-thumb]{transform:translateX(16px)}
+.dm-seg{margin-top:10px;flex-wrap:wrap}
+.dm-curves{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.dm-curve{display:grid;justify-items:center;gap:4px;padding:8px 4px 7px;border:1px solid rgba(20,20,40,.08);border-radius:12px;background:rgba(255,255,255,.7);cursor:pointer;font:600 12px/1 inherit;font-family:inherit;color:#55556a;transition:border-color .15s,box-shadow .15s,background .15s}
+.dm-curve svg{width:48px;height:36px;overflow:visible}.dm-curve polyline{fill:none;stroke:#9a9aae;stroke-width:2;stroke-linecap:round}.dm-curve .dm-guide{stroke:rgba(20,20,40,.08);stroke-width:1}
+.dm-curve[aria-checked=true]{border-color:#2F5BFF;background:#fff;color:#16161e;box-shadow:0 0 0 3px rgba(47,91,255,.14)}
+.dm-curve[aria-checked=true] polyline{stroke:#2F5BFF}
+.dm-swatches{display:flex;gap:14px;margin-top:10px}
+.dm-sw{position:relative;display:grid;justify-items:center;gap:5px;cursor:pointer}
+.dm-dot{width:30px;height:30px;border-radius:50%;box-shadow:0 0 0 3px #fff,0 0 0 4px rgba(20,20,40,.12)}
+.dm-sw-name{font-size:11.5px;color:#6b6b78}
+.dm-sw input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.dm-try{display:flex;gap:8px;margin:12px 0 2px}
+.dm-try button,.dm-foot button{flex:1;height:36px;border:0;border-radius:10px;background:rgba(20,20,40,.06);color:#16161e;font:600 12.5px/1 inherit;font-family:inherit;cursor:pointer}
+.dm-try button:hover,.dm-foot button:hover{background:rgba(20,20,40,.1)}
+.dm-foot{display:flex;gap:8px;padding:10px 14px 14px;border-top:1px solid rgba(20,20,40,.06);background:rgba(250,250,252,.6)}
+.dm-foot .dm-primary{background:#16161e;color:#fff}.dm-foot .dm-primary:hover{background:#2F5BFF}
+.dm-msg{padding:0 18px 10px;color:#2F5BFF;font-size:12px}
+.dm-dump{margin:0 14px 12px;width:calc(100% - 28px);height:96px;border:1px solid rgba(20,20,40,.1);border-radius:10px;padding:8px;font:11.5px/1.4 ui-monospace,monospace;background:#fff;resize:none}
+.dm-rm{margin:4px 0 6px;padding:10px 12px;border-radius:12px;background:#fff8ec;border:1px solid #f6dcae;font-size:12.5px;color:#5a4520}
+.dm-rm button{margin-top:8px;width:100%;height:32px;border:0;border-radius:8px;background:#16161e;color:#fff;font:600 12px/1 inherit;font-family:inherit;cursor:pointer}
+@media (prefers-reduced-motion: reduce){.dm-panel{animation:none}.dm-seg-ind{transition:none}}
+`
+
+/* ───────────── panel ───────────── */
+
 export function TunePanel() {
   useSyncExternalStore(subscribe, snap)
   const [open, setOpen] = useState(false)
+  const parts = Object.keys(schemas)
+  const [tab, setTab] = useState<string>(parts[0] ?? "")
+  useEffect(() => { if (!parts.includes(tab) && parts[0]) setTab(parts[0]) }, [parts.join("|")])
   const [msg, setMsg] = useState("")
   const [dump, setDump] = useState("")
+  const isPager = tab === "섹션 이동"
   const copy = async () => {
-    const text = JSON.stringify(current(), null, 2)
-    setDump(text)
-    try { await navigator.clipboard.writeText(text); setMsg("값을 복사했습니다. 이 값을 채팅에 붙여 넣어 주세요") } catch { setMsg("복사가 막혀 있습니다. 아래 값을 직접 복사해 주세요") }
+    const text = JSON.stringify(current(), null, 2); setDump(text)
+    try { await navigator.clipboard.writeText(text); setMsg("값을 복사했습니다. 채팅에 붙여 넣어 주세요.") } catch { setMsg("복사가 막혀 있어 아래 값을 직접 복사해 주세요.") }
   }
+  const reduce = systemReduces()
   return (
     <div className="dm-tune">
       <style>{css}</style>
-      {!open ? <button className="dm-open" onClick={() => setOpen(true)}>{systemReduces() && !ignoring ? "조정 · 동작 줄이기 켜짐" : "조정"}</button> : (
-        <div className="dm-box" role="dialog" aria-label="부품 조정">
-          {systemReduces() && (
-            <div className="dm-rm">
-              {ignoring
-                ? <>이 브라우저는 '동작 줄이기'가 켜져 있지만, 이 미리보기에서는 무시하고 원래 움직임을 보여 주는 중입니다.<button onClick={() => setIgnore(false)}>설정대로 보기</button></>
-                : <>이 브라우저는 '동작 줄이기'가 켜져 있어 움직임이 꺼지거나 줄어 보입니다. 그래서 일부 슬라이더가 반응하지 않습니다.<button onClick={() => setIgnore(true)}>미리보기에서는 무시하고 원래 움직임 보기</button></>}
+      {!open ? (
+        <button className="dm-launch" onClick={() => setOpen(true)}>조정{reduce && !ignoring && <><i />동작 줄이기 켜짐</>}</button>
+      ) : (
+        <div className="dm-panel" role="dialog" aria-label="부품 조정">
+          <div className="dm-top">
+            <span className="dm-title">조정</span>
+            <button className="dm-x" onClick={() => setOpen(false)} aria-label="닫기"><svg viewBox="0 0 12 12"><path d="M2 2l8 8M10 2l-8 8" /></svg></button>
+          </div>
+          {parts.length > 1 && (
+            <div className="dm-tabs">
+              <SegmentedControl value={tab} onValueChange={(x) => x && setTab(x as string)} aria-label="부품" className="dm-tabs-seg">
+                <SegmentedControlIndicator className="dm-seg-ind" />
+                {parts.map((p) => <SegmentedControlItem key={p} value={p}>{partName(p)}</SegmentedControlItem>)}
+              </SegmentedControl>
             </div>
           )}
-          {Object.entries(schemas).map(([part, sc]) => (
-            <div key={part}>
-              <h4>{part}</h4>
-              {Object.entries(sc).map(([k, s]) => {
-                const v = values[part]?.[k] ?? initial(s)
-                if (isNum(s)) return <label key={k}><span>{labels[part]?.[k] || k}</span><b>{String(v)}</b><input type="range" min={s[1]} max={s[2]} step={s[3]} value={Number(v)} onChange={(e) => set(part, k, Number(e.target.value))} /></label>
-                if (isChoice(s)) return <label key={k}><span>{labels[part]?.[k] || k}</span><select value={String(v)} onChange={(e) => set(part, k, e.target.value)}>{s[1].map((o) => <option key={o}>{o}</option>)}</select></label>
-                if (typeof s === "boolean") return <label key={k}><span>{labels[part]?.[k] || k}</span><input type="checkbox" checked={Boolean(v)} onChange={(e) => set(part, k, e.target.checked)} /></label>
-                if (/^#[0-9a-f]{6}$/i.test(s)) return <label key={k}><span>{labels[part]?.[k] || k}</span><input type="color" value={String(v)} onChange={(e) => set(part, k, e.target.value)} /></label>
-                return <label key={k}><span>{labels[part]?.[k] || k}</span><input type="text" value={String(v)} onChange={(e) => set(part, k, e.target.value)} /></label>
-              })}
-            </div>
-          ))}
-          <div className="dm-row"><button onClick={() => { values = {}; emit(); setMsg("처음 값으로 돌렸습니다") }}>처음 값</button><button onClick={copy}>값 복사</button><button onClick={() => setOpen(false)}>닫기</button></div>
-          <div className="dm-msg" aria-live="polite">{msg}</div>
-          {dump && <textarea readOnly value={dump} rows={6} style={{ width: "100%", font: "12px ui-monospace,monospace" }} onFocus={(e) => e.currentTarget.select()} />}
+          <div className="dm-body">
+            <Scroll label={partName(tab) + " 조정"} fade>
+              <div className="dm-pad">
+                {reduce && (
+                  <div className="dm-rm">
+                    {ignoring ? <>'동작 줄이기'를 무시하고 원래 움직임을 보여 주는 중입니다.<button onClick={() => setIgnore(false)}>설정대로 보기</button></>
+                      : <>이 브라우저는 '동작 줄이기'가 켜져 있어 움직임이 줄어 보입니다.<button onClick={() => setIgnore(true)}>미리보기에서는 원래 움직임 보기</button></>}
+                  </div>
+                )}
+                <Knobs part={tab} />
+                {isPager && <div className="dm-try"><button onClick={() => nudge(-1)}>↑ 이전 섹션</button><button onClick={() => nudge(1)}>다음 섹션 ↓</button></div>}
+              </div>
+            </Scroll>
+          </div>
+          {msg && <div className="dm-msg" aria-live="polite">{msg}</div>}
+          {dump && <textarea className="dm-dump" readOnly value={dump} onFocus={(e) => e.currentTarget.select()} />}
+          <div className="dm-foot">
+            <button onClick={() => { resetPart(tab); setMsg(`${partName(tab)}: 처음 값으로 돌렸습니다.`) }}>처음 값</button>
+            <button className="dm-primary" onClick={copy}>값 복사</button>
+          </div>
         </div>
       )}
     </div>
