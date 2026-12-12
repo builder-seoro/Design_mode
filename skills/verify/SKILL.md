@@ -24,8 +24,8 @@ Copy these into the todo list before you start.
 2. Open every page in the content map's page list (one, for a one-page site) at desktop and phone widths and screenshot it. Look at each screenshot.
 3. Check every link, form, and interactive control by using it.
 4. Run the **scrolling** skill's script on every page. Any NOT-SCROLL, NESTED or LEAKS line is a failure.
-5. Check keyboard access, focus visibility, text contrast, and reduced-motion behaviour.
-6. Compare the shipped text against the content map: every public item present, nothing not public.
+5. Check keyboard access, focus visibility and reduced-motion behaviour by using them; check text contrast with `skills/layout-audit/scripts/contrast.js` (no LOW line).
+6. Compare the shipped text against the content map with `skills/layout-audit/scripts/content.js <page> .design/content-map.md --never "…"`: every string present, nothing from the never list. Run `layout.js` too: no COVERED line.
 7. Write `.design/verify.md`: each check, its result, and the evidence path. List what you did not check.
 
 ## Outputs
@@ -34,4 +34,7 @@ Copy these into the todo list before you start.
 
 ## Best practices
 
-None recorded yet. Add one only after a real run showed it, with the project and what happened.
+Each of these comes from the run named beside it.
+
+- **Contrast is a verify item that should have failed earlier.** AIMakingSpace test run (2026-12-11): three buttons and a credit under 4.5:1 were found here, after the design was fixed. The check now runs from diverge on; here it confirms.
+- **Say what the form does.** AIMakingSpace test run: the form had no receiver; the page says so after 보내기 instead of pretending to send. A real site's build confirms the receiver (ground-check).

@@ -3,6 +3,8 @@
 //   CUT      a text box whose content is cut off
 //   OVERLAP  two neighbours in the same parent that overlap
 //   TIGHT    two stacked blocks of text with no air between them
+//   COVERED  text that something else is drawn on top of (a fixed nav, a menu, a pill), checked screen by screen,
+//            header and nav included. Canvases and transparent layers on top are not counted.
 // node layout.js <page.html | url> [more pages...]
 const { launch, url, SKIP, settle } = require("./_browser");
 
@@ -49,6 +51,40 @@ const { launch, url, SKIP, settle } = require("./_browser");
         });
         return [...new Set(out)].slice(0, 20);
       }, SKIP);
+      // COVERED: walk the page a screen at a time and ask what is really on top of each piece of text.
+      const covered = new Set();
+      const total = await page.evaluate(() => document.documentElement.scrollHeight);
+      for (let y = 0; y < total; y += h) {
+        await page.evaluate((v) => scrollTo({ top: v, behavior: "instant" }), y);
+        await page.waitForTimeout(120);
+        const hits = await page.evaluate((skip) => {
+          const out = [];
+          const name = (e) => e.tagName.toLowerCase() + (typeof e.className === "string" && e.className ? "." + e.className.trim().split(/\s+/).slice(0, 2).join(".") : "");
+          const solid = (e) => { for (let x = e; x && x !== document.body; x = x.parentElement) { const c = getComputedStyle(x); if (c.backgroundColor && !/rgba\(0, 0, 0, 0\)|transparent/.test(c.backgroundColor) && +c.opacity > 0.3) return true; if (x.textContent.trim()) return true; } return false; };
+          document.querySelectorAll("body *").forEach((el) => {
+            if (el.closest(skip) || el.children.length || el.textContent.trim().length < 2) return;
+            const cs = getComputedStyle(el); if (cs.visibility === "hidden" || +cs.opacity < 0.05) return;
+            const r = el.getBoundingClientRect();
+            if (r.width < 4 || r.height < 4 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) return;
+            let bad = 0, by = null;
+            for (const fx of [0.2, 0.5, 0.8]) {
+              const x = r.left + r.width * fx, yy = r.top + r.height / 2;
+              if (x < 0 || x > innerWidth || yy < 0 || yy > innerHeight) continue;
+              const top = document.elementFromPoint(x, yy);
+              if (!top || top === el || el.contains(top) || top.contains(el)) continue;
+              if (/^(canvas|svg|path|img|video)$/i.test(top.tagName)) continue;
+              // Content scrolling under a fixed or sticky bar is normal; a bar covering its own text is not.
+              let bar = null; for (let x = top; x && x !== document.body; x = x.parentElement) { const pos = getComputedStyle(x).position; if (pos === "fixed" || pos === "sticky") { bar = x; break; } }
+              if (bar && !bar.contains(el)) continue;
+              if (solid(top)) { bad++; by = top; }
+            }
+            if (bad >= 2) out.push(`COVERED "${el.textContent.trim().slice(0, 24)}" under ${name(by)}`);
+          });
+          return out;
+        }, SKIP);
+        hits.forEach((x) => covered.add(x));
+      }
+      found.push(...[...covered].slice(0, 12));
       if (found.length) console.log(`\n## ${target} @${w}\n${found.join("\n")}`);
       await page.close();
     }

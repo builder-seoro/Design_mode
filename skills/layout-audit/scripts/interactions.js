@@ -2,7 +2,7 @@
 //   node interactions.js <pages…>          at 1280 and 390 wide
 // DEAD      clicking changed nothing: no scroll, no new page, no menu opened, no element shown or hidden
 // NO-TARGET a dead in-page link (#name) whose target does not exist
-// A link to the top while already at the top reads DEAD; ignore it.
+// A link to where the page already is (such as #top at the top) is skipped, not reported.
 // HOVER=<item selector> HL=<highlight selector>: also hovers each item and reports OFF when the highlight's
 //   centre is more than 4px from the item's centre (a sliding pill or blob that lands in the wrong place).
 // Forms are not submitted. Links to other pages are reported as LEAVES, not followed.
@@ -29,6 +29,9 @@ const { launch, url } = require("./_browser");
         if (info.href && /^#./.test(info.href)) {
           const id = decodeURIComponent(info.href.slice(1));
           info.missing = !(await page.evaluate((id) => !!document.getElementById(id), id));
+          // A link to where the page already is (the logo's #top while at the top) has nothing to do; skip it.
+          info.here = !info.missing && (await page.evaluate((id) => { const t = document.getElementById(id).getBoundingClientRect(); return Math.abs(t.top) < 8 || (id === "top" && scrollY < 8); }, id));
+          if (info.here) continue;
         }
         if (info.href && !/^(#|javascript:)/.test(info.href) && !info.href.startsWith("mailto:") && !info.href.startsWith("tel:")) { out.push(`LEAVES "${info.text}" → ${info.href}`); continue; }
         const before = await page.evaluate(() => ({ y: scrollY, u: location.href, n: [...document.querySelectorAll("body *")].filter((e) => e.getBoundingClientRect().height > 0).length, x: document.querySelectorAll('[aria-expanded="true"],[open],[data-open]').length }));
