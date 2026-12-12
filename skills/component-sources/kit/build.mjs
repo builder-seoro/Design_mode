@@ -9,6 +9,8 @@ import { join, resolve, dirname } from "node:path"
 const args = process.argv.slice(2)
 const dir = resolve(args[0] || ".")
 const title = args.includes("--title") ? args[args.indexOf("--title") + 1] : "Variation"
+// --production: the real site. Previews (the default) show full motion even under reduce motion; production never does.
+const production = args.includes("--production")
 const kit = new URL(".", import.meta.url).pathname
 const scroll = resolve(kit, "../../scrolling/library/src/scroll.tsx")
 const entry = join(dir, "src/main.tsx")
@@ -25,7 +27,7 @@ const res = await build({
   nodePaths: [join(kit, "node_modules")],
   // One React for everything: a component package that brings its own copy breaks hooks.
   alias: { "@design-mode/scroll": scroll, "@design-mode/tune": join(kit, "tune.tsx"), ...(assetsDir ? { "@assets": assetsDir } : {}), "@design-mode/motion": join(kit, "motion.tsx"), react: join(kit, "node_modules/react"), "react-dom": join(kit, "node_modules/react-dom") },
-  define: { "process.env.NODE_ENV": '"production"' },
+  define: { "process.env.NODE_ENV": '"production"', __DM_PREVIEW__: production ? "false" : "true" },
 })
 const js = res.outputFiles.find((f) => f.path.endsWith(".js"))?.text.replace(/<\/script/gi, "<\\/script") || ""
 const css = res.outputFiles.filter((f) => f.path.endsWith(".css")).map((f) => f.text).join("\n")

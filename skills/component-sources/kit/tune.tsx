@@ -17,8 +17,19 @@ const IGNORE_KEY = "design-mode-ignore-reduce"
 const RM = "(prefers-reduced-motion: reduce)"
 const realMatchMedia = typeof window !== "undefined" ? window.matchMedia.bind(window) : null
 const systemReduces = () => !!realMatchMedia && realMatchMedia(RM).matches
-let ignoring = false
-try { ignoring = localStorage.getItem(IGNORE_KEY) === "1" } catch {}
+// The choice lives in the address (?motion=full) as well as in storage: some embedded browsers block or wipe
+// storage, and then a choice kept only there is lost on the reload that applies it.
+// Previews (variations, the converged page) show full motion by default: the owner chooses by watching it, and
+// Claude's built-in browser reports reduce motion when the Mac has it on. ?motion=reduced shows what visitors with
+// that setting see. A production build (kit/build.mjs --production) never overrides the visitor's setting.
+declare const __DM_PREVIEW__: boolean
+const PREVIEW = typeof __DM_PREVIEW__ === "undefined" ? true : __DM_PREVIEW__
+const inUrl = typeof location !== "undefined" && /[?&]motion=full\b/.test(location.search)
+const askedReduced = typeof location !== "undefined" && /[?&]motion=reduced\b/.test(location.search)
+let ignoring = inUrl
+try { ignoring = ignoring || localStorage.getItem(IGNORE_KEY) === "1" } catch {}
+if (PREVIEW && !askedReduced) ignoring = true
+if (!PREVIEW && !inUrl) ignoring = false
 if (ignoring && realMatchMedia) {
   window.matchMedia = ((q: string) => {
     const m = realMatchMedia(q)
@@ -28,7 +39,12 @@ if (ignoring && realMatchMedia) {
       addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false } as unknown as MediaQueryList
   }) as typeof window.matchMedia
 }
-const setIgnore = (on: boolean) => { try { on ? localStorage.setItem(IGNORE_KEY, "1") : localStorage.removeItem(IGNORE_KEY) } catch {} location.reload() }
+const setIgnore = (on: boolean) => {
+  try { on ? localStorage.setItem(IGNORE_KEY, "1") : localStorage.removeItem(IGNORE_KEY) } catch {}
+  const u = new URL(location.href)
+  u.searchParams.set("motion", on ? "full" : "reduced")
+  location.replace(u.toString())
+}
 
 
 
@@ -201,6 +217,7 @@ function diagnose() {
     ["마우스 종류", `${mm("(hover: hover)").matches ? "hover" : "hover 없음"} · ${mm("(pointer: fine)").matches ? "fine" : "coarse"} · 마지막 ${lastPointer}`],
     ["그래픽", webgl + ` · 배율 ${window.devicePixelRatio}`],
     ["창 크기", `${innerWidth}×${innerHeight}`],
+    ["저장소", (() => { try { localStorage.setItem("dm-probe", "1"); localStorage.removeItem("dm-probe"); return "쓸 수 있음" } catch { return "막힘 (조정 값이 새로고침 때 사라짐)" } })()],
     ["브라우저", navigator.userAgent.replace(/^Mozilla\/5.0 /, "").slice(0, 90)],
   ]
 }
@@ -310,7 +327,7 @@ export function TunePanel() {
               <div className="dm-pad">
                 {reduce && (
                   <div className="dm-rm">
-                    {ignoring ? <>'동작 줄이기'를 무시하고 원래 움직임을 보여 주는 중입니다.<button onClick={() => setIgnore(false)}>설정대로 보기</button></>
+                    {ignoring ? <>이 브라우저는 '동작 줄이기'가 켜져 있지만, 미리보기라서 원래 움직임으로 보여 주는 중입니다.<button onClick={() => setIgnore(false)}>동작 줄이기 사용자처럼 보기</button></>
                       : <>이 브라우저는 '동작 줄이기'가 켜져 있어 움직임이 줄어 보입니다.<button onClick={() => setIgnore(true)}>미리보기에서는 원래 움직임 보기</button></>}
                   </div>
                 )}
