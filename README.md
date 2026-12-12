@@ -90,3 +90,5 @@ MIT
 `maintainers/replay/` is not a skill: it is how the skills themselves are tested, by rebuilding a finished run from its records alone and tracing each difference to a fix.
 
 `library/` (see `library/README.md` for what belongs there and how to add an entry) is 서로 UI: one docs page for every standard part (Components › Scroll, Motion › Section Pager and Reveal), with live previews, controls and copy-for-AI. `cd library && npm install && npm run build` writes `library/index.html`.
+
+`owner/taste.md` is the owner's taste across projects: what they turned down and chose. Every run reads it before choosing references and parts, and adds to it.
