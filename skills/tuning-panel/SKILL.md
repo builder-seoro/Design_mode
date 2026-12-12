@@ -25,6 +25,7 @@ Copy these into the todo list before you start.
 4. Hand it to the user. They adjust. You do not.
 5. Save the chosen values to `.design/tuning.json` and write them back to the single source the build reads.
 6. Remove the panel, or say explicitly that it stays and why.
+7. If a value is a taste the owner would want again (a part's look, the section move), copy it with the part's name into `owner/taste.md` at the root of the pack.
 
 ## Outputs
 

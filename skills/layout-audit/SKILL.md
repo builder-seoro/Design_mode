@@ -23,10 +23,10 @@ All are in `scripts/` beside this file.
 | Script | Finds | When |
 |---|---|---|
 | `stray-lines.js <pages…>` | text blocks whose last line is a scrap of a word or two | after any change to wording or type size |
-| `layout.js <pages…>` | boxes sticking out sideways, cut text, overlapping neighbours, stacked text with no gap, and COVERED: text something is drawn over (a fixed nav covering its own logo text), screen by screen, header included, at 1440, 1024, 390 and 360 | before every publish |
-| `contrast.js <pages…>` | text under WCAG AA contrast (4.5:1, 3:1 for large), at 1440 and 390; text over a picture is listed as UNSURE | from the first variation on, not only at the end |
+| `layout.js <pages…>` | boxes sticking out sideways, cut text, overlapping neighbours, stacked text with no gap, and COVERED: text something is drawn over (a fixed nav covering its own logo text), screen by screen, header included, at 1440, 1024, 720, 390 and 360 | before every publish |
+| `contrast.js <pages…>` | text under WCAG AA contrast (4.5:1, 3:1 for large), at 1440, 720 and 390; text over a picture is listed as UNSURE | from the first variation on, not only at the end |
 | `content.js <page> <content-map.md> [--never "a,b"]` | content-map strings missing from the rendered page, and words that must never appear | after each page is built, and in verify |
-| `sections.js <pages…>` (`SECTIONS=` optional) | sections of a landing page shorter than the screen, at 1440, 1024 and 390 | before every publish of a home or landing page |
+| `sections.js <pages…>` (`SECTIONS=` optional) | sections of a landing page shorter than the screen, at 1440, 1024, 720 and 390 | before every publish of a home or landing page |
 | `interactions.js <pages…>` (`HOVER=` `HL=` optional) | links and buttons that do nothing when clicked, in-page links with no target, and (with HOVER and HL) hover highlights that land off their item | before every publish of a page people will click through |
 | `dom-parity.js <mock> <built> [widths]` | the first elements whose tag, classes, size or text differ, in document order | after porting each page |
 | `shot-parity.js <mock> <built> <dir>` then `diff.py <dir>` | share of pixels that differ at fifteen scroll positions | for pages driven by scroll |

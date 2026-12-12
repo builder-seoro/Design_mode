@@ -1,4 +1,4 @@
-// Text contrast against WCAG AA, on the rendered page, at 1440 and 390 wide.
+// Text contrast against WCAG AA, on the rendered page, at 1440, 720 and 390 wide.
 //   node contrast.js <pages…>
 // LOW  text whose contrast with the solid colour behind it is under 4.5:1 (3:1 for large text: 24px+, or 18.66px+ bold).
 // The background is the first solid colour found up the tree; text over a picture or gradient is listed as UNSURE, not judged.
@@ -7,7 +7,7 @@ const { launch, url, settle } = require("./_browser");
 (async () => {
   const browser = await launch();
   for (const target of process.argv.slice(2)) {
-    for (const [w, h] of [[1440, 900], [390, 780]]) {
+    for (const [w, h] of [[1440, 900], [720, 900], [390, 780]]) {
       const page = await browser.newPage({ viewport: { width: w, height: h } });
       await page.goto(url(target));
       await page.waitForTimeout(900);
