@@ -5,6 +5,27 @@
 //   <Antigravity {...bg} />   ...   <TunePanel />   (once, anywhere)
 // Schema: [value, min, max, step] slider · "#rrggbb" colour · boolean switch · [value, [options]] choice · string text.
 import { useSyncExternalStore } from "react"
+// Preview override for the system's reduce-motion setting. Variations are previews the owner judges by their motion;
+// with reduce motion on (some in-app browsers report it), parts switch their motion off and the knobs seem dead.
+// The panel offers to ignore it for this preview only; the real site always follows the visitor's setting.
+const IGNORE_KEY = "design-mode-ignore-reduce"
+const RM = "(prefers-reduced-motion: reduce)"
+const realMatchMedia = typeof window !== "undefined" ? window.matchMedia.bind(window) : null
+const systemReduces = () => !!realMatchMedia && realMatchMedia(RM).matches
+let ignoring = false
+try { ignoring = localStorage.getItem(IGNORE_KEY) === "1" } catch {}
+if (ignoring && realMatchMedia) {
+  window.matchMedia = ((q: string) => {
+    const m = realMatchMedia(q)
+    if (!/prefers-reduced-motion:\s*reduce/.test(q)) return m
+    // A plain object: the browser's MediaQueryList has a read-only `matches`, so it cannot be copied and changed.
+    return { matches: false, media: q, onchange: null,
+      addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false } as unknown as MediaQueryList
+  }) as typeof window.matchMedia
+}
+const setIgnore = (on: boolean) => { try { on ? localStorage.setItem(IGNORE_KEY, "1") : localStorage.removeItem(IGNORE_KEY) } catch {} location.reload() }
+
+
 
 type Num = [number, number, number, number]
 type Choice = [string, string[]]
@@ -52,7 +73,9 @@ const css = `
 .dm-tune input[type=range]{grid-column:1/-1;width:100%;accent-color:#2F5BFF}
 .dm-tune select,.dm-tune input[type=text]{font:inherit;padding:4px 6px;border:1px solid #ccc;border-radius:6px;max-width:150px}
 .dm-tune .dm-row{display:flex;gap:6px;margin-top:10px}.dm-tune .dm-row button{flex:1;padding:8px;border:1px solid #ddd;background:#f6f7f9;border-radius:8px;cursor:pointer;font:inherit;font-weight:600}
-.dm-tune .dm-msg{color:#2F5BFF;margin-top:6px;min-height:1em}`
+.dm-tune .dm-msg{color:#2F5BFF;margin-top:6px;min-height:1em}
+.dm-tune .dm-rm{background:#fff7e6;border:1px solid #f3d19c;border-radius:10px;padding:8px 10px;margin:0 0 10px;font-size:12.5px;line-height:1.45}
+.dm-tune .dm-rm button{margin-top:6px;width:100%;padding:7px;border:1px solid #e2b866;background:#fff;border-radius:8px;cursor:pointer;font:inherit;font-weight:600}`
 
 import { useState } from "react"
 export function TunePanel() {
@@ -68,8 +91,15 @@ export function TunePanel() {
   return (
     <div className="dm-tune">
       <style>{css}</style>
-      {!open ? <button className="dm-open" onClick={() => setOpen(true)}>조정</button> : (
+      {!open ? <button className="dm-open" onClick={() => setOpen(true)}>{systemReduces() && !ignoring ? "조정 · 동작 줄이기 켜짐" : "조정"}</button> : (
         <div className="dm-box" role="dialog" aria-label="부품 조정">
+          {systemReduces() && (
+            <div className="dm-rm">
+              {ignoring
+                ? <>이 브라우저는 '동작 줄이기'가 켜져 있지만, 이 미리보기에서는 무시하고 원래 움직임을 보여 주는 중입니다.<button onClick={() => setIgnore(false)}>설정대로 보기</button></>
+                : <>이 브라우저는 '동작 줄이기'가 켜져 있어 움직임이 꺼지거나 줄어 보입니다. 그래서 일부 슬라이더가 반응하지 않습니다.<button onClick={() => setIgnore(true)}>미리보기에서는 무시하고 원래 움직임 보기</button></>}
+            </div>
+          )}
           {Object.entries(schemas).map(([part, sc]) => (
             <div key={part}>
               <h4>{part}</h4>
