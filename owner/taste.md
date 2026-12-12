@@ -19,4 +19,5 @@ Read at the start of every run, before the moodboard and the component shortlist
 - **Every home section one screen tall.** "그게 가장 큰 퀄리티 차이로 느껴져". 2026-12-11.
 - **Previews of a behaviour on grey glass boxes**, placeholder pieces only where contents move. 2026-12-11.
 - **Library parts (React Bits, shadcn, Astryx) adapted to the spec**, a different part per variation. 2026-12-11.
+- **Reviews in Claude's built-in browser first** (Mac, reduce motion on). A preview must look and react there as it does in a web browser: "내장브라우저도 동일하게 보이도록", "앞으로 이런 일 안 일어나게 해야돼". 2026-12-12.
 - **Plain, short Korean; one question at a time.**
