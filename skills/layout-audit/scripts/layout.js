@@ -53,9 +53,9 @@ const { launch, url, SKIP, settle } = require("./_browser");
       }, SKIP);
       // COVERED: walk the page a screen at a time and ask what is really on top of each piece of text.
       const covered = new Set();
-      const total = await page.evaluate(() => document.documentElement.scrollHeight);
+      const total = await page.evaluate(() => (document.querySelector('[data-page-scroll] [data-slot="scroll-area-viewport"]') || document.scrollingElement).scrollHeight);
       for (let y = 0; y < total; y += h) {
-        await page.evaluate((v) => scrollTo({ top: v, behavior: "instant" }), y);
+        await page.evaluate((v) => (document.querySelector('[data-page-scroll] [data-slot="scroll-area-viewport"]') || document.scrollingElement).scrollTo({ top: v, behavior: "instant" }), y);
         await page.waitForTimeout(120);
         const hits = await page.evaluate((skip) => {
           const out = [];

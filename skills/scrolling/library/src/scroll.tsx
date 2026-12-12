@@ -1,5 +1,4 @@
-import type { ReactNode } from "react"
-import type { CSSProperties } from "react"
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react"
 import {
   ScrollArea,
   ScrollAreaContent,
@@ -37,6 +36,8 @@ export type ScrollProps = {
   label?: string
   className?: string
   style?: CSSProperties
+  /** Marks this Scroll as the page itself (set by PageScroll). */
+  page?: boolean
 }
 
 export function Scroll({
@@ -50,6 +51,7 @@ export function Scroll({
   label,
   className,
   style,
+  page,
 }: ScrollProps) {
   const vertical = axis === "y" || axis === "both"
   const horizontal = axis === "x" || axis === "both"
@@ -60,6 +62,7 @@ export function Scroll({
       stickToEnd={stickToEnd}
       className={["scroll", className].filter(Boolean).join(" ")}
       data-axis={axis}
+      data-page-scroll={page || undefined}
       data-fade={fade || undefined}
       style={{ "--scroll-size": `${size}px`, ...style } as CSSProperties}
     >
@@ -78,5 +81,34 @@ export function Scroll({
       )}
       {axis === "both" && <ScrollAreaCorner />}
     </ScrollArea>
+  )
+}
+
+/**
+ * PageScroll: the page itself scrolls with the same floating bar, instead of the browser's own.
+ * Wrap the whole page once:  <PageScroll><App /></PageScroll>
+ * On devices with a mouse or trackpad it fills the window and becomes the page's scroller; on phones and tablets
+ * (touch) it renders nothing extra, because their own bar already floats and the browser's toolbar must keep
+ * collapsing as the page moves. Section motion finds it by itself (SectionPager looks for [data-page-scroll]).
+ */
+export function PageScroll({ children, ...rest }: Omit<ScrollProps, "axis" | "page" | "children"> & { children: ReactNode }) {
+  const query = "(hover: hover) and (pointer: fine)"
+  const [fine, setFine] = useState(() => typeof matchMedia === "function" && matchMedia(query).matches)
+  useEffect(() => {
+    const m = matchMedia(query), on = () => setFine(m.matches)
+    m.addEventListener("change", on); return () => m.removeEventListener("change", on)
+  }, [])
+  useEffect(() => {
+    if (!fine) return
+    const html = document.documentElement, body = document.body
+    const prev = [html.style.overflow, body.style.overflow, html.style.height, body.style.height]
+    html.style.overflow = body.style.overflow = "hidden"; html.style.height = body.style.height = "100%"
+    return () => { [html.style.overflow, body.style.overflow, html.style.height, body.style.height] = prev }
+  }, [fine])
+  if (!fine) return <>{children}</>
+  return (
+    <Scroll page label={rest.label ?? "페이지"} {...rest} fade={rest.fade ?? false}>
+      {children}
+    </Scroll>
   )
 }

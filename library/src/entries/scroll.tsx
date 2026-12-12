@@ -15,6 +15,7 @@ const PROPS: Entry["props"] = [
   { name: "fade", type: "boolean", def: "true", desc: "내용이 더 있는 쪽 가장자리를 흐립니다. 끝에 닿으면 사라집니다." },
   { name: "stickToEnd", type: "boolean", def: "false", desc: "내용이 늘어나도 맨 아래를 따라갑니다. 채팅, 기록에 씁니다." },
   { name: "label", type: "string", def: "—", desc: "화면 읽기 프로그램에 알릴 칸 이름." },
+  { name: "PageScroll", type: "component", def: "—", desc: "페이지 전체를 한 번 감싸면 페이지 자체 막대도 같은 막대가 됩니다. 컴퓨터에서만 켜지고, 휴대폰·태블릿은 원래 막대를 씁니다." },
 ]
 
 const RULES = [
@@ -69,7 +70,7 @@ export const scroll: Entry = {
   slug: "scroll",
   name: "Scroll",
   category: "Components",
-  description: "스크롤되는 칸 하나. 애플처럼 막대가 내용 위에 떠 있다가, 스크롤할 때만 나타나고 멈추면 사라집니다.",
+  description: "스크롤되는 칸 하나, 그리고 페이지 전체(PageScroll). 애플처럼 막대가 내용 위에 떠 있다가, 스크롤할 때만 나타나고 멈추면 사라집니다.",
   keywords: "scroll 스크롤 scrollbar 막대",
   defaults: DEFAULTS,
   controls: [
@@ -89,7 +90,7 @@ export const scroll: Entry = {
   ],
   usage,
   Demo,
-  promptTask: "이 프로젝트의 모든 스크롤 칸을 아래 Scroll 컴포넌트 하나로 통일해 주세요.",
+  promptTask: "이 프로젝트의 모든 스크롤을 아래 Scroll로 통일해 주세요. 페이지 전체는 PageScroll로 한 번 감싸고, 안쪽 스크롤 칸은 Scroll로 바꿉니다.",
   promptAfter: "먼저 지금 화면에서 스크롤되는 요소를 모두 찾아 목록으로 보여 주고, 규칙 3에 걸리는 것(스크롤 안의 스크롤)을 어떻게 정리할지 말한 다음 바꿔 주세요. components/scroll.css 는 전체 스타일에서 한 번 불러옵니다.",
   foot: `Built with ui-sdk ${__UI_SDK_VERSION__} · Scroll Area`,
 }

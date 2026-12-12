@@ -86,3 +86,6 @@
 @media (prefers-reduced-motion: reduce) {
   .scroll [data-slot="scroll-area-scrollbar"], .scroll [data-slot="scroll-area-thumb"] { transition: none; }
 }
+
+/* PageScroll: the page itself, filling the window (set in CSS: the root's inline style is not kept) */
+.scroll[data-page-scroll] { position: fixed !important; inset: 0; width: 100%; height: 100%; z-index: 0; } /* ui-sdk sets position: relative inline */
