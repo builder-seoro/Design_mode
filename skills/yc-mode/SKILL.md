@@ -12,11 +12,12 @@ Bundled skills live at `../<name>/SKILL.md` from this file. To run a skill, read
 
 ## How a run works
 
-1. Read `.design/state.json` in the project. If it is missing, create it from `references/state-template.json`, then run the setup part of the **component-sources** skill (it connects React Bits, shadcn/ui and Astryx and builds the catalog) before stage 01.
-2. Find the first stage that is not complete. A stage is complete when its artifact exists and its status is `done` (auto gate) or `approved` (human gate).
-3. Tell the user which stage you are resuming and why.
-4. Open that stage's file in `stages/` and copy its steps into the todo list verbatim.
-5. Run the stage. At its end, update `.design/state.json`, then open the next stage file.
+1. Read `owner/taste.md` at the root of this pack (`../../owner/taste.md` from this file): what the owner has turned down and chosen in earlier projects. It holds for this run unless the owner says otherwise.
+2. Read `.design/state.json` in the project. If it is missing, create it from `references/state-template.json`, then run the setup part of the **component-sources** skill (it connects React Bits, shadcn/ui and Astryx and builds the catalog) before stage 01.
+3. Find the first stage that is not complete. A stage is complete when its artifact exists and its status is `done` (auto gate) or `approved` (human gate).
+4. Tell the user which stage you are resuming and why.
+5. Open that stage's file in `stages/` and copy its steps into the todo list verbatim.
+6. Run the stage. At its end, update `.design/state.json`, then open the next stage file.
 
 Never skip a stage. Never run two stages at once. If the user asks to redo an earlier stage, set that stage and every later stage back to `pending`, keep the old artifacts under `.design/archive/<timestamp>/`, and resume from there.
 
