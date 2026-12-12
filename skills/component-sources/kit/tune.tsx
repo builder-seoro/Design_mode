@@ -188,6 +188,23 @@ function nudge(dir: number) {
 const PART_NAMES: Record<string, string> = { Antigravity: "점 고리", Particles: "떠다니는 점", DotGrid: "점 격자", Ballpit: "공 더미", Aurora: "오로라", PillNav: "메뉴" }
 const partName = (p: string) => PART_NAMES[p] ?? p
 
+// What this browser reports, for when a part reacts in one browser and not in another.
+let lastPointer = "—"
+if (typeof window !== "undefined") window.addEventListener("pointermove", (e) => { lastPointer = e.pointerType || "?" }, { passive: true })
+function diagnose() {
+  const mm = realMatchMedia ?? window.matchMedia.bind(window)
+  let webgl = "없음"
+  try { const c = document.createElement("canvas"); webgl = c.getContext("webgl2") ? "WebGL2" : c.getContext("webgl") ? "WebGL1" : "없음" } catch {}
+  return [
+    ["동작 줄이기", mm(RM).matches ? (ignoring ? "켜짐 (미리보기에서 무시 중)" : "켜짐") : "꺼짐"],
+    ["화면 상태", document.visibilityState + (document.hasFocus() ? " · 포커스" : " · 포커스 없음")],
+    ["마우스 종류", `${mm("(hover: hover)").matches ? "hover" : "hover 없음"} · ${mm("(pointer: fine)").matches ? "fine" : "coarse"} · 마지막 ${lastPointer}`],
+    ["그래픽", webgl + ` · 배율 ${window.devicePixelRatio}`],
+    ["창 크기", `${innerWidth}×${innerHeight}`],
+    ["브라우저", navigator.userAgent.replace(/^Mozilla\/5.0 /, "").slice(0, 90)],
+  ]
+}
+
 /* ───────────── look ───────────── */
 
 const css = `
@@ -247,6 +264,7 @@ const css = `
 .dm-foot .dm-primary{background:#16161e;color:#fff}.dm-foot .dm-primary:hover{background:#2F5BFF}
 .dm-msg{padding:0 18px 10px;color:#2F5BFF;font-size:12px}
 .dm-dump{margin:0 14px 12px;width:calc(100% - 28px);height:96px;border:1px solid rgba(20,20,40,.1);border-radius:10px;padding:8px;font:11.5px/1.4 ui-monospace,monospace;background:#fff;resize:none}
+.dm-diag{margin:12px 0 2px;font-size:11.5px;color:#6b6b78}.dm-diag summary{cursor:pointer;font-weight:600;color:#55556a}.dm-diag dl{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:8px 0 0}.dm-diag dt{color:#8a8a98}.dm-diag dd{margin:0;color:#2a2a36;word-break:break-all}
 .dm-rm{margin:4px 0 6px;padding:10px 12px;border-radius:12px;background:#fff8ec;border:1px solid #f6dcae;font-size:12.5px;color:#5a4520}
 .dm-rm button{margin-top:8px;width:100%;height:32px;border:0;border-radius:8px;background:#16161e;color:#fff;font:600 12px/1 inherit;font-family:inherit;cursor:pointer}
 @media (prefers-reduced-motion: reduce){.dm-panel{animation:none}.dm-seg-ind{transition:none}}
@@ -298,6 +316,9 @@ export function TunePanel() {
                 )}
                 <Knobs part={tab} />
                 {isPager && <div className="dm-try"><button onClick={() => nudge(-1)}>↑ 이전 섹션</button><button onClick={() => nudge(1)}>다음 섹션 ↓</button></div>}
+                <details className="dm-diag"><summary>이 브라우저 진단</summary>
+                  <dl>{diagnose().map(([k, v]) => <><dt key={k}>{k}</dt><dd key={k + "v"}>{v}</dd></>)}</dl>
+                </details>
               </div>
             </Scroll>
           </div>
