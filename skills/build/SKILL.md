@@ -1,6 +1,6 @@
 ---
 name: build
-description: "Implement an approved design in the project's real codebase, following its design rules and content map. Use for /build, 'build it for real', or after the design rules are written."
+description: "Implement an approved design in the project's real codebase, following its design rules and content map: first on staging (stage 08), then the one production build from the final values (stage 11). Use for /build, 'build it for real', after the design rules are written, or after tuning and the agent version are done."
 disable-model-invocation: true
 ---
 
@@ -8,16 +8,17 @@ disable-model-invocation: true
 
 > Status: draft v0. The steps come from the source video. Best practices below come from one real run (seoro-company-site, 2026-12). Add more only from a real run.
 
-The variations and the converged page were throwaway. This is the real one.
+The variations and the converged page were throwaway. This is the real one. It is built twice: stage 08 builds it on staging, where stage 09 tunes it and stage 10 adds the agent version; stage 11 (Production build, below) makes the one build that ships, from the final values. Every tunable value is read from `.design/params.json`; nothing tuned is written into the code.
 
 ## Inputs
 
 - `DESIGN.md`
+- `.design/params.json`
 - `.design/content-map.md`
 - `.design/converged/index.html` as the visual reference
 - `.design/logo/kit/`, if the project has one
 
-## Steps
+## Steps (stage 08, staging)
 
 Copy these into the todo list before you start.
 
@@ -25,16 +26,33 @@ Copy these into the todo list before you start.
 2. Read the project's own instructions and conventions before writing code.
 3. Read the **Left for build** list at the end of `.design/converge.md` and put every item in the plan. Each one ends the stage as built, or as not built with the reason and what it waits for (a file from the owner, a decision).
 4. Plan the build in small units that each end in something you can look at. Read the site's shape from `.design/state.json`: one route for a one-page site, one route per page in the content map for a multi-page site. With many or large pages, use the **page-sessions** skill.
-5. Implement in the project's stack. Take content from the content map and values from `DESIGN.md`, not from memory of the prototype.
-6. Install the chosen parts from `.design/components/picks.md` with the ids recorded there, compare them with `.design/components/vendor/`, and keep their licence notices (the **component-sources** skill, steps 13 and 14).
+5. Implement in the project's stack. Take content from the content map, rules from `DESIGN.md`, and every tunable value from `.design/params.json`, read by the build (an import, or a token file generated from it on every build), not from memory of the prototype. Put the tuning panel behind a flag (the **tuning-panel** skill, step 3). Build to a staging address or a local preview; do not merge to the default branch or deploy to production in this stage.
+6. Take the chosen parts from the snapshots in `.design/components/vendor/<Name>/` (each with its `SOURCE.md`: source, date, hashes, package versions, licence), the version the owner saw, and install their packages from `.design/kit/package.json` with its lockfile. Fetch a newer version only on purpose and note the difference. Keep the licence notices (the **component-sources** skill).
 7. Put the logo kit's site files in place if `.design/logo/kit/` exists: tab icon, app icons, share image. Replace what the old site had.
-8. Run the project's own checks after each unit, and the **layout-audit** skill's parity scripts after each page, plus `sections.js` on the home and landing pages. Every page gets the **motion** skill's `SectionPager` by default; check it with `skills/motion/scripts/flick.js`. Apply the **scrolling** skill to every screen: every region that scrolls is `<Scroll>` from that skill's `library/src/scroll.tsx` on ui-sdk, and its script shows no NOT-SCROLL line. If the project is not React, stop and ask the owner first.
-9. Write `.design/build.md`: what was built, where, how it differs from the converged page and why, and each **Left for build** item with its outcome. Run `skills/component-sources/scripts/environments.js --production` on every page: the site follows the visitor's reduce-motion setting on purpose, so only the wheel, panel and errors lines are compared.
+8. Run the project's own checks after each unit, and the **layout-audit** skill's parity scripts after each page. Apply the page presets recorded in `DESIGN.md` (see Page presets in the **yc-mode** skill): with `section-pager` on, every page gets the **motion** skill's `SectionPager`, checked with `skills/motion/scripts/flick.js`; with `full-screen-sections` on, run `sections.js` on the home and landing pages; with `page-scroll` on, wrap every page in `PageScroll`. Apply the **scrolling** skill to every screen: every inner region that scrolls is `<Scroll>` from that skill's `library/src/scroll.tsx` on ui-sdk, and its script shows no NOT-SCROLL line. If the project is not React, stop and ask the owner first.
+9. Write `.design/build.md`: what was built, where (the staging address), how it differs from the converged page and why, and each **Left for build** item with its outcome. Run `skills/component-sources/scripts/environments.js --production` on every page with the panel flag off: the site follows the visitor's reduce-motion setting on purpose, so only the wheel, panel and errors lines are compared.
 
-## Outputs
+## Outputs (stage 08)
 
-- The implementation in the project
+- The implementation in the project, on staging
 - `.design/build.md`
+
+## Production build (stage 11)
+
+Copy these into the todo list before you start. Stage 09 must be approved and stage 10 done.
+
+1. Repeat steps 1 and 3 of the **ground-check** skill (unless it recorded a greenfield project): the default branch may have moved since stage 08.
+2. Read `.design/params.json` and the stage 09 note. Confirm the source holds no tuned value of its own: search it for each tuned value written as a literal, and move any you find back to a read from the file.
+3. Remove the tuning panel's code, or confirm its flag is off in production, as the stage 09 note says.
+4. Confirm the agent version from stage 10 is in the source and linked from the human pages.
+5. Make the production build with the project's own build command (for a site built with the **component-sources** kit, its `--production` flag). One build, from a clean checkout of the commit you name.
+6. Run the project's checks and `skills/layout-audit/scripts/check-all.js --production` on the built pages, and `skills/component-sources/scripts/environments.js --production` (it must print SAME). Fix what fails in the source, then rebuild; never patch the built files.
+7. Write `.design/release.md`: the commit, the build command, where the build is (a folder, a preview address), a hash or copy of `.design/params.json` as built, what changed since staging, and the check results. Merging to the default branch or deploying waits for the owner's yes; say what a merge does (the **ground-check** skill).
+
+## Outputs (stage 11)
+
+- The production build, named in `.design/release.md`
+- `.design/release.md`
 
 ## Best practices
 

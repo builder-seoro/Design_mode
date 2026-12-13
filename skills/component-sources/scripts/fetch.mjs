@@ -1,30 +1,166 @@
-// Copies React Bits (or any shadcn-registry) components into a variation, without the shadcn CLI.
-//   node fetch.mjs <variation-dir> Aurora PillNav BlurText ...
-// Takes the TypeScript + plain CSS variant (no Tailwind), writes src/components/<Name>/, and prints the npm packages to install.
-// Behind an HTTPS proxy, run with NODE_USE_ENV_PROXY=1 (Node >= 22.21).
-import { mkdirSync, writeFileSync } from "node:fs"
-import { join, basename } from "node:path"
+// Fetches parts from a shadcn-style registry into the project, without the shadcn CLI.
+//   node fetch.mjs <dir> Aurora PillNav BlurText ...        React Bits, TypeScript + plain CSS (no Tailwind)
+//   node fetch.mjs <dir> shadcn:button shadcn:dialog          shadcn/ui (needs Tailwind; the kit's build runs it)
+//   node fetch.mjs <dir> https://…/r/<item>.json              any registry item
+//   node fetch.mjs <dir> npm:@astryxdesign/core               a package only (Astryx and other npm libraries)
+//   options: --edit (also copy into <dir>/src/components/<Name>/ for an edit only this variation needs)
+//            --kit <dir> (the project's kit folder, when <dir> is not inside a project's .design)
+// <dir> is any folder inside the project (a variation, the board). What it writes, all in the project:
+//   .design/components/vendor/<Name>/          the part's files as fetched, plus SOURCE.md: registry address, fetch
+//                                              date, SHA-256 of each file, its packages at their exact versions, licence
+//   .design/components/vendor/shadcn/…         shadcn parts in shadcn's own layout (components/ui, lib) + theme.css
+//   .design/kit/package.json + lockfile        the packages the parts import, added with --save-exact
+// Variations import the snapshot, so a rerun builds what the owner saw:  import Aurora from "@vendor/Aurora/Aurora"
+// The pack is never written to. Behind an HTTPS proxy, run with NODE_USE_ENV_PROXY=1 (Node >= 22.21).
+import { mkdirSync, writeFileSync, existsSync, readFileSync, copyFileSync, readdirSync } from "node:fs"
+import { join, basename, dirname, resolve } from "node:path"
+import { createHash } from "node:crypto"
+import { kitDirFor, ensureKit, addPackages, findDesignDir, readKitPackage } from "../kit/deps.mjs"
 
-const [dir, ...names] = process.argv.slice(2)
-if (!dir || !names.length) { console.error("usage: node fetch.mjs <variation-dir> <Name> [Name...]"); process.exit(1) }
-const deps = new Set()
-for (const name of names) {
-  const id = name.includes("/") ? name : `${name}-TS-CSS`
-  const url = name.startsWith("http") ? name : `https://reactbits.dev/r/${id}.json`
-  const r = await fetch(url, { signal: AbortSignal.timeout(20000) })
-  if (!r.ok) { console.error(`${name}: ${r.status} at ${url}`); process.exitCode = 1; continue }
-  const item = await r.json()
-  const to = join(dir, "src/components", item.title || name)
-  mkdirSync(to, { recursive: true })
-  for (const f of item.files) writeFileSync(join(to, basename(f.path)), f.content)
-  for (const d of item.dependencies || []) deps.add(d)
-  // The registry does not always list what a file imports; read the imports too.
-  for (const f of item.files)
-    for (const m of f.content.matchAll(/from\s+['"]([^'".][^'"]*)['"]/g)) {
-      const pkg = m[1].startsWith("@") ? m[1].split("/").slice(0, 2).join("/") : m[1].split("/")[0]
-      if (!["react", "react-dom"].includes(pkg)) deps.add(pkg)
-    }
-  console.log(`${item.title}: ${item.files.map((f) => basename(f.path)).join(", ")}`)
+const argv = process.argv.slice(2)
+const kitArg = argv.includes("--kit") ? argv[argv.indexOf("--kit") + 1] : undefined
+const edit = argv.includes("--edit")
+const [dir, ...names] = argv.filter((a, i) => !a.startsWith("--") && argv[i - 1] !== "--kit")
+if (!dir || !names.length) { console.error("usage: node fetch.mjs <dir inside the project> <Name|shadcn:name|url> [...] [--edit] [--kit <dir>]"); process.exit(1) }
+// npm:<pkg> needs no registry.
+const kitDir = ensureKit(kitDirFor(dir, kitArg))
+const design = findDesignDir(dir) ?? dirname(kitDir)
+const vendor = join(design, "components/vendor")
+
+const LICENCE = {
+  reactbits: "MIT + Commons Clause (reactbits.dev). Use in a site or product, paid included, is allowed; selling the component itself is not. Keep this notice with the files.",
+  shadcn: "MIT (ui.shadcn.com).",
+  other: "Check the registry's licence before shipping.",
 }
-const pkgs = [...new Set([...deps].map((d) => d.replace(/(.)@.*$/, "$1")))]
-console.log(pkgs.length ? `install: npm --prefix <kit> install ${pkgs.join(" ")}` : "no extra packages")
+const sha = (s) => createHash("sha256").update(s).digest("hex")
+const pkgName = (spec) => (spec.startsWith("@") ? spec.split("/").slice(0, 2).join("/") : spec.split("/")[0])
+const BUILTIN = new Set(["react", "react-dom"])
+
+const seen = new Set()
+const deps = new Set()
+const report = []
+async function get(url) {
+  const r = await fetch(url, { signal: AbortSignal.timeout(20000) })
+  if (!r.ok) throw new Error(`${r.status} at ${url}`)
+  return r.json()
+}
+async function fetchItem(name) {
+  const source = name.startsWith("shadcn:") ? "shadcn" : name.startsWith("http") ? (/ui\.shadcn\.com/.test(name) ? "shadcn" : "other") : "reactbits"
+  const url = source === "reactbits" ? `https://reactbits.dev/r/${name.includes("/") ? name : `${name}-TS-CSS`}.json`
+    : name.startsWith("shadcn:") ? `https://ui.shadcn.com/r/styles/new-york-v4/${name.slice(7)}.json` : name
+  if (seen.has(url)) return
+  seen.add(url)
+  const item = await get(url)
+  const title = item.title || item.name || basename(url, ".json")
+  // shadcn keeps its own layout (components/ui/x.tsx imports "@/lib/utils"); everything else gets a folder per part.
+  const place = (f) => {
+    if (source !== "shadcn") return join(vendor, title, basename(f.path))
+    const rel = f.path.replace(/^registry\/[^/]+\//, "").replace(/^ui\//, "components/ui/").replace(/^blocks\/[^/]+\//, "components/")
+    return join(vendor, "shadcn", rel)
+  }
+  const files = []
+  const itemDeps = new Set()
+  for (const f of item.files) {
+    const to = place(f)
+    mkdirSync(dirname(to), { recursive: true })
+    writeFileSync(to, f.content)
+    files.push({ to, hash: sha(f.content) })
+    // The registry does not always list what a file imports; read the imports too.
+    for (const m of f.content.matchAll(/(?:from|import)\s+['"]([^'".@][^'"]*|@[^/'"]+\/[^'"]+)['"]/g)) {
+      if (m[1].startsWith("@/")) continue
+      if (!BUILTIN.has(pkgName(m[1]))) itemDeps.add(pkgName(m[1]))
+    }
+  }
+  for (const d of item.dependencies || []) if (!BUILTIN.has(pkgName(d.replace(/(.)@.*$/, "$1")))) itemDeps.add(d)
+  for (const d of itemDeps) deps.add(d)
+  report.push({ title, source, url, files, itemDeps: [...itemDeps], folder: source === "shadcn" ? join(vendor, "shadcn") : join(vendor, title) })
+  // shadcn parts need lib/utils and the parts they list.
+  if (source === "shadcn") {
+    const reg = new Set(item.registryDependencies || [])
+    if (item.files.some((f) => f.content.includes("@/lib/utils"))) reg.add("utils")
+    for (const r of reg) await fetchItem(r.startsWith("http") ? r : r.startsWith("@") ? r : `shadcn:${r}`)
+  }
+}
+
+for (const name of names) {
+  if (name.startsWith("npm:")) { deps.add(name.slice(4)); continue }
+  try { await fetchItem(name) } catch (e) { console.error(`${name}: ${e.message}`); process.exitCode = 1 }
+}
+
+// Packages: exact versions in the project's kit folder (a spec's range, such as gsap@^3.13.0, is resolved then pinned).
+const byName = new Map()
+for (const d of deps) { const n = d.replace(/(.)@.*$/, "$1"); if (!BUILTIN.has(pkgName(n)) && (!byName.has(n) || d.length > byName.get(n).length)) byName.set(n, d) }
+const want = [...byName.values()]
+addPackages(kitDir, want)
+const pinned = { ...readKitPackage(kitDir).dependencies }
+const exact = (d) => { const n = d.startsWith("@") ? "@" + d.slice(1).replace(/@.*$/, "") : d.replace(/@.*$/, ""); return `${n}@${pinned[n] ?? "?"}` }
+
+// shadcn's tokens and Tailwind, so a page shows the parts as a Tailwind project would: import "@vendor/shadcn/theme.css".
+if (report.some((r) => r.source === "shadcn") && !existsSync(join(vendor, "shadcn/theme.css")))
+  writeFileSync(join(vendor, "shadcn/theme.css"), `/* shadcn/ui's neutral tokens (new-york v4) and Tailwind. Import once on a page that shows shadcn parts. */
+@import "tailwindcss";
+@source "./";
+:root {
+  --radius: 0.625rem;
+  --background: oklch(1 0 0); --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0); --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0); --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0); --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0); --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0); --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0); --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0 0); --input: oklch(0.922 0 0); --ring: oklch(0.708 0 0);
+}
+[data-theme="dark"], .dark {
+  --background: oklch(0.145 0 0); --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0); --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0); --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0); --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0); --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0); --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0); --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%); --input: oklch(1 0 0 / 15%); --ring: oklch(0.556 0 0);
+}
+@custom-variant dark (&:is([data-theme="dark"] *, .dark *));
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px); --radius-md: calc(var(--radius) - 2px); --radius-lg: var(--radius); --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background); --color-foreground: var(--foreground);
+  --color-card: var(--card); --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover); --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary); --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary); --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted); --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent); --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border); --color-input: var(--input); --color-ring: var(--ring);
+}
+`)
+
+const today = new Date().toISOString().slice(0, 10)
+for (const r of report) {
+  const lines = [
+    `# ${r.title}`, "",
+    `- Source: ${r.url}`,
+    `- Fetched: ${today}`,
+    `- Licence: ${LICENCE[r.source]}`,
+    `- Packages (exact, as installed in .design/kit/package.json): ${r.itemDeps.length ? [...new Set(r.itemDeps.map(exact))].join(", ") : "none beyond React"}`,
+    "- Files (SHA-256 as fetched; a later edit changes it, which is how an edit is noticed):",
+    ...r.files.map((f) => `  - ${f.to.slice(r.folder.length + 1)}  ${f.hash}`),
+    "",
+    "This folder is the version the owner saw. Build from it; to update, fetch again and compare.",
+  ]
+  const note = r.source === "shadcn" ? join(r.folder, `SOURCE-${r.title}.md`) : join(r.folder, "SOURCE.md")
+  writeFileSync(note, lines.join("\n") + "\n")
+  if (edit && r.source !== "shadcn") {
+    const to = join(dir, "src/components", r.title)
+    mkdirSync(to, { recursive: true })
+    for (const f of readdirSync(r.folder)) if (f !== "SOURCE.md") copyFileSync(join(r.folder, f), join(to, f))
+  }
+  const main = r.files.find((f) => /\.(t|j)sx$/.test(f.to))
+  const imp = r.source === "shadcn" ? `"@vendor/shadcn/${main?.to.slice(r.folder.length + 1).replace(/\.tsx?$/, "")}"` : `"@vendor/${r.title}/${main ? basename(main.to).replace(/\.(t|j)sx?$/, "") : ""}"`
+  console.log(`${r.title} (${r.source}): ${r.files.map((f) => basename(f.to)).join(", ")} -> ${r.folder}${main ? `\n  import from ${imp}${edit && r.source !== "shadcn" ? ` (or ./components/${r.title}/… for this variation's own edit)` : ""}` : ""}`)
+}
+console.log(want.length ? `packages pinned in ${join(kitDir, "package.json")}: ${want.map(exact).join(" ")}` : "no extra packages")
+if (report.some((r) => r.source === "shadcn")) console.log(`shadcn parts need Tailwind: import "@vendor/shadcn/theme.css" once on the page; kit/build.mjs runs Tailwind on it.`)

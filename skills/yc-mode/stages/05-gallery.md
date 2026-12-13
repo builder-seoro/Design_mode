@@ -8,7 +8,9 @@
 2. Run those steps.
 3. Confirm the exit artifact: `.design/pins.json`.
 
-**Gate: human.** Give the user the gallery. They pin what they like and say why. Never pin on their behalf. Record the approval in `.design/state.json` only after the user says yes in this conversation.
+**Gate: human.** Give the user the gallery. They pin what they like and say why. Never pin on their behalf unless the If delegated line below applies. Record the approval in `.design/state.json` only after the user says yes in this conversation.
+
+**If delegated:** when `delegation` in `.design/state.json` covers `05-gallery`, follow Gates › delegated in the **yc-mode** skill instead of waiting: pin from the records: for each pin write in `.design/pins.json` the owner's words or `owner/taste.md` entry it rests on, with `"pinned_by": "delegated"`, and "records silent; chose X" where they say nothing. Still publish the gallery so the owner can re-pin later. Set the stage `approved` with `approved_by: "delegated"` and list each decision in its `note`.
 
 **Reply:** what the artifact contains, each decision you made and why, and what you need from the user, if anything.
 

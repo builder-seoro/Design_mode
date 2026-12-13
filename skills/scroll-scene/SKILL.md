@@ -27,7 +27,7 @@ Copy these into the todo list before you start.
 6. If the user wants the page to settle on key moments, add that last and separately: inside a scene a small scroll carries on to the next moment in that direction; outside, a scene only catches the page when it comes to rest near its first or last moment; any wheel, touch or key from the person cancels the glide at once.
 7. Where the ground changes between sections, make sure two states of the same title are never both visible. Check it across many passes in both directions, not once.
 8. Check at one wide and one narrow size that nothing in the scene is clipped at any key moment.
-9. Decide with the user what visitors who ask for reduced motion get, and write the decision down. Whatever it is, nothing flashes.
+9. Decide with the user what visitors who ask for reduced motion get, and write the decision down. Whatever it is, nothing flashes. Under a delegation (see Gates in the **yc-mode** skill), take it from the owner's records and `owner/taste.md` (the owner has asked that motion still happen, shorter and plainer, under reduce motion), quote the words, and list it as a delegated decision.
 
 ## Outputs
 

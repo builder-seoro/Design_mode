@@ -46,6 +46,8 @@ Word each question so that "yes" accepts the suggestion. One question per messag
 - **"I don't know" is an answer.** Record it as open and move on. Do not press for a decision the user is not ready to make.
 - **Resume, don't restart.** If the record already holds answers, read them and continue from what is still open.
 
+**If delegated:** when `delegation` in `.design/state.json` covers the stage that called this interview (see Gates in the **yc-mode** skill), do not ask. For each open question, answer it only from the sources, `.design/owner-words.md` and `owner/taste.md`, record it as `Q: … / A (delegated): … — rests on: <quoted words>`, and where they say nothing write "records silent; left open" and keep it on the open list. Never settle a business decision (prices, who the site is for, what is public) by assumption. List the delegated answers at the end of the record so the owner can overturn them.
+
 ## Outputs
 
 - The interview record at the path the scope names: every question and answer, verbatim, with the date

@@ -6,7 +6,7 @@
 
 1. Read the **design-md** skill in full and copy its steps into the todo list under this stage.
 2. Run those steps.
-3. Confirm the exit artifact: `DESIGN.md`.
+3. Confirm the exit artifact: `DESIGN.md`, with `.design/params.json` beside it holding every tunable value and the presets copied from the content map.
 
 **Gate: auto.** Mark the stage `done` in `.design/state.json` once the exit artifact exists and passes the skill's own checks.
 

@@ -26,8 +26,11 @@ Copy these into the todo list before you start.
 
 1. Look for what exists. Check the repository (icons, favicons, share images, anything named logo or brand), the live site, and the sources in the soul file. Open each file and look at it. A file name is not a logo.
 2. Decide what the project needs, from the soul file, not from habit. A public site with a name needs a wordmark and the small forms of it. An internal tool may need only a tab icon. A project inside a larger brand uses that brand's mark and needs nothing new.
-3. Tell the user, in one message: what you found, shown; what you think the project needs and why; and what you recommend. Ask one question with these answers: keep what exists, redraw it, make a new one, or go without. Record the answer in the soul file's Decisions in the user's words.
-4. If they keep what exists, skip to Pass 3 and fill the kit from that mark without changing it. If they go without, write that down with the reason and stop.
+3. Tell the user, in one message: what you found, shown; what you think the project needs and why; and what you recommend. Ask one question with these answers: keep the owner's final files as they are, keep the mark but complete its kit, redraw it, make a new one, or go without. Record the answer in the soul file's Decisions in the user's words.
+4. Branch on the answer:
+   - **Keep the owner's final files.** The owner has finished files (from a designer, a brand guide) and they are final. Go to **Keeping the owner's files** below and stop there; Passes 2 and 3 do not apply.
+   - **Keep the mark, complete the kit.** Skip to Pass 3 and fill the kit from that mark without changing its drawing.
+   - **Go without.** Write that down with the reason and stop.
 
 **Pass 2: make it together**
 
@@ -39,19 +42,29 @@ Copy these into the todo list before you start.
 10. Draw the chosen mark by script, on a grid, with every size given in cells: letter height, stroke, gap, accent, clear space. Write those numbers to `.design/logo/kit/kit.json`. Nothing in the mark is placed by eye after this.
 11. Decide the accent's behaviour on every ground the site may use: white, dark, and the accent colour itself. An accent that disappears on its own colour needs a stated rule.
 
+**Keeping the owner's files**
+
+- Copy the owner's files into `.design/logo/kit/` unchanged: same paths, same points, same colours. Do not simplify, redraw, re-export or optimise them. `kit.json` and a drawing script are not required.
+- Fill the site files in `references/kit-contents.md` only from those files, by placing or rasterising them as they are (a tab icon cut from the owner's shortest form, a share image with the mark set on a plain ground). Where a form cannot be made without drawing (a reverse version the owner never made, a form too detailed for 16px), list it as waiting for the owner, with what is needed.
+- Product or feature marks: use the owner's files for them if they exist; otherwise list each as waiting for the owner. Do not draw them.
+- Write a short guide from the owner's own brand guide if there is one, or list what it does not say.
+- Then do steps 15 and 16 below, with "kept as supplied" in the brand line.
+
 **Pass 3: the kit**
 
-12. Export the kit described in `references/kit-contents.md` to `.design/logo/kit/`. Simplify the paths before you export: a mark traced at full precision can weigh more than the page it sits on.
+12. Export the kit described in `references/kit-contents.md` to `.design/logo/kit/`. Simplify the paths before you export: a mark traced at full precision can weigh more than the page it sits on. (A mark the owner keeps whose kit you are completing is simplified only if they agree; a mark drawn here always is.)
 13. Write the guide: one page showing each form, the colours, the clear space, the smallest size, and what not to do.
-14. If the project has product or feature names that appear beside the mark, ask whether they are set in type or drawn as marks. If drawn, make them with the same script on the same grid, and add them to the kit.
+14. If the project has product or feature names that appear beside the mark, ask whether they are set in type or drawn as marks. If drawn, make them with the same script on the same grid, and add them to the kit. If the mark was kept rather than drawn here, there is no grid: use the owner's files for them, or list them as waiting.
 15. Write the brand line in the soul file: what the mark is, its rules in one sentence each, where the kit is, and which earlier attempts are not to be used.
 16. Hand the kit forward. Name what the later stages must do with it: the design rules give the mark one home in the code; the build puts the kit's site files (tab icon, app icons, share image) in place.
+
+**If delegated:** when `delegation` in `.design/state.json` covers `01-soul` (see Gates in the **yc-mode** skill), choose the step 3 branch and every pick in Pass 2 from the owner's records and `owner/taste.md`, quoting the words each choice rests on in `.design/logo/brief.md`, and write "records silent; chose X" where they say nothing. When the owner has files, keep them as supplied rather than redraw. The trademark search in step 5 and its outcome are never delegated: report what you found and wait for the owner before drawing for that name.
 
 ## Outputs
 
 - `.design/logo/brief.md`
 - `.design/logo/<round>/` for each round, with what the user said
-- `.design/logo/kit/`: the kit, its guide, `kit.json`, and the script that draws it
+- `.design/logo/kit/`: the kit and its guide; `kit.json` and the script that draws it when the mark was drawn here (not for a mark kept as supplied)
 - A Decisions entry and a brand line in `.design/soul.md`
 
 ## Best practices

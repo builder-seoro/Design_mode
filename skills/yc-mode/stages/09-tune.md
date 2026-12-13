@@ -2,13 +2,15 @@
 
 **You own the knobs. The user owns the values.**
 
-**Entry:** The real build renders. If this does not hold, go back to the stage that produces it.
+**Entry:** The staging build renders and reads `.design/params.json`. If this does not hold, go back to the stage that produces it.
 
 1. Read the **tuning-panel** skill in full and copy its steps into the todo list under this stage.
 2. Run those steps.
-3. Confirm the exit artifact: `.design/tuning.json`.
+3. Confirm the exit artifact: `.design/params.json`, holding the owner's values. Tuning writes nowhere else.
 
-**Gate: human.** Give the user the panel. They turn the knobs and tell you when it feels right. Save their values, not yours. Record the approval in `.design/state.json` only after the user says yes in this conversation.
+**Gate: human.** Give the user the panel. They turn the knobs and tell you when it feels right. Save their values, not yours, unless the If delegated line below applies. Record the approval in `.design/state.json` only after the user says yes in this conversation.
+
+**If delegated:** when `delegation` in `.design/state.json` covers `09-tune`, follow Gates › delegated in the **yc-mode** skill instead of waiting: keep the values already in `.design/params.json` unless the owner's words or `owner/taste.md` name a different value; change nothing by eye, and note "records silent; kept the stage 07 value" for each knob left as it was. Set the stage `approved` with `approved_by: "delegated"` and list each decision in its `note`.
 
 **Reply:** what the artifact contains, each decision you made and why, and what you need from the user, if anything.
 

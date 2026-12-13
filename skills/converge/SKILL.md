@@ -17,21 +17,34 @@ Take this piece from that one and put it together. The result must read as one d
 
 ## Steps
 
-Copy these into the todo list before you start.
+Copy these into the todo list before you start. A one-page site runs only phase 6a. A multi-page site (`shape` in `.design/state.json`) runs 6a, then 6b.
+
+**Phase 6a: the base and two settled pages**
 
 1. Read every pinned variation end to end, with the user's reason for pinning it.
 2. Pick the base: the pin that carries the most of what the user said they liked.
 3. From each other pin, name the one or two things worth carrying over. Not most of it.
-4. Rebuild those parts inside the base by hand so the page stays coherent. Do not paste sections together.
-5. Write the result to `.design/converged/index.html`. For a multi-page site, build every page in the content map's page list under `.design/converged/`, from one generator that shares the header, footer and styles. With many or large pages, use the **page-sessions** skill.
-6. Write `.design/converge.md`: the base and why, each graft and its source, and what you left out and why. End it with a **Left for build** list: everything the converged pages stand in for or skip that the real site still needs (a handmade loader, a scroll scene, real product screens, mail sending), one line each with where it is described. Build works from this list.
-7. Run the **layout-audit** skill on the result before you show it, and again before every later preview. Run the **scrolling** skill's script with it; every region that scrolls is the Scroll component (`data-scroll` with `scroll-standalone.js`), and no line reads NOT-SCROLL.
-8. Log every round after that in `.design/converge.md`: what the user asked, what changed, what you decided on your own. If the user changes who the site is for or what it sells, stop and run the **reposition** skill.
+4. Rebuild those parts inside the base by hand so the page stays coherent. Do not paste sections together. Apply the page presets from the content map's **Presets** section (see Page presets in the **yc-mode** skill).
+5. Write the result to `.design/converged/index.html`. For a multi-page site, build the home page and one inner page (the one with the most different layout, as in diverge) under `.design/converged/`, from one generator that shares the header, footer and styles. The generator is what 6b and the page sessions extend.
+6. Write `.design/converge.md`: the base and why, each graft and its source, and what you left out and why.
+7. Run the **layout-audit** skill on the result before you show it, and again before every later preview. Run the **scrolling** skill's script with it; every inner region that scrolls is the Scroll component (`data-scroll` with `scroll-standalone.js`), and no line reads NOT-SCROLL.
+8. Show the two pages and work with the owner until they say both are settled. Log every round in `.design/converge.md`: what the user asked, what changed, what you decided on your own. If the user changes who the site is for or what it sells, stop and run the **reposition** skill. When the owner says the two are settled, write "6a settled" with their words and the date in `.design/converge.md`, and set `"phase": "6b"` on `06-converge` in `.design/state.json`. Under a delegation, settle them from the records as Gates › delegated in the **yc-mode** skill says.
+
+**Phase 6b: the remaining pages (multi-page sites only)**
+
+9. Build every other page in the content map's page list from the settled pages and the shared generator, changing only what each page's content needs. A change to the shared header, footer, styles or generator goes back to the two settled pages too, and is shown to the owner. With many or large pages, use the **page-sessions** skill: this session keeps the generator and the shared files, and each page session builds its pages from them.
+10. Run step 7's checks on every page and on the links between pages.
+11. Log each round as in step 8.
+
+**Close (both shapes)**
+
+12. End `.design/converge.md` with a **Left for build** list: everything the converged pages stand in for or skip that the real site still needs (a handmade loader, a scroll scene, real product screens, mail sending), one line each with where it is described. Build works from this list.
+13. Record the values the owner chose for anything tuned by feel (a part's props, the section move) in `.design/converge.md`, with their words; stage 07 carries them into `.design/params.json`.
 
 ## Outputs
 
-- `.design/converged/index.html`
-- `.design/converge.md`
+- `.design/converged/index.html`, and for a multi-page site every page under `.design/converged/`
+- `.design/converge.md`, with "6a settled" and the **Left for build** list
 
 ## Best practices
 
