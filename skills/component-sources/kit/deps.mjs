@@ -3,7 +3,7 @@
 // and its node_modules; build.mjs, fetch.mjs and library/build.mjs all resolve React, ui-sdk, GSAP and esbuild from
 // there, so two projects (or two sessions) never change each other's packages and a rerun installs the same tree.
 //   project/package.json + package-lock.json  the starting set every kit folder is created from (one copy, one lock)
-//   <project>/.design/kit/config.json         per-project settings: { "lang", "locale", "accent", "partNames" }
+//   <project>/.design/kit/config.json         per-project settings: { "lang", "locale", "accent", "partNames", "reducedMotion" }
 import { createRequire } from "node:module"
 import { execFileSync } from "node:child_process"
 import { existsSync, readFileSync, writeFileSync, mkdirSync, copyFileSync, statSync } from "node:fs"
@@ -79,5 +79,9 @@ export const kitRequire = (kitDir) => createRequire(join(kitDir, "package.json")
 export function readConfig(kitDir) {
   const f = kitDir && join(kitDir, "config.json")
   const c = f && existsSync(f) ? JSON.parse(readFileSync(f, "utf8")) : {}
-  return { lang: c.lang ?? c.locale ?? "ko", locale: c.locale ?? c.lang ?? "ko", accent: c.accent ?? null, partNames: c.partNames ?? {} }
+  // reducedMotion: what the production site does when the visitor's system asks for reduced motion. "follow" (the
+  // default) honours it; "show" keeps the site's motion, only on the owner's recorded words, written in DESIGN.md.
+  const reducedMotion = c.reducedMotion ?? "follow"
+  if (!["follow", "show"].includes(reducedMotion)) throw new Error(`${f}: "reducedMotion" must be "follow" or "show", not ${JSON.stringify(reducedMotion)}`)
+  return { lang: c.lang ?? c.locale ?? "ko", locale: c.locale ?? c.lang ?? "ko", accent: c.accent ?? null, partNames: c.partNames ?? {}, reducedMotion }
 }

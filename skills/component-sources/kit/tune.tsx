@@ -10,7 +10,8 @@
 // Schema: [value, min, max, step] slider · "#rrggbb" colour · boolean switch · [value, [options]] choice · string text.
 // Production builds (build.mjs --production) leave the panel out: useTune returns the values in the code and never
 // touches storage, and TunePanel renders nothing. Write tuned values into the code (the schema's first value) before
-// building the site; build.mjs --production --tune makes a separate tuning copy with the panel.
+// building the site; build.mjs --production --tune makes a separate tuning copy whose panel shows only with ?tune in
+// the address (without it that copy behaves like the production build: no panel, no storage).
 import { Fragment, useEffect, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react"
 import { Slider, SliderControl, SliderIndicator, SliderThumb, SliderTrack } from "@ui-sdk/react/slider"
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch"
@@ -20,7 +21,8 @@ import { Scroll } from "../../scrolling/library/src/scroll"
 import { EASES } from "../../motion/src/defaults"
 // Preview override for the system's reduce-motion setting. Variations are previews the owner judges by their motion;
 // with reduce motion on (some in-app browsers report it), parts switch their motion off and the knobs seem dead.
-// The panel offers to ignore it for this preview only; the real site always follows the visitor's setting.
+// The panel offers to ignore it for this preview only; the real site follows the visitor's setting unless the project
+// chose to keep motion (config.json "reducedMotion": "show").
 const IGNORE_KEY = "design-mode-ignore-reduce"
 const RM = "(prefers-reduced-motion: reduce)"
 const realMatchMedia: ((q: string) => MediaQueryList) | null = typeof window !== "undefined" ? ((window as any).__dmRealMatchMedia ?? window.matchMedia.bind(window)) : null
@@ -29,10 +31,11 @@ const systemReduces = () => !!realMatchMedia && realMatchMedia(RM).matches
 // storage, and then a choice kept only there is lost on the reload that applies it.
 // Previews (variations, the converged page) show full motion by default: the owner chooses by watching it, and
 // Claude's built-in browser reports reduce motion when the Mac has it on. ?motion=reduced shows what visitors with
-// that setting see. A production build (kit/build.mjs --production) never overrides the visitor's setting.
+// that setting see. A production build (kit/build.mjs --production) follows the visitor's setting, unless the project
+// chose "reducedMotion": "show" in .design/kit/config.json (recorded in DESIGN.md with the owner's words).
 declare const __DM_PREVIEW__: boolean
 declare const __DM_TUNE__: boolean
-declare const __DM_CONFIG__: { locale?: string; accent?: string | null; partNames?: Record<string, string> } | undefined
+declare const __DM_CONFIG__: { locale?: string; accent?: string | null; partNames?: Record<string, string>; reducedMotion?: "follow" | "show" } | undefined
 const CONFIG = typeof __DM_CONFIG__ === "undefined" ? {} : __DM_CONFIG__
 
 /* ───────────── words ───────────── */
@@ -79,13 +82,20 @@ const PREVIEW = typeof __DM_PREVIEW__ === "undefined" ? true : __DM_PREVIEW__
 // Whether this build carries the panel: previews do; a production build only with build.mjs --production --tune.
 // Without it useTune returns the values written in the code and never reads or writes storage: a visitor's browser
 // that once held panel values (same path, same origin) must not change the live site (서로AI run 2, 2026-12-12).
-const TUNE = typeof __DM_TUNE__ === "undefined" ? PREVIEW : __DM_TUNE__
+// A production build made with --tune (the staging copy) is still a page others can open: there the panel, the
+// storage and the listeners wake only when the address carries ?tune (run-seoro-3 gated it by hand; staging showed the
+// panel to everyone). Previews carry it with or without ?tune.
+const BUILT_TUNE = typeof __DM_TUNE__ === "undefined" ? PREVIEW : __DM_TUNE__
+const askedTune = typeof location !== "undefined" && /[?&]tune(?:[=&#]|$)/.test(location.search)
+const TUNE = BUILT_TUNE && (PREVIEW || askedTune)
 const inUrl = typeof location !== "undefined" && /[?&]motion=full\b/.test(location.search)
 const askedReduced = typeof location !== "undefined" && /[?&]motion=reduced\b/.test(location.search)
 let ignoring = inUrl
 if (TUNE) try { ignoring = ignoring || localStorage.getItem(IGNORE_KEY) === "1" } catch {}
 if (PREVIEW && !askedReduced) ignoring = true
-if (!PREVIEW && !inUrl) ignoring = false
+// A production build follows the visitor's setting unless the project chose to keep motion
+// (.design/kit/config.json "reducedMotion": "show"; build.mjs then puts the same override in the page's head).
+if (!PREVIEW && !inUrl) ignoring = CONFIG.reducedMotion === "show" && !askedReduced
 if (ignoring && realMatchMedia) {
   window.matchMedia = ((q: string) => {
     const m = realMatchMedia(q)

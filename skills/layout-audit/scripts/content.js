@@ -1,5 +1,15 @@
 // Checks the words on the rendered page against the content map.
 //   node content.js <page.html | url> [more pages…] <content-map.md> [--page NAME|auto|all] [--section A,B] [--never "a,b"]
+//   node content.js --markdown <doc.md | url> [more…] --map <content-map.md> [same options]
+// The map is the file after --map, or else the LAST argument that is not an option (it must end in .md); every other
+// argument is a page. A .md page is never taken for the map (machine-page run, run-seoro-3: the agent version's
+// index.md was read as the map and the check had to run on a .txt copy).
+// --markdown: the pages are markdown documents (the agent version, machine-page skill), read as text with no browser:
+//   links, images and emphasis are reduced to their words for MISSING; NEVER reads the raw file too (a forbidden
+//   name in a link address still fails); a string found only in an address or a comment is MISSING. Nav/header/menu
+//   lines of the index are not checked (a document has no navigation). A page ending in .md is read this way even
+//   without --markdown, with a NOTE. The page is found from the document's folder as for a built page
+//   (site/crm/index.md → `/crm`).
 // The map follows skills/content-map/references/content-map-template.md, which fixes three section headings (level
 //   ## to ####, exactly as written there, or one of the Korean headings it lists):
 //   Pages          "Pages" / "페이지" / "페이지 목록", holding a table `| Page | Path |` (`| 페이지 | 경로 |`)
@@ -135,7 +145,7 @@ const scopeFor = (secs, target, pageArg) => {
   };
   if (pageArg && pageArg !== "auto") return byName(pageArg) || { title: `(no heading names "${pageArg}")`, text: "" };
   // auto: folder of the page → a path in a heading, or in the page table → that page's heading
-  const dir = /^https?:/.test(target) ? new URL(target).pathname.replace(/\/(index\.html)?$/, "") : path.dirname(path.resolve(target.split("?")[0]));
+  const dir = /^https?:/.test(target) ? new URL(target).pathname.replace(/\/(index\.(?:html|md))?$/, "") : path.dirname(path.resolve(target.split("?")[0]));
   const re = (p) => new RegExp(p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\\<[^>]*\\>|<[^>]*>/g, "[^/]+") + "$");
   const cands = [];
   for (const s of secs) for (const m of s.title.matchAll(/`(\/[^`]*)`/g)) if (m[1].length > 1) cands.push({ p: m[1], sec: s });
@@ -214,6 +224,8 @@ const readMap = (mapFile, target, opts) => {
     const label = lm?.[1]?.trim() || "";
     if (sectionNames && !sectionNames.some((n) => label.toLowerCase().startsWith(n))) continue;
     if (sub && !sub.all && !sub.mine && !sectionNames) continue;
+    // a markdown document has no navigation: the agent version leaves out what exists only to move around the site
+    if (opts.markdown && !sectionNames && /^(nav|navigation|header|네비|메뉴)/i.test(label)) { notes.push(`NOTE ${label}: navigation, not checked in a markdown document`); continue }
     const every = (sub && (sub.all || sub.mine)) || /^(nav|navigation|footer|header|네비|푸터|메뉴)/i.test(label);
     const { text: kept, dropped } = dropExcluded(line);
     const found = quoted(kept);
@@ -259,15 +271,41 @@ const parse = (argv) => {
     if (a === "--page") opts.page = argv[++i];
     else if (a === "--section") opts.section = argv[++i];
     else if (a === "--never") opts.never = argv[++i];
+    else if (a === "--map") opts.map = argv[++i];
+    else if (a === "--markdown") opts.markdown = true;
     else pos.push(a);
   }
-  const mapFile = pos.find((p) => /\.md$/i.test(p));
-  return { opts, mapFile, targets: pos.filter((p) => p !== mapFile) };
+  // the map by flag, or by position (the last argument); never "the first .md argument"
+  if (opts.map) return { opts, mapFile: opts.map, targets: pos };
+  const last = pos.at(-1);
+  const mapFile = last && /\.md$/i.test(last) ? last : null;
+  return { opts, mapFile, targets: mapFile ? pos.slice(0, -1) : pos };
+};
+
+// A markdown document as a reader sees its words: link and image text kept, addresses, markers and table rules dropped.
+const mdWords = (raw) => raw
+  .replace(/<!--[\s\S]*?-->/g, " ")
+  .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1")
+  .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+  .replace(/^\s*\[[^\]]+\]:\s*\S+.*$/gm, " ")
+  .replace(/^\s*(```|~~~).*$/gm, " ")
+  // rules first: a horizontal rule (---, * * *), then a table divider, which must hold a | (linear patterns: no
+  // nested repetition, so a long run of dashes cannot make the match backtrack)
+  .replace(/^[ \t]{0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/gm, " ")
+  .replace(/^(?=[^\n]*\|)(?=[^\n]*-)[ \t|:-]+$/gm, " ")
+  .replace(/^\s{0,3}(#{1,6}|>+|[-*+]|\d+[.)])\s+/gm, "")
+  .replace(/\|/g, " ")
+  .replace(/\*\*|__|~~|`/g, "")
+  .replace(/(^|[^\w])[*_](?=\S)|(?<=\S)[*_](?![\w])/g, "$1");
+const readText = async (target) => {
+  if (/^https?:/.test(target)) { const r = await fetch(target); if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.text() }
+  return fs.readFileSync(target.replace(/^file:\/\//, "").split("?")[0], "utf8");
 };
 
 (async () => {
   const { opts, mapFile, targets } = parse(process.argv.slice(2));
-  if (!mapFile || !targets.length) { console.error("usage: node content.js <pages…> <content-map.md> [--page NAME|auto|all] [--section A,B] [--never \"a,b\"]"); process.exit(2) }
+  if (!mapFile || !targets.length) { console.error("usage: node content.js [--markdown] <pages…> <content-map.md> | --map <content-map.md> [--page NAME|auto|all] [--section A,B] [--never \"a,b\"]"); process.exit(2) }
+  if (!fs.existsSync(mapFile)) { console.error(`content.js: no map at ${mapFile}`); process.exit(2) }
   const extra = opts.never ? opts.never.split(",").map((s) => s.trim()).filter(Boolean) : [];
   // A map without its fixed sections is refused before any page opens.
   const { missing } = required(sectionsOf(fs.readFileSync(mapFile, "utf8")));
@@ -275,16 +313,27 @@ const parse = (argv) => {
     console.error(`content.js: ${mapFile} does not follow skills/content-map/references/content-map-template.md; missing ${missing.join(", ")}. Nothing was checked.`);
     process.exit(2);
   }
-  const browser = await launch();
+  let browser = null;
   const [[w, h]] = widths([[1440, 900]]);
   for (const target of targets) {
-    const map = readMap(mapFile, target, opts);
+    // a .md page is a markdown document whether or not --markdown was given: never open it as a web page
+    const asMd = opts.markdown || /\.md$/i.test(target.split(/[?#]/)[0]);
+    const auto = asMd && !opts.markdown;
+    const map = readMap(mapFile, target, { ...opts, markdown: asMd });
+    let shown, all, opened = "", left = [];
+    if (auto) left.push(`NOTE ${target} is a .md file: read as a markdown document (--markdown)`);
+    if (asMd) {
+      let raw;
+      try { raw = await readText(target) } catch (e) { console.log(`${targets.length > 1 ? `\n## ${target}\n` : ""}BROKEN cannot read ${target} (${e.message.split("\n")[0].slice(0, 80)})`); process.exitCode = 1; continue }
+      shown = mdWords(raw);
+      all = raw + " " + shown;
+    } else {
+    browser ||= await launch();
     const page = await open(browser, w, h);
     await page.goto(url(target));
     await page.waitForTimeout(1200);
     await settle(page, h);
     // open what opens on hover or click (nav sub-menus, a phone menu) and keep the text that appears
-    let opened = "";
     const toggles = await page.evaluate((kit) => {
       // toggles, and every item of the nav (hover menus such as PillNav's open with no aria at all)
       const sel = '[aria-expanded="false"],[aria-haspopup]:not([aria-haspopup="false"]),[data-menu],nav a,nav button,header a,header button,[role="navigation"] a';
@@ -296,7 +345,7 @@ const parse = (argv) => {
         return { i, button: b.tagName === "BUTTON" || b.getAttribute("role") === "button", leaves, text: (b.textContent || b.getAttribute("aria-label") || "").trim().replace(/\s+/g, " ").slice(0, 24), seen: r.width > 0 && r.height > 0 };
       }).filter((b) => b.seen);
     }, KIT);
-    const home = page.url().split("#")[0], left = [];
+    const home = page.url().split("#")[0];
     // Back to the page after an action took the window elsewhere: load it again, settle, tag the toggles again.
     const comeBack = async (what) => {
       if (page.url().split("#")[0] === home) return false;
@@ -326,19 +375,21 @@ const parse = (argv) => {
       } catch (e) { /* hidden or covered: its text still counts as HIDDEN below */ await comeBack(`"${t.text}"`).catch(() => {}) }
     }
     await page.mouse.move(1, 1);
-    const { shown, all } = await page.evaluate((kit) => {
+    ({ shown, all } = await page.evaluate((kit) => {
       const attrs = [...document.querySelectorAll("[aria-label],[alt],[placeholder],[title]")].filter((e) => !e.closest(kit))
         .map((e) => [e.getAttribute("aria-label"), e.getAttribute("alt"), e.getAttribute("placeholder"), e.getAttribute("title")].join(" "));
       const clone = document.body.cloneNode(true);
       clone.querySelectorAll(kit + ",script,style,noscript,template").forEach((e) => e.remove());
       return { shown: [document.body.innerText, ...attrs].join(" "), all: [document.title, clone.textContent, ...attrs].join(" ") };
-    }, KIT);
+    }, KIT));
     await page.close();
+    }
     const visible = shown + " " + opened;
     const has = (text, s) => norm(text).includes(norm(s)) || tight(text).includes(tight(s));
     const hasCI = (text, s) => has(text.toLowerCase(), s.toLowerCase());
     const missing = [], hidden = [];
-    for (const s of map.strings) if (!has(visible, s)) (has(all, s) ? hidden : missing).push(s);
+    // in a document only its words count: a string found only in an address or a comment is MISSING
+    for (const s of map.strings) if (!has(visible, s)) (!asMd && has(all, s) ? hidden : missing).push(s);
     const never = [...map.never, ...extra].filter((s) => hasCI(all, s));
     if (targets.length > 1) console.log(`\n## ${target}`);
     console.log(`page: ${map.scope ? map.scope.title.replace(/`/g, "") : "all"} · ${map.strings.length} strings from ${map.source}${opts.section ? ` (sections ${opts.section})` : ""}`);
@@ -350,8 +401,8 @@ const parse = (argv) => {
     never.forEach((s) => console.log(`NEVER "${s}"`));
     console.log(`never list: ${map.never.length + extra.length} strings checked${map.vague.length ? `; ${map.vague.length} entries need a look: ${map.vague.map((v) => v.slice(0, 32)).join(" · ")}` : ""}`);
     const broken = left.some((n) => n.startsWith("BROKEN "));
-    if (!missing.length && !never.length && !map.unindexed.length && !broken) console.log(`every string is on the page${hidden.length ? " (some hidden at load)" : ""}; nothing from the never list`);
+    if (!missing.length && !never.length && !map.unindexed.length && !broken) console.log(`every string is on the ${asMd ? "document" : "page"}${hidden.length ? " (some hidden at load)" : ""}; nothing from the never list`);
     if (missing.length || never.length || map.unindexed.length || broken) process.exitCode = 1;
   }
-  await browser.close();
+  if (browser) await browser.close();
 })();

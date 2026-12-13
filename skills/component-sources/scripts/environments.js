@@ -25,7 +25,8 @@
 //              Ignored on a page marked not a site page: <meta name="dm-page" content="board"> (any value but "site").
 // --production: for the built site, which follows the visitor's reduce-motion setting on purpose (motion skill).
 // The reduce-motion line and the first-screen numbers may then differ and are not compared; the wheel must still
-// move one section, and the panel and errors lines must match. Needs Playwright and python3 + Pillow.
+// move one section, and the panel and errors lines must match. A site built for a project that chose to keep motion
+// (kit config.json "reducedMotion": "show", marked <html data-dm-motion="show">) is compared in full, as a preview is. Needs Playwright and python3 + Pillow.
 // A step that fails (a launcher that cannot be clicked, a page that does not load) prints `<step>: FAILED (reason)`
 // and the rest still runs; the page then ends with DIFFERS, or INCOMPLETE when nothing differed but a step failed
 // (exit code 1 either way). PW_ENDPOINT=<ws> uses a running browser (check-all.js). Launches through layout-audit's
@@ -56,6 +57,8 @@ const diff = (a, b, box) => Number(execFileSync("python3", ["-I", "-c",
     const url = /^(https?|file):/.test(target) ? target : "file://" + path.resolve(target.split("?")[0]) + (target.includes("?") ? "?" + target.split("?")[1] : "");
     console.log(`\n## ${target}`);
     const metrics = {}, summary = {}, failed = [], fails = [];
+    let keepsMotion = false; // <html data-dm-motion="show">: a production build that keeps its motion under reduce
+    const strict = () => !production || keepsMotion;
     for (const [name, prof] of Object.entries(PROFILES)) {
       const { blockStorage, ...opts } = prof;
       const out = [];
@@ -76,6 +79,7 @@ const diff = (a, b, box) => Number(execFileSync("python3", ["-I", "-c",
         await page.goto(url, { timeout: 20000 }); await page.waitForTimeout(2000);
       });
       if (page) {
+        if (name === "web") keepsMotion = await page.evaluate(() => document.documentElement.getAttribute("data-dm-motion") === "show").catch(() => false);
         await step("reduce motion seen by page", async () => out.push(`reduce motion seen by page: ${await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches ? "on" : "off")}`));
         if (name !== "phone") {
           // reaction: what changes near the pointer while it moves, against what changes far from it in the same time.
@@ -143,18 +147,18 @@ const diff = (a, b, box) => Number(execFileSync("python3", ["-I", "-c",
       out.push(`errors: ${errors.length ? errors.join(" | ") : "none"}`);
       if (errors.length) fails.push(`${name} errors: ${errors.join(" | ")}`);
       console.log(`- ${name}: ` + out.join("; "));
-      summary[name] = out.filter((l) => (production ? /^(one wheel|tuning panel|errors)/ : /^(reduce motion|one wheel|tuning panel|errors)/).test(l)).map((l) => l.replace(/ \(.*\)$/, "").replace(/^one wheel notch: (lands on the next section|moves.*|page does not scroll)$/, "one wheel notch: ok")).join("; ");
+      summary[name] = out.filter((l) => (!strict() ? /^(one wheel|tuning panel|errors)/ : /^(reduce motion|one wheel|tuning panel|errors)/).test(l)).map((l) => l.replace(/ \(.*\)$/, "").replace(/^one wheel notch: (lands on the next section|moves.*|page does not scroll)$/, "one wheel notch: ok")).join("; ");
       if (ctx) await ctx.close().catch(() => {});
     }
     // Verdict: the owner's browser must behave like a web browser. Screenshots of moving parts are noisy, so only a
     // large gap counts (the 2026-12-12 bug read 4.8 → 0.4 under the pointer).
     const a = metrics.web, b = metrics["claude-app"], gaps = [];
-    if (!production && a && b) for (const k of Object.keys(a)) if (Math.abs(a[k] - b[k]) > Math.max(0.8, 0.5 * Math.max(a[k], b[k]))) gaps.push(`${k} ${a[k].toFixed(1)} vs ${b[k].toFixed(1)}`);
+    if (strict() && a && b) for (const k of Object.keys(a)) if (Math.abs(a[k] - b[k]) > Math.max(0.8, 0.5 * Math.max(a[k], b[k]))) gaps.push(`${k} ${a[k].toFixed(1)} vs ${b[k].toFixed(1)}`);
     for (const n of ["claude-app", "claude-pane"]) if (summary[n] !== summary.web) gaps.push(`web "${summary.web}" vs ${n} "${summary[n]}"`);
     fails.forEach((f) => console.log(`FAILS: ${f}`));
     if (gaps.length) console.log(`DIFFERS: ${gaps.join("; ")}${failed.length ? `; could not check: ${failed.join(", ")}` : ""}`);
     else if (failed.length) console.log(`INCOMPLETE could not check: ${failed.join(", ")}`);
-    else if (!fails.length) console.log(`SAME web, claude-app and claude-pane behave alike${production ? " (production: reduce motion followed, not compared)" : ""}`);
+    else if (!fails.length) console.log(`SAME web, claude-app and claude-pane behave alike${!production ? "" : keepsMotion ? " (production, motion kept under reduce: compared in full)" : " (production: reduce motion followed, not compared)"}`);
     if (gaps.length || failed.length || fails.length) process.exitCode = 1;
   }
   await browser.close();

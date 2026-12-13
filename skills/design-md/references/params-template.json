@@ -1,0 +1,49 @@
+{
+  "_about": "The one home of every value tuned by feel or shared between surfaces (principle-one-source-of-parameters). Written at stage 07 from the converged pages and .design/components/picks.md; DESIGN.md names these keys; the build imports this file (or a token file generated from it on every build); stage 09 tunes it and nothing else. Keys starting with _ are notes, never read by the build. Replace every value below with the project's own; keep the key names.",
+  "presets": {
+    "page-scroll": "on",
+    "section-pager": "on",
+    "full-screen-sections": "on"
+  },
+  "color": {
+    "accent": "#2F5BFF",
+    "ink": "#111111",
+    "ground": "#ffffff"
+  },
+  "type": {
+    "family": "Pretendard, system-ui, sans-serif",
+    "hero": [34, 8.6, 112],
+    "h2": [28, 5, 64],
+    "lead": [18, 2, 24],
+    "weightDisplay": 900
+  },
+  "space": {
+    "padX": 40,
+    "wrap": 1200,
+    "radiusCard": 32,
+    "phoneBelow": 700,
+    "phone": { "padX": 20 }
+  },
+  "pager": {
+    "duration": 0.85,
+    "ease": "expo.out"
+  },
+  "parts": {
+    "Antigravity": {
+      "color": "#2F5BFF",
+      "count": 1500,
+      "particleSize": 1.5,
+      "phone": { "count": 700 }
+    }
+  },
+  "loader": {
+    "hopSeconds": 0.6
+  },
+  "_untuned": {
+    "loader.hopSeconds": "chosen by the agent at 08-build for the loader (a Left for build item); not yet felt by the owner"
+  },
+  "_log": [
+    { "date": "2026-12-13", "stage": "07-design-md", "key": "*", "old": null, "new": "file written", "by": "agent", "words": "seeded from the converged pages and picks.md" },
+    { "date": "2026-12-14", "stage": "09-tune", "key": "pager.duration", "old": 0.85, "new": 0.7, "by": "owner", "words": "the owner's own sentence, quoted" }
+  ]
+}
