@@ -19,6 +19,7 @@
 // Imports a page can use:
 //   "@design-mode/scroll"  Scroll and PageScroll (skills/scrolling)    "@design-mode/motion"  motion parts + TunedSectionPager
 //   "@design-mode/tune"    the tuning panel                            "@design-mode/site"    pageHref(route) between pages
+//   "@design-mode/assets"  AssetSlot: a client's file, or its slot until it arrives (.design/assets.md)
 //   "@assets/…"            the nearest assets/ folder above the page   "@vendor/<Name>/…"     <project>/.design/components/vendor
 //   "@/…"                  the page's own src/ (shadcn's import style)
 // CSS with @import "tailwindcss" is run through Tailwind (tailwindcss + @tailwindcss/postcss, added to the project's kit
@@ -123,7 +124,7 @@ const tailwindPlugin = {
   },
 }
 
-const ALIASES = { "@design-mode/scroll": scroll, "@design-mode/tune": join(kit, "tune.tsx"), "@design-mode/motion": join(kit, "motion.tsx"), "@design-mode/site": join(kit, "site.ts"),
+const ALIASES = { "@design-mode/scroll": scroll, "@design-mode/tune": join(kit, "tune.tsx"), "@design-mode/motion": join(kit, "motion.tsx"), "@design-mode/site": join(kit, "site.ts"), "@design-mode/assets": join(kit, "assets.tsx"),
   "@vendor": vendorDir, ...(assetsDir ? { "@assets": assetsDir } : {}), react: join(kitModules, "react"), "react-dom": join(kitModules, "react-dom") }
 const common = {
   bundle: true, minify: true, write: false, format: "iife", target: "es2020", jsx: "automatic", legalComments: "none",
@@ -134,7 +135,10 @@ const common = {
     __DM_CONFIG__: JSON.stringify({ locale: config.locale, accent: config.accent, partNames: config.partNames, reducedMotion: config.reducedMotion }) },
 }
 const PLUGINS = [scrollTriggerPlugin, shadcnAliasPlugin, tailwindPlugin]
-const IMG = [".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".svg", ".ico", ".woff", ".woff2"]
+const IMG = [".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".svg", ".ico", ".woff", ".woff2", ".mp4", ".webm", ".pdf"]
+// Video and documents are never inlined: a one-page build writes them beside index.html (media/<name>-<hash>.<ext>),
+// which still opens from disk; a site writes them to assets/ like images.
+const MEDIA = [".mp4", ".webm", ".pdf"]
 
 // Cascade layers rank by the order they are first declared, so the order of imports used to decide whether Tailwind's
 // preflight (layer base) beat Astryx's own layers: astryx.css imported before "@vendor/shadcn/theme.css" made every
@@ -158,8 +162,9 @@ if (!siteDir) {
   const lang = opt("--lang") ?? config.lang
   const entry = join(dir, "src/main.tsx")
   if (!existsSync(entry)) { console.error(`no ${entry}`); process.exit(1) }
-  const res = await build({ ...common, plugins: PLUGINS, entryPoints: [entry], outdir: "out",
-    loader: Object.fromEntries(IMG.map((e) => [e, "dataurl"])) })
+  const res = await build({ ...common, plugins: PLUGINS, entryPoints: [entry], outdir: dir, entryNames: "[name]", assetNames: "media/[name]-[hash]",
+    loader: Object.fromEntries(IMG.map((e) => [e, MEDIA.includes(e) ? "file" : "dataurl"])) })
+  for (const f of res.outputFiles) if (!/\.(js|css)$/.test(f.path)) { mkdirSync(dirname(f.path), { recursive: true }); writeFileSync(f.path, f.contents) }
   // Inlined into <script>, so "</script" inside the bundle (React has it as a string) must not end the element.
   const js = res.outputFiles.find((f) => f.path.endsWith(".js"))?.text.replace(/<\/script/gi, "<\\/script") || ""
   const css = res.outputFiles.filter((f) => f.path.endsWith(".css")).map((f) => f.text).join("\n").replace(/<\/style/gi, "<\\/style")

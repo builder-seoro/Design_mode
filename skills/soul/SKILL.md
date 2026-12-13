@@ -23,10 +23,10 @@ Copy these into the todo list before you start.
 
 **Pass 1: collect**
 
-1. Ask the user for every source they have. Ask once, in one list, and include sources they may not think of as design input.
+1. Ask the user for every source they have. Ask once, in one list, and include sources they may not think of as design input, and the files the pages will show (product screens, photos, video).
 2. Put each source under `.design/raw/` unchanged.
 3. Look up what you can find yourself: the existing site, the repository, earlier decisions written down in the project.
-4. Start `.design/soul.md` from `references/soul-template.md`. Add one section per source, verbatim or near-verbatim, with the source named. Do not merge sources and do not tidy the wording. Create `.design/owner-words.md` too. If the owner supplied one (a file of their words from earlier runs), copy it unchanged and add to it; otherwise seed it from the supplied files: every line the owner said or wrote, quoted exactly, grouped by topic, each with its date and source (or its place in the source when undated). Add the interview's answers to it in step 7.
+4. Start `.design/soul.md` from `references/soul-template.md`. Add one section per source, verbatim or near-verbatim, with the source named. Do not merge sources and do not tidy the wording. Fill its **Supplied files** table: every file the owner supplied that could appear on a page (screens, photos, videos, logos, art, documents), with path, kind and pixel size or length. The content map marks these `have`; the pack never makes such files itself. Create `.design/owner-words.md` too. If the owner supplied one (a file of their words from earlier runs), copy it unchanged and add to it; otherwise seed it from the supplied files: every line the owner said or wrote, quoted exactly, grouped by topic, each with its date and source (or its place in the source when undated). Add the interview's answers to it in step 7.
 
 **Pass 2: interview**
 
@@ -49,6 +49,7 @@ Copy these into the todo list before you start.
 
 - `.design/soul.md`
 - `.design/raw/` with the untouched sources
+- **Supplied files** in `.design/soul.md`: the owner's files that could appear on a page, with path, kind and size
 - `.design/raw/interview.md` with every interview round, verbatim
 - `.design/owner-words.md`: every line the owner said or wrote, quoted exactly, by topic, with date and source
 - `.design/logo/kit/`, when the logo skill made or completed one

@@ -6,7 +6,7 @@
 
 1. Read the **soul** skill in full and copy its steps into the todo list under this stage.
 2. Run those steps.
-3. Confirm the exit artifact: `.design/soul.md`.
+3. Confirm the exit artifact: `.design/soul.md`, with its **Supplied files** list (the owner's files a page could show).
 
 **Gate: human.** Read the index and the open list back to the user. Ask them to confirm the soul file describes their project, or to name what is wrong or missing. Record the approval in `.design/state.json` only after the user says yes in this conversation.
 

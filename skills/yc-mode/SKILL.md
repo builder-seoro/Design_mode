@@ -118,6 +118,8 @@ Learned on the first real run (seoro-company-site, 2026-12).
   - set the stage to `approved` with `approved_by: "delegated"`, and list every delegated decision in the stage's `note` so the owner can overturn it later;
   - the same holds for the owner's choices inside skills the stage runs (the **grill** skill's questions, the **logo** skill's picks, the gallery's pins, the **tuning-panel** skill's values): each of those skills has an **If delegated** line that follows these rules.
   
+  A client file the records do not supply stays missing under a delegation: never made, never stood in for. A release (stage 11) with a `required` asset still missing goes ahead as a delegated decision: the stage's `note` says so and carries the swap list, and the merge or deploy that would put it live waits for the owner as below.
+
   A delegation never covers: publishing outside the project's own preview, merging to the default branch or deploying, anything that sends mail or spends money, and the trademark question in the **logo** skill. Those wait for the owner. Delegated taste is never written to `owner/taste.md`.
 
 Between gates, do not ask permission for reversible work. Make the choice, say what you chose, and keep going.

@@ -24,7 +24,7 @@ Copy these into the todo list before you start. A one-page site runs only phase 
 1. Read every pinned variation end to end, with the user's reason for pinning it.
 2. Pick the base: the pin that carries the most of what the user said they liked.
 3. From each other pin, name the one or two things worth carrying over. Not most of it.
-4. Rebuild those parts inside the base by hand so the page stays coherent. Do not paste sections together. Apply the page presets from the content map's **Presets** section (see Page presets in the **yc-mode** skill).
+4. Rebuild those parts inside the base by hand so the page stays coherent. Do not paste sections together. Apply the page presets from the content map's **Presets** section (see Page presets in the **yc-mode** skill). A client file not yet supplied stays a slot, as in the variations (`AssetSlot` with `whenMissing` from its **If missing** column, or in hand-written HTML an element with `data-asset-slot="<id>" data-asset-state="missing"` at the asset's `aspect-ratio`); never a fake screen.
 5. Write the result to `.design/converged/index.html`. For a multi-page site, build the home page and one inner page (the one with the most different layout, as in diverge) under `.design/converged/`, from one generator that shares the header, footer and styles. The generator is what 6b and the page sessions extend.
 6. Write `.design/converge.md`: the base and why, each graft and its source, and what you left out and why.
 7. Run the **layout-audit** skill on the result before you show it, and again before every later preview (`skills/layout-audit/scripts/check-all.js --quick --out .design/converged/checks` each round, the full run with the same `--out` before showing). Run the **scrolling** skill's script with it; every inner region that scrolls is the Scroll component (`data-scroll` with `scroll-standalone.js`), and no line reads NOT-SCROLL.
@@ -38,7 +38,7 @@ Copy these into the todo list before you start. A one-page site runs only phase 
 
 **Close (both shapes)**
 
-12. End `.design/converge.md` with a **Left for build** list: everything the converged pages stand in for or skip that the real site still needs (a handmade loader, a scroll scene, real product screens, mail sending), one line each with where it is described. Build works from this list.
+12. End `.design/converge.md` with a **Left for build** list: everything the converged pages stand in for or skip that the real site still needs (a handmade loader, a scroll scene, the client files still missing from `.design/assets.md` by id, mail sending), one line each with where it is described. Build works from this list.
 13. Record the values the owner chose for anything tuned by feel (a part's props, the section move) in `.design/converge.md`, with their words; stage 07 carries them into `.design/params.json`. Under a delegation nothing is tuned by feel: record the values the records give (this project's note, picks.md, the pinned variations' props) and write "from the records, not tuned" beside them, so stage 09 knows they are untested by the owner.
 
 ## Outputs
