@@ -28,6 +28,16 @@ Copy this, then fill it. Free sections may be added anywhere; the three fixed on
 
 **one-page** | **multi-page** (`"shape"` in `.design/state.json`). The reason, and the owner's answer.
 
+## Presets
+
+| Preset | On / off | Why (owner's words) |
+|---|---|---|
+| PageScroll | on | |
+| SectionPager | on | |
+| Home sections one screen tall (100svh) | on | |
+
+The owner's default for each is on (the **yc-mode** skill, Page presets). Ask once when the site is not a marketing or landing site.
+
 ## Pages
 
 | Page | Path | What it is for |
