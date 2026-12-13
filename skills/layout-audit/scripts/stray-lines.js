@@ -1,15 +1,16 @@
 // Lists text blocks whose last line is a stray scrap: under 30% of the widest line and shorter than six characters wide.
-// node stray-lines.js <page.html | url> [more pages...]
-const { launch, url, SKIP, settle, widths } = require("./_browser");
+// node stray-lines.js <page.html | url> [more pages...]      Exit code 1 when anything is listed.
+const { launch, open, url, SKIP, settle, widths } = require("./_browser");
 
 (async () => {
   const browser = await launch();
   for (const target of process.argv.slice(2)) {
     for (const [w, h] of widths([[1440, 900], [720, 900], [390, 780]])) {
-      const page = await browser.newPage({ viewport: { width: w, height: h } });
+      const page = await open(browser, w, h);
       await page.goto(url(target));
       await page.waitForTimeout(900);
       await settle(page, h);
+      if (page.__skipped) { await page.close(); continue; }
       const found = await page.evaluate((skip) => {
         const out = [];
         const blocks = document.querySelectorAll("main h1,main h2,main h3,main p,main li,main dd,main dt,main summary,main button,main label,main b,main span");
@@ -45,6 +46,7 @@ const { launch, url, SKIP, settle, widths } = require("./_browser");
         });
         return out;
       }, SKIP);
+      if (found.length) process.exitCode = 1;
       if (found.length) console.log(`\n## ${target} @${w}\n${found.join("\n")}`);
       await page.close();
     }
