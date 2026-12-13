@@ -21,13 +21,51 @@
 //   NEVER    a string from the map's never section ("Must never appear", 절대 금지), or from --never, found
 //            anywhere in the page, hidden text included. Read from quoted strings and "X by name" / "X name" entries
 //            in that section's first column; entries that describe a kind of thing are listed as needing a look.
-//   NOTE     an index line with no strings to check (e.g. "FAQ: as in section 7")
-// Exit code 1 when anything is MISSING or NEVER, 2 when the map lacks a required section. Reads what a visitor sees,
-// not the file: bundled pages store Korean
-// as escapes, so searching the file finds nothing (AIMakingSpace test run).
+//   UNINDEXED an index line (`Label: …`) with no quoted strings that cannot be resolved: put its strings in the index.
+//            A line that points elsewhere ("FAQ: as in section 7", "see section 7", "same as ### FAQ", "→ FAQ",
+//            "FAQ 참고", "자주 묻는 질문과 같이") takes the quoted strings of the section it names (by number at the start
+//            of a heading followed by ". ) : " or a space, or by heading text) and prints a NOTE saying so; a pointer
+//            to a section of another page is skipped on this page.
+//   NOTE     an index line with no label and no strings (prose), a resolved pointer, or strings left out as excluded
+// Per-page index: optional subheadings inside the index (`### 교육`) make the lines under them count on that page only
+//   (`### 공통` / `### Every page`: every page). Lines above the first subheading use the heuristic: Nav/Footer labels on
+//   every page, other strings on the page whose part of the map quotes them.
+// Exclusions: a string the map names only to say it is NOT on a page is never expected there, in the index or in the
+//   page's part of the map. Only those strings are dropped, never the rest of the line: a string followed by
+//   [not on page], and the quoted strings inside a clause (a parenthesis, or a stretch between sentence ends, " · ",
+//   commas and semicolons) whose words outside the strings say so: "not given a page", "not on the page", "no page",
+//   "exclude", "omit", "leave out", "removed", "제외", "빼", "넣지", "싣지", "쓰지 않", "노출하지", "없음".
+//   (`Nav: "서비스" · "교육" (기업소개 제외)` keeps both strings; `"클라이언트 A" is not given a page` drops 클라이언트 A.)
+//   A string the page needs and that also appears in an exclusion clause is still kept from its other lines.
+// While opening menus it never clicks a link to another page, and when an action still takes the window elsewhere (a
+//   nav link carrying aria-expanded) it notices the URL change, loads the page again and says so, so later strings
+//   are never read from another page or an error page: a NOTE LEFT line when the page it reached exists, BROKEN when
+//   it is an error page (no such file, HTTP 400+, the browser's error page), which fails like MISSING.
+// Exit code 1 when anything is MISSING, NEVER, UNINDEXED or BROKEN, 2 when the map lacks a required section. Reads what a
+// visitor sees, not the file: bundled pages store Korean as escapes, so searching the file finds nothing (AIMakingSpace test run).
 const fs = require("fs");
 const path = require("path");
 const { launch, open, url, settle, widths, KIT } = require("./_browser");
+
+// Whether the page an action reached is an error page: the browser's own, a file that does not exist, or HTTP 400+.
+const errorPage = async (u) => {
+  if (/^chrome-error:/.test(u)) return "an error page";
+  try {
+    const t = new URL(u.split("#")[0]);
+    if (t.protocol === "file:") {
+      let f = require("url").fileURLToPath(t);
+      if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, "index.html");
+      return fs.existsSync(f) ? null : "a missing file";
+    }
+    if (/^https?:$/.test(t.protocol)) {
+      // no answer at all (refused, no such host, timed out) is an error page too, never a pass
+      const r = await fetch(t, { method: "GET", redirect: "follow", signal: AbortSignal.timeout(10000) }).catch((e) => e);
+      if (r instanceof Error) return `no answer (${r.cause?.code || r.name})`;
+      return r.status >= 400 ? `HTTP ${r.status}` : null;
+    }
+  } catch { return null }
+  return null;
+};
 
 // The fixed section headings of content-map-template.md, with their accepted Korean forms. Keep the two in step.
 const HEADS = {
@@ -39,7 +77,7 @@ const PAGE_TABLE = /\|\s*(Page|페이지)\s*\|\s*(Path|경로)/i;
 const heading = (t) => t.replace(/`[^`]*`/g, "").replace(/[*_]/g, "").replace(/\s+/g, " ").trim();
 
 const QUOTE = /`([^`\n]+)`|“([^”\n]+)”|「([^」\n]+)」|"([^"\n]+)"/g;
-const NOT_TEXT = (s) => /^[\/#]|^https?:|^\w+=|\.(html|png|jpe?g|webp|svg|js|json|md)$|^id=/.test(s.trim()) || s.trim().length < 2;
+const NOT_TEXT = (s) => /^[\/#]|^https?:|^\w+=|\.(html|png|jpe?g|webp|svg|js|json|md)$|^id=/.test(s.trim()) || (s.trim().length < 2 && !/[^\x00-\x7f]/.test(s)); // one Hangul or CJK character ("홈") is a real label
 const norm = (s) => s.replace(/<br\s*\/?>/gi, " ").replace(/\s+/g, " ").trim();
 const tight = (s) => s.replace(/<br\s*\/?>/gi, "").replace(/\s+/g, "");
 const quoted = (line, re = QUOTE) => [...line.matchAll(re)].map((m) => m.slice(1).find((x) => x != null))
@@ -54,6 +92,31 @@ const sectionsOf = (md) => {
     return { ...h, text: lines.slice(h.at, next ? next.at : lines.length).join("\n") };
   });
 };
+
+// An exclusion clause: its strings are named only to be left out. Only the words around the strings count (a string
+// that itself says 없음 is not an exclusion). A string followed by [not on page] is left out by itself.
+const EXCLUDES = /\bnot (given|shown|used|listed|included|on (the|this|any) page)\b|\bno page\b|\bexclud|\bomit|\bleave out\b|\bleft out\b|\bremoved?\b|\bdropped\b|제외|빼(고|기|자|서|며|요|줘|라|야|는|지)?(\s|$|[.,)])|넣지|싣지|쓰지 ?않|노출하지|노출 ?안|안 ?(넣|싣|씀|쓴)|없음/i;
+const MARKED = /(`[^`\n]+`|“[^”\n]+”|「[^」\n]+」|"[^"\n]+")\s*\[not on (?:the |this )?page\]/gi;
+const excludes = (clause) => EXCLUDES.test(clause.replace(MARKED, " ").replace(QUOTE, " "));
+// A line without the strings it excludes: those marked [not on page], and those inside a clause that states an
+// exclusion. A clause is a parenthesis, or a stretch between sentence ends, " · ", commas and semicolons, so
+// `Nav: "서비스" · "교육" (기업소개 제외)` keeps both strings and `"A" opens the page. "B" is not given a page.` keeps A.
+// The rest of the line always counts: a line is never skipped whole.
+const CLAUSE = /\([^()\n]*\)|（[^（）\n]*）|[^.!?。;,，、·()（）\n]+(?:[.!?。](?!\s|$)[^.!?。;,，、·()（）\n]*)*/g;
+const dropExcluded = (line) => {
+  const dropped = [];
+  let out = line.replace(MARKED, (m) => (dropped.push(...quoted(m)), " "));
+  // quoted strings can hold any of the clause separators: cut clauses on a copy with the strings blanked out
+  const blank = out.replace(QUOTE, (m) => m[0] + "\u0000".repeat(m.length - 2) + m[m.length - 1]);
+  const cuts = [];
+  for (const m of blank.matchAll(CLAUSE)) {
+    const clause = out.slice(m.index, m.index + m[0].length);
+    if (excludes(clause)) { dropped.push(...quoted(clause)); cuts.push([m.index, m.index + m[0].length]) }
+  }
+  for (const [a, b] of cuts.reverse()) out = out.slice(0, a) + out.slice(a, b).replace(QUOTE, " ") + out.slice(b);
+  return { text: out, dropped };
+};
+const keepLines = (text) => text.split("\n").map((l) => dropExcluded(l).text).join("\n");
 
 const tableRows = (text) => text.split("\n").filter((l) => /^\s*\|/.test(l) && !/^\s*\|[\s|:-]+\|\s*$/.test(l))
   .map((l) => l.replace(/^\s*\||\|\s*$/g, "").split("|").map((c) => c.trim()));
@@ -103,24 +166,74 @@ const required = (secs) => {
   return { ...got, missing };
 };
 
+/** The section a pointer line names: "section 7" / "§7" (a heading starting with 7), or "as in X" / "see X" /
+ *  "same as X" / "→ X" (a heading with that text). Never the index itself. */
+const resolveRef = (secs, text, index) => {
+  const ok = secs.filter((s) => s !== index && s.level >= 2);
+  const num = text.match(/(?:section|섹션|§)\s*(\d+(?:\.\d+)*)/i) || text.match(/(\d+(?:\.\d+)*)\s*(?:번\s*)?(?:섹션|절|항목)/);
+  // the number, then a delimiter: "7. FAQ", "7) FAQ", "7 FAQ", "7: FAQ" or "7" alone; never "7가지", "7px" or "7.1"
+  if (num) { const n = num[1].replace(/\./g, "\\."); return ok.find((s) => new RegExp(`^${n}(?!\\d|\\.\\d)(?:[.)\\s:]|$)`).test(heading(s.title))) || null }
+  // pointer first ("as in FAQ", "→ FAQ"), or the name first as Korean puts it ("FAQ 참고", "자주 묻는 질문과 같이")
+  const name = (text.match(/(?:as in|see|same as|like|→|->)\s*:?\s*#*\s*["“「`]?([^"”」`(.]+)/i) || [])[1]
+    || (text.match(/^\s*(?:#+\s*)?["“「`]?(.+?)["”」`]?\s*(?:(?:와|과)\s*(?:같이|같음|동일)|(?:을|를)?\s*(?:참고|참조))\s*[.)]?\s*$/) || [])[1];
+  if (!name || name.trim().length < 2) return null;
+  const n = name.trim().toLowerCase();
+  return ok.find((s) => heading(s.title).toLowerCase() === n) || ok.find((s) => heading(s.title).toLowerCase().startsWith(n)) || ok.find((s) => heading(s.title).toLowerCase().includes(n)) || null;
+};
+
 const readMap = (mapFile, target, opts) => {
-  const md = fs.readFileSync(mapFile, "utf8"), secs = sectionsOf(md);
-  const { never: neverSec, index } = required(secs);
+  const md = fs.readFileSync(mapFile, "utf8"), all = sectionsOf(md);
+  const { never: neverSec, index } = required(all);
+  // the index's own per-page subheadings are not the page's part of the map, nor a section a pointer names
+  const end = index.at + index.text.split("\n").length;
+  const secs = all.filter((s) => s === index || s.at <= index.at || s.at >= end);
   const scope = scopeFor(secs, target, opts.page);
-  const scopeText = scope ? tight(scope.text) : null;
+  // the page's part of the map without the strings its exclusion clauses name
+  const scopeText = scope ? tight(keepLines(scope.text)) : null;
   const sectionNames = opts.section ? opts.section.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean) : null;
-  const strings = [], notes = [];
+  const strings = [], notes = [], unindexed = [];
   const source = `the index section "${index.title}"`;
+  // Optional per-page subheadings inside the index (`### 교육`, `### 서로CRM \`/crm\``): the lines under one count on
+  // that page only, with no guessing; under `### 공통` / `### Every page` they count on every page. Lines above the
+  // first subheading use the heuristic (Nav/Footer labels on every page, other strings where the page's part of the
+  // map quotes them).
+  const pname = (t) => heading(t).toLowerCase().replace(/^\d+(?:\.\d+)*[.)]?\s*/, "").replace(/[()]/g, "").trim();
+  let sub = null;
   for (const line of index.text.split("\n").slice(1)) {
-    if (!line.trim() || /^#/.test(line)) continue;
-    const label = (line.match(/^\s*[-*]?\s*([^:`"“「]{1,40}):/) || [])[1]?.trim() || "";
+    if (!line.trim()) continue;
+    const hm = line.match(/^(#{1,6})\s+(.*)$/);
+    if (hm) {
+      if (hm[1].length <= index.level) break;
+      const t = pname(hm[2]);
+      const all = /^(every page|all pages|common|공통|모든 페이지|전체)/i.test(t);
+      const mine = !scope || (!scope.detail && !!t && (pname(scope.title).includes(t) || t.includes(pname(scope.title))));
+      sub = { title: hm[2].trim(), all, mine };
+      continue;
+    }
+    const lm = line.match(/^\s*(?:[-*+]|\d+[.)])?\s*([^:`"“「]{1,40}):/);
+    const label = lm?.[1]?.trim() || "";
     if (sectionNames && !sectionNames.some((n) => label.toLowerCase().startsWith(n))) continue;
-    const every = /^(nav|navigation|footer|header|네비|푸터|메뉴)/i.test(label);
-    const found = quoted(line);
+    if (sub && !sub.all && !sub.mine && !sectionNames) continue;
+    const every = (sub && (sub.all || sub.mine)) || /^(nav|navigation|footer|header|네비|푸터|메뉴)/i.test(label);
+    const { text: kept, dropped } = dropExcluded(line);
+    const found = quoted(kept);
+    if (dropped.length) notes.push(`NOTE ${label || "a line"}: ${dropped.length} string${dropped.length > 1 ? "s" : ""} left out as excluded (${dropped.map((d) => `"${d}"`).join(", ").slice(0, 80)})`);
+    if (!found.length && dropped.length) continue;
+    // no strings, and words that only state an exclusion ("Nav: 기업소개 제외"): nothing to check, nothing missing
+    if (!found.length && ![...kept.matchAll(QUOTE)].length && excludes(line)) { notes.push(`NOTE ${label || "a line"}: states an exclusion, no strings to check ("${norm(line).slice(0, 60)}")`); continue }
+    // quoted, but nothing a visitor reads (a path, a file name): not an unindexed line
+    if (!found.length && [...kept.matchAll(QUOTE)].length) { notes.push(`NOTE ${label || "a line"}: its quoted strings are paths or names, not page text`); continue }
     if (!found.length) {
-      const ref = line.match(/section\s+(\d+)/i);
-      const refSec = ref && secs.find((s) => new RegExp(`^${ref[1]}[.)\\s]`).test(s.title));
-      if (!scope || !refSec || scope.text.includes(refSec.text)) notes.push(`NOTE ${label || "a line"}: no strings to check ("${norm(line).slice(label.length + 1, label.length + 60).trim()}")`);
+      const what = norm(lm ? line.slice(lm[0].length) : line).trim();
+      const refSec = resolveRef(secs, what, index);
+      if (!label && !refSec) { notes.push(`NOTE a line with no label and no strings ("${what.slice(0, 60)}")`); continue }
+      if (!refSec) { unindexed.push(`UNINDEXED ${label}: no quoted strings ("${what.slice(0, 60)}"); put the strings themselves in the index, quoted`); continue }
+      // a pointer to another page's part of the map says nothing about this page
+      if (scope && !every && !sectionNames && !scope.text.includes(refSec.text) && !refSec.text.includes(scope.text)) continue;
+      const got = quoted(keepLines(refSec.text.split("\n").slice(1).join("\n")));
+      if (!got.length) { unindexed.push(`UNINDEXED ${label}: points to "${refSec.title}", which quotes no strings; put the strings in the index`); continue }
+      notes.push(`NOTE ${label}: ${got.length} strings taken from "${refSec.title}" (better: copy them into the index)`);
+      strings.push(...got);
       continue;
     }
     for (const s of found) if (!scope || every || sectionNames || (!scope.detail && scopeText.includes(tight(s)))) strings.push(s);
@@ -136,7 +249,7 @@ const readMap = (mapFile, target, opts) => {
     if (named && !/^(any|a|the|client|company)$/i.test(named[1])) got.push(named[1]);
     got.length ? never.push(...got) : vague.push(norm(item.replace(/\*\*/g, "")));
   }
-  return { strings: [...new Set(strings)], never: [...new Set(never)], vague, notes, source, scope };
+  return { strings: [...new Set(strings)], never: [...new Set(never)], vague, notes, unindexed, source, scope };
 };
 
 const parse = (argv) => {
@@ -177,18 +290,40 @@ const parse = (argv) => {
       const sel = '[aria-expanded="false"],[aria-haspopup]:not([aria-haspopup="false"]),[data-menu],nav a,nav button,header a,header button,[role="navigation"] a';
       return [...new Set(document.querySelectorAll(sel))].filter((b) => !b.closest(kit + ',[aria-hidden="true"],[inert]')).slice(0, 24).map((b, i) => {
         b.setAttribute("data-dm-c", i); const r = b.getBoundingClientRect();
-        return { i, button: b.tagName === "BUTTON" || b.getAttribute("role") === "button", seen: r.width > 0 && r.height > 0 };
+        // a link whose href goes to another page (not "#…", not javascript:) leaves when clicked
+        const href = b.tagName === "A" ? (b.getAttribute("href") || "").trim() : "";
+        const leaves = !!href && !/^(#|javascript:)/i.test(href) && b.href.split("#")[0] !== location.href.split("#")[0];
+        return { i, button: b.tagName === "BUTTON" || b.getAttribute("role") === "button", leaves, text: (b.textContent || b.getAttribute("aria-label") || "").trim().replace(/\s+/g, " ").slice(0, 24), seen: r.width > 0 && r.height > 0 };
       }).filter((b) => b.seen);
+    }, KIT);
+    const home = page.url().split("#")[0], left = [];
+    // Back to the page after an action took the window elsewhere: load it again, settle, tag the toggles again.
+    const comeBack = async (what) => {
+      if (page.url().split("#")[0] === home) return false;
+      const went = page.url(), why = await errorPage(went);
+      left.push(why ? `BROKEN ${what} led to ${why} (→ ${went.slice(0, 80)}); loaded the page again` : `NOTE LEFT the page while opening ${what} (→ ${went.slice(0, 80)}); loaded it again`);
+      await page.goto(home).catch(() => {}); await page.waitForTimeout(1200); await settle(page, h); await tag();
+      return true;
+    };
+    const tag = () => page.evaluate((kit) => {
+      const sel = '[aria-expanded="false"],[aria-haspopup]:not([aria-haspopup="false"]),[data-menu],nav a,nav button,header a,header button,[role="navigation"] a';
+      [...new Set(document.querySelectorAll(sel))].filter((b) => !b.closest(kit + ',[aria-hidden="true"],[inert]')).slice(0, 24).forEach((b, i) => b.setAttribute("data-dm-c", i));
     }, KIT);
     for (const t of toggles) {
       const sel = `[data-dm-c="${t.i}"]`;
       try {
         await page.hover(sel, { timeout: 1000 }); await page.waitForTimeout(150);
-        if (t.button && (await page.locator(`${sel}[aria-expanded="false"]`).count())) { await page.click(sel, { timeout: 1000 }); await page.waitForTimeout(250) }
+        if (await comeBack(`"${t.text}" (hover)`)) continue;
+        // click to open only a button, never a link to another page
+        if (t.button && !t.leaves && (await page.locator(`${sel}[aria-expanded="false"]`).count())) { await page.click(sel, { timeout: 1000 }); await page.waitForTimeout(250) }
+        if (await comeBack(`"${t.text}"`)) continue;
         opened += " " + (await page.evaluate(() => document.body.innerText));
         await page.keyboard.press("Escape").catch(() => {});
-        if (await page.locator(`${sel}[aria-expanded="true"]`).count()) await page.click(sel, { timeout: 1000 }).catch(() => {});
-      } catch (e) { /* hidden or covered: its text still counts as HIDDEN below */ }
+        // close by clicking only what does not leave the page (a link carrying aria-expanded would navigate)
+        if (!t.leaves && (await page.locator(`${sel}[aria-expanded="true"]`).count())) await page.click(sel, { timeout: 1000 }).catch(() => {});
+        await page.waitForTimeout(100);
+        await comeBack(`"${t.text}" (closing)`);
+      } catch (e) { /* hidden or covered: its text still counts as HIDDEN below */ await comeBack(`"${t.text}"`).catch(() => {}) }
     }
     await page.mouse.move(1, 1);
     const { shown, all } = await page.evaluate((kit) => {
@@ -208,12 +343,15 @@ const parse = (argv) => {
     if (targets.length > 1) console.log(`\n## ${target}`);
     console.log(`page: ${map.scope ? map.scope.title.replace(/`/g, "") : "all"} · ${map.strings.length} strings from ${map.source}${opts.section ? ` (sections ${opts.section})` : ""}`);
     map.notes.forEach((n) => console.log(n));
+    left.forEach((n) => console.log(n));
+    map.unindexed.forEach((n) => console.log(n));
     missing.forEach((s) => console.log(`MISSING "${s}"`));
     hidden.forEach((s) => console.log(`HIDDEN "${s}" (in the page, not visible at load)`));
     never.forEach((s) => console.log(`NEVER "${s}"`));
     console.log(`never list: ${map.never.length + extra.length} strings checked${map.vague.length ? `; ${map.vague.length} entries need a look: ${map.vague.map((v) => v.slice(0, 32)).join(" · ")}` : ""}`);
-    if (!missing.length && !never.length) console.log(`every string is on the page${hidden.length ? " (some hidden at load)" : ""}; nothing from the never list`);
-    if (missing.length || never.length) process.exitCode = 1;
+    const broken = left.some((n) => n.startsWith("BROKEN "));
+    if (!missing.length && !never.length && !map.unindexed.length && !broken) console.log(`every string is on the page${hidden.length ? " (some hidden at load)" : ""}; nothing from the never list`);
+    if (missing.length || never.length || map.unindexed.length || broken) process.exitCode = 1;
   }
   await browser.close();
 })();

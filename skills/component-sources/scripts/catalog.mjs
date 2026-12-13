@@ -2,11 +2,17 @@
 //   node catalog.mjs <out-dir>      writes <out-dir>/catalog.json and <out-dir>/catalog.md
 // Sources: React Bits (shadcn registry at reactbits.dev), shadcn/ui (ui.shadcn.com), Astryx (its CLI).
 // Behind an HTTPS proxy, run with NODE_USE_ENV_PROXY=1 (Node >= 22.21): Node's fetch ignores HTTPS_PROXY otherwise.
+// Node's fetch also needs the proxy's CA when the proxy re-signs HTTPS: NODE_EXTRA_CA_CERTS=<the environment's CA bundle>
+// (the same file curl or git is configured with). Without it the sources show as unreachable with a certificate error.
 // A source that cannot be reached is listed as unreachable, not skipped silently.
 import { execFileSync } from "node:child_process"
-import { mkdirSync, writeFileSync } from "node:fs"
-import { join } from "node:path"
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
+import { dirname, join } from "node:path"
+import { fileURLToPath } from "node:url"
 
+// The Astryx CLI version is written in one place, references/mcp.json (its MCP server's npx line); read it from there.
+const MCP = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../references/mcp.json"), "utf8"))
+const ASTRYX_CLI = MCP.mcpServers.astryx.args.find((a) => a.startsWith("@astryxdesign/cli"))
 const out = process.argv[2] || ".design/components"
 mkdirSync(out, { recursive: true })
 
@@ -32,6 +38,8 @@ const get = async (url) => {
 }
 const items = []
 const status = []
+// fetch() hides the reason in e.cause; a certificate error means NODE_EXTRA_CA_CERTS, a refused host means the network.
+const why = (e) => { const c = e?.cause?.code || e?.cause?.message || ""; return /CERT|SELF_SIGNED|UNABLE_TO_VERIFY/i.test(c) ? `${c}: set NODE_EXTRA_CA_CERTS to the proxy's CA bundle` : [e.message, c].filter(Boolean).join(": ") }
 
 try {
   const reg = await get("https://reactbits.dev/r/registry.json")
@@ -45,17 +53,17 @@ try {
   for (const v of seen.values())
     items.push({ ...v, deps: [...v.deps], role: roleOf(v.name, v.description), install: `@react-bits/${v.name}-TS-CSS`, demo: "https://reactbits.dev", licence: "MIT + Commons Clause (use in a site or product is allowed; selling the component itself is not)" })
   status.push(`react-bits: ${seen.size} components`)
-} catch (e) { status.push(`react-bits: unreachable (${e.message})`) }
+} catch (e) { status.push(`react-bits: unreachable (${why(e)})`) }
 
 try {
   const idx = await get("https://ui.shadcn.com/r/index.json")
   for (const i of idx.filter((x) => x.type === "registry:ui"))
     items.push({ source: "shadcn", name: i.name, description: i.description || "", role: roleOf(i.name, i.description || ""), install: i.name, deps: i.dependencies || [], licence: "MIT" })
   status.push(`shadcn: ${idx.filter((x) => x.type === "registry:ui").length} components`)
-} catch (e) { status.push(`shadcn: unreachable (${e.message}); allow ui.shadcn.com to include it`) }
+} catch (e) { status.push(`shadcn: unreachable (${why(e)}); allow ui.shadcn.com to include it`) }
 
 try {
-  const raw = execFileSync("npx", ["-y", "@astryxdesign/cli", "component", "--list", "--detail", "compact", "--json"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 180000 })
+  const raw = execFileSync("npx", ["-y", ASTRYX_CLI, "component", "--list", "--detail", "compact", "--json"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], timeout: 180000 })
   const data = JSON.parse(raw).data
   const comps = data.components || data
   const list = Array.isArray(comps) ? comps : Object.values(comps).flat()

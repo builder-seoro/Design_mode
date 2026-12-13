@@ -11,7 +11,7 @@ in the alias column mean the same thing and are accepted; nothing else is. Chang
 | Section | Heading | Korean headings accepted | What goes in it |
 |---|---|---|---|
 | Pages | `## Pages` | `## 페이지`, `## 페이지 목록` | A table whose header starts `\| Page \| Path \|` (or `\| 페이지 \| 경로 \|`). One row per page, the path in backticks (`/`, `/crm`, `/portfolio/<id>` for detail pages). A one-page site has one row. |
-| Strings index | `## Strings later stages must use (index)` | `## 문자열 색인`, `## 써야 할 문자열 (색인)` | One line per group: `Label: string · string`. Strings in backticks, “ ”, 「 」 or " ". Labels starting with Nav, Footer, Header, 네비, 푸터 or 메뉴 are checked on every page. A line with no strings (`FAQ: as in section 7`) is printed as a NOTE. |
+| Strings index | `## Strings later stages must use (index)` | `## 문자열 색인`, `## 써야 할 문자열 (색인)` | One line per group: `Label: string · string`. Strings in backticks, “ ”, 「 」 or " ". Labels starting with Nav, Footer, Header, 네비, 푸터 or 메뉴 are checked on every page. Every labelled line quotes its strings (FAQ questions and answers included). A labelled line with no strings fails `content.js` as UNINDEXED, unless it points to a section of the map that quotes them ("FAQ: as in section 7", "→ FAQ"): those are checked with a NOTE to copy them into the index. A string the page must *not* carry is followed by `[not on page]` (`"클라이언트 A" [not on page]`), or the clause around it says so in words (`"B" is not given a page`, `("B" 제외)`); only those strings are dropped, the rest of the line still counts. Optional: group the index under per-page subheadings (`### 교육`, `### 공통` for every page) so each line's page is explicit. |
 | Never list | `## Must never appear` | `## 절대 금지`, `## 노출 금지`, `## 나오면 안 되는 것` | A table (first column: the thing; second: why) or bullets (`- thing — why`). A quoted string, or `X by name`, is searched for on every page; any other entry is listed for a person to look at. |
 
 How `content.js` finds a page's part of the map: the path in the Pages table, then a heading with that page's name
@@ -82,6 +82,7 @@ What a visitor should leave knowing. Strings, with their marks ([composed], [sup
 Hero: `<headline>` · Button: `<label>`
 Nav: `<item>` · `<item>`
 Footer: `<line>`
+FAQ: `<question>` · `<answer>` · `<question>` · `<answer>`
 
 ## Open (content)
 

@@ -1,29 +1,39 @@
 // The standard gallery: one page to flip through the variations and pin the good ones.
-//   node gallery.mjs [<project>/.design] [--out <dir>] [--shots] [--title "…"] [--locale ko|en]
+//   node gallery.mjs [<project>/.design] [--out <dir>] [--shots] [--dpr <n>] [--title "…"] [--locale ko|en]
 // Reads <design>/variations/<id>/ (index.html, rationale.md: its first heading is the name, its "| Role | Part |"
 // table or "Parts" list the parts) and writes <design>/gallery/index.html (default --out). One plain HTML file, no
 // packages, opens from disk and as an artifact.
 //   covers   <out>/covers/<id>-desktop.(png|jpg) and <id>-phone.(png|jpg); --shots takes them with Playwright
-//            (1440×900 and a 390×844 touch phone), from the built pages.
+//            (1440×900 at pixel ratio 1 and a 390×844 touch phone at 2), from the built pages; --dpr <n> takes both at
+//            n (--dpr 1 when the covers double as archive shots at 1).
 //   a cover  opens the variation's own page with ?back=<this gallery> (kit/build.mjs previews show a bar back), so
 //            the gallery never edits a variation's files; "full size" shows it in the page with previous/next.
 //   pins     pins, notes and liked parts live in the address (#s=…), so they survive reloads and the trip to a
 //            variation and back even where storage is blocked (Claude's built-in browser); storage, when it works,
 //            only remembers the last state. "Copy JSON" gives the text for .design/pins.json, which the owner pastes
 //            into the chat (clipboard blocked: the text is shown to select). "Paste" restores a saved state.
+//            Each card has a "section" field: which section(s) of that variation the pin is for (pins by section),
+//            exported as the pin's "section".
+//   the page is marked <meta name="dm-page" content="board"> in its static head: not a site page, so check-all.js
+//            never takes it for the home page and leaves out the home and content checks.
+//   the page carries the same preview-motion script as kit/build.mjs previews (kit/preview-head.mjs), so
+//            scripts/environments.js prints SAME for it as for the variations.
 import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync, statSync } from "node:fs"
-import { join, resolve, relative, basename, dirname, sep } from "node:path"
+import { join, resolve, relative, basename, dirname, sep, delimiter } from "node:path"
 import { createRequire } from "node:module"
 import { findDesignDir, readConfig } from "./deps.mjs"
+import { PREVIEW_MOTION } from "./preview-head.mjs"
 
 const args = process.argv.slice(2)
 const opt = (n) => (args.includes(n) ? args[args.indexOf(n) + 1] : undefined)
-const design = resolve(args.find((a, i) => !a.startsWith("--") && !["--out", "--title", "--locale"].includes(args[i - 1])) ?? findDesignDir(process.cwd()) ?? ".design")
+const design = resolve(args.find((a, i) => !a.startsWith("--") && !["--out", "--title", "--locale", "--dpr"].includes(args[i - 1])) ?? findDesignDir(process.cwd()) ?? ".design")
 const varsDir = join(design, "variations")
 if (!existsSync(varsDir)) { console.error(`no ${varsDir}`); process.exit(1) }
 const out = resolve(opt("--out") ?? join(design, "gallery"))
 const config = readConfig(join(design, "kit"))
 const locale = opt("--locale") ?? config.locale
+const dpr = opt("--dpr") === undefined ? null : Number(opt("--dpr"))
+if (dpr !== null && !(dpr > 0)) { console.error("--dpr takes a number, such as 1 or 2"); process.exit(1) }
 mkdirSync(join(out, "covers"), { recursive: true })
 
 const clean = (s) => s.replace(/`/g, "").replace(/@react-bits\//g, "").replace(/-TS-(CSS|TW)\b/g, "").replace(/@astryxdesign\/core\//g, "Astryx ").trim()
@@ -67,13 +77,20 @@ const variations = ids.map((id) => {
 // Covers: taken now with --shots, otherwise whatever is already in covers/.
 if (args.includes("--shots")) {
   let chromium
-  for (const base of [process.cwd() + "/", join(design, "kit") + "/", ...(process.env.NODE_PATH || "").split(":").filter(Boolean).map((p) => p + "/x")]) {
-    try { chromium = createRequire(base)("playwright").chromium; break } catch {}
+  // as layout-audit/scripts/_browser.js: the working folder and its parents, the project's .design/kit, then NODE_PATH,
+  // each checked by hand (createRequire would put NODE_PATH right after the working folder's chain, before the kit)
+  const dirs = []
+  for (let d = process.cwd(); ; d = dirname(d)) { dirs.push(join(d, "node_modules")); if (d === dirname(d)) break }
+  dirs.push(join(design, "kit", "node_modules"), ...(process.env.NODE_PATH || "").split(delimiter).filter(Boolean))
+  const req = createRequire(import.meta.url)
+  for (const dir of dirs) {
+    if (!existsSync(join(dir, "playwright", "package.json"))) continue
+    try { chromium = req(join(dir, "playwright")).chromium; break } catch {}
   }
   if (!chromium) console.error("--shots: Playwright not found (NODE_PATH or npm i -D playwright); keeping existing covers")
   else {
     const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {})
-    for (const v of variations) for (const [kind, ctxOpt] of [["desktop", { viewport: { width: 1440, height: 900 } }], ["phone", { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }]]) {
+    for (const v of variations) for (const [kind, ctxOpt] of [["desktop", { viewport: { width: 1440, height: 900 }, deviceScaleFactor: dpr ?? 1 }], ["phone", { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: dpr ?? 2 }]]) {
       const ctx = await browser.newContext({ ...ctxOpt, reducedMotion: "no-preference" })
       const page = await ctx.newPage()
       await page.goto("file://" + join(varsDir, v.id, "index.html"))
@@ -88,13 +105,13 @@ const coverOf = (id, kind) => ["jpg", "png", "webp"].map((e) => join(out, "cover
 for (const v of variations) { v.desktop = coverOf(v.id, "desktop") && rel(coverOf(v.id, "desktop")); v.phone = coverOf(v.id, "phone") && rel(coverOf(v.id, "phone")) }
 
 const T = {
-  ko: { title: "시안 갤러리", lead: "표지를 누르면 시안의 실제 페이지가 열립니다(왼쪽 아래 ‘목록으로’로 돌아옵니다). 각 시안의 오른쪽 아래 ‘조정’으로 부품을 바로 조정할 수 있습니다.", pin: "핀", unpin: "핀 해제", full: "크게 보기", open: "페이지 열기", notes: "좋았던 점, 어느 섹션인지", parts: "만든 부품 (좋았던 부품을 고르세요)", pages: "다른 페이지", prev: "← 이전", next: "다음 →", close: "닫기", export: "JSON 복사 (.design/pins.json)", import: "붙여 넣기", apply: "불러오기", copied: "복사했습니다. 채팅에 붙여 넣어 주세요.", blocked: "복사가 막혀 있습니다. 아래 글을 선택해 복사해 주세요.", bad: "JSON을 읽지 못했습니다.", saved: "핀과 메모는 이 주소에 담겨 있어, 새로고침해도 남습니다.", pinned: "핀한 시안" },
-  en: { title: "Variations", lead: "Click a cover to open the variation's real page (the bar at the bottom left brings you back). Each variation's “Tune” button adjusts its parts live.", pin: "Pin", unpin: "Unpin", full: "Full size", open: "Open page", notes: "What you liked, and in which section", parts: "Parts (tick the ones you liked)", pages: "Other pages", prev: "← Previous", next: "Next →", close: "Close", export: "Copy JSON (.design/pins.json)", import: "Paste", apply: "Load", copied: "Copied. Paste it into the chat.", blocked: "Copying is blocked; select the text below and copy it.", bad: "Could not read that JSON.", saved: "Pins and notes are kept in this address, so a reload keeps them.", pinned: "Pinned" },
+  ko: { title: "시안 갤러리", lead: "표지를 누르면 시안의 실제 페이지가 열립니다(왼쪽 아래 ‘목록으로’로 돌아옵니다). 각 시안의 오른쪽 아래 ‘조정’으로 부품을 바로 조정할 수 있습니다.", pin: "핀", unpin: "핀 해제", full: "크게 보기", open: "페이지 열기", notes: "좋았던 점", section: "어느 섹션 (예: 첫 화면, 서비스)", parts: "만든 부품 (좋았던 부품을 고르세요)", pages: "다른 페이지", prev: "← 이전", next: "다음 →", close: "닫기", export: "JSON 복사 (.design/pins.json)", import: "붙여 넣기", apply: "불러오기", copied: "복사했습니다. 채팅에 붙여 넣어 주세요.", blocked: "복사가 막혀 있습니다. 아래 글을 선택해 복사해 주세요.", bad: "JSON을 읽지 못했습니다.", saved: "핀과 메모는 이 주소에 담겨 있어, 새로고침해도 남습니다.", pinned: "핀한 시안" },
+  en: { title: "Variations", lead: "Click a cover to open the variation's real page (the bar at the bottom left brings you back). Each variation's “Tune” button adjusts its parts live.", pin: "Pin", unpin: "Unpin", full: "Full size", open: "Open page", notes: "What you liked", section: "Which section (e.g. first screen, services)", parts: "Parts (tick the ones you liked)", pages: "Other pages", prev: "← Previous", next: "Next →", close: "Close", export: "Copy JSON (.design/pins.json)", import: "Paste", apply: "Load", copied: "Copied. Paste it into the chat.", blocked: "Copying is blocked; select the text below and copy it.", bad: "Could not read that JSON.", saved: "Pins and notes are kept in this address, so a reload keeps them.", pinned: "Pinned" },
 }[locale === "en" ? "en" : "ko"]
 const title = opt("--title") ?? T.title
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;")
 
-const html = `<!doctype html><html lang="${esc(config.lang)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
+const html = `<!doctype html><html lang="${esc(config.lang)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="dm-page" content="board"><title>${esc(title)}</title>${PREVIEW_MOTION}
 <style>
 :root{--bg:#f5f5f7;--fg:#16161e;--muted:#6b6b78;--card:#fff;--line:rgba(20,20,40,.1);--accent:${esc(config.accent || "#3b5bdb")}}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 Pretendard,system-ui,sans-serif;word-break:keep-all;overflow-wrap:break-word}
@@ -108,7 +125,7 @@ main{max-width:1200px;margin:0 auto;padding:16px;display:grid;grid-template-colu
 .covers .none{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-weight:600}
 .body{padding:14px 16px 16px;display:grid;gap:10px}.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.num{font-weight:800;color:var(--accent)}.name{font-weight:700;font-size:17px;flex:1;min-width:0}
 .parts{display:flex;flex-wrap:wrap;gap:6px}.parts label{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border:1px solid var(--line);border-radius:999px;font-size:12.5px;cursor:pointer}.parts input{margin:0}.parts label:has(input:checked){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
-.small{font-size:12.5px;color:var(--muted)}textarea.note{width:100%;min-height:64px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;resize:vertical}
+.small{font-size:12.5px;color:var(--muted)}input.section{width:100%;height:36px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font:inherit}textarea.note{width:100%;min-height:64px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;resize:vertical}
 .viewer{position:fixed;inset:0;z-index:10;background:#0d0d12;display:flex;flex-direction:column}.viewer[hidden]{display:none}.vbar{display:flex;align-items:center;gap:8px;padding:8px 12px;color:#fff;flex-wrap:wrap}.vbar .name{color:#fff}.vbar button,.vbar .btn{background:#24242e;border-color:#33333f;color:#fff}.viewer iframe{flex:1;width:100%;border:0;background:#fff}
 </style></head><body>
 <header><h1>${esc(title)}</h1><p>${esc(T.lead)}</p><p class="small">${esc(T.saved)}</p>
@@ -119,10 +136,10 @@ main{max-width:1200px;margin:0 auto;padding:16px;display:grid;grid-template-colu
 <script>
 var V=${JSON.stringify(variations).replace(/</g, "\\u003c")};var T=${JSON.stringify(T).replace(/</g, "\\u003c")};
 var KEY="design-mode-gallery:"+location.pathname;
-var S={pins:[],notes:{},liked:{},view:null};
+var S={pins:[],notes:{},liked:{},sections:{},view:null};
 function enc(o){return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,"")}
 function dec(s){s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";return JSON.parse(decodeURIComponent(escape(atob(s))))}
-function load(){var m=/[#&]s=([^&]+)/.exec(location.hash);if(m){try{return Object.assign(S,dec(m[1]))}catch(e){}}try{var x=localStorage.getItem(KEY);if(x)Object.assign(S,JSON.parse(x))}catch(e){}}
+function load(){var m=/[#&]s=([^&]+)/.exec(location.hash);if(m){try{Object.assign(S,dec(m[1]));S.sections=S.sections||{};return}catch(e){}}try{var x=localStorage.getItem(KEY);if(x)Object.assign(S,JSON.parse(x))}catch(e){}S.sections=S.sections||{}}
 function save(){var h="#s="+enc(S);try{history.replaceState(null,"",h)}catch(e){try{location.replace(h)}catch(_){}}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}links()}
 function here(){return location.href.split("#")[0]+"#s="+enc(S)}
 function pageHref(v,href){return (href||v.href)+"?back="+encodeURIComponent(here())}
@@ -134,19 +151,20 @@ function render(){var list=document.getElementById("list");list.innerHTML="";var
 order.forEach(function(v){var cov=el("a",{class:"covers","data-open":v.id,"aria-label":v.id+" "+v.name},[v.desktop?el("img",{class:"d",src:v.desktop,alt:""}):el("div",{class:"none",text:v.id}),v.phone?el("img",{class:"p",src:v.phone,alt:""}):null]);
 var pin=el("button",{class:pinned(v.id)?"on":"",onclick:function(){togglePin(v.id)},"aria-pressed":String(pinned(v.id)),text:pinned(v.id)?"★ "+T.unpin:"☆ "+T.pin});
 var parts=v.parts.length?el("div",{},[el("div",{class:"small",text:T.parts}),el("div",{class:"parts"},v.parts.map(function(p){var cb=el("input",{type:"checkbox"});cb.checked=(S.liked[v.id]||[]).indexOf(p)>=0;cb.addEventListener("change",function(){var l=(S.liked[v.id]||[]).filter(function(x){return x!==p});if(cb.checked)l.push(p);S.liked[v.id]=l;save()});return el("label",{},[cb,document.createTextNode(p)])}))]):null;
+var sec=el("input",{class:"section",type:"text",placeholder:T.section,"aria-label":v.id+" "+T.section});sec.value=S.sections[v.id]||"";sec.addEventListener("input",function(){S.sections[v.id]=sec.value;save()});
 var note=el("textarea",{class:"note",placeholder:T.notes,"aria-label":v.id+" "+T.notes});note.value=S.notes[v.id]||"";note.addEventListener("input",function(){S.notes[v.id]=note.value;save()});
 var pages=v.pages.length?el("div",{class:"small"},[document.createTextNode(T.pages+": ")].concat(v.pages.map(function(p){return el("a",{"data-open":v.id,"data-href":p,text:p.split("/").slice(-2,-1)[0]+" ",style:"margin-right:8px"})}))):null;
-list.appendChild(el("article",{class:"card"+(pinned(v.id)?" pinned":""),id:"v-"+v.id},[cov,el("div",{class:"body"},[el("div",{class:"row"},[el("span",{class:"num",text:v.id}),el("span",{class:"name",text:v.name}),pin,el("button",{onclick:function(){show(v.id)},text:T.full}),el("a",{class:"btn","data-open":v.id,text:T.open})]),parts,pages,note])]))});links()}
+list.appendChild(el("article",{class:"card"+(pinned(v.id)?" pinned":""),id:"v-"+v.id},[cov,el("div",{class:"body"},[el("div",{class:"row"},[el("span",{class:"num",text:v.id}),el("span",{class:"name",text:v.name}),pin,el("button",{onclick:function(){show(v.id)},text:T.full}),el("a",{class:"btn","data-open":v.id,text:T.open})]),parts,pages,sec,note])]))});links()}
 function show(id){S.view=id;save();var v=V.find(function(x){return x.id===id});var w=document.getElementById("viewer");if(!v){w.hidden=true;return}w.hidden=false;document.getElementById("vnum").textContent=v.id;document.getElementById("vname").textContent=v.name;document.getElementById("vframe").src=v.href;var p=document.getElementById("vpin");p.textContent=pinned(id)?"★ "+T.unpin:"☆ "+T.pin;p.className=pinned(id)?"on":"";links()}
 function step(d){var i=V.findIndex(function(x){return x.id===S.view});show(V[(i+d+V.length)%V.length].id)}
 document.getElementById("vprev").onclick=function(){step(-1)};document.getElementById("vnext").onclick=function(){step(1)};
 document.getElementById("vclose").onclick=function(){S.view=null;save();document.getElementById("viewer").hidden=true;document.getElementById("vframe").src="about:blank"};
 document.getElementById("vpin").onclick=function(){togglePin(S.view);show(S.view)};
-function exportJson(){return JSON.stringify({date:new Date().toISOString().slice(0,10),gallery:location.pathname.split("/").slice(-3).join("/"),pins:S.pins.map(function(id){var v=V.find(function(x){return x.id===id})||{};return{id:id,name:v.name,owner_words:S.notes[id]||"",parts_liked:S.liked[id]||[]}}),notes_on_unpinned:Object.keys(S.notes).filter(function(id){return S.notes[id]&&!pinned(id)}).map(function(id){return{id:id,owner_words:S.notes[id]}})},null,2)}
+function exportJson(){return JSON.stringify({date:new Date().toISOString().slice(0,10),gallery:location.pathname.split("/").slice(-3).join("/"),pins:S.pins.map(function(id){var v=V.find(function(x){return x.id===id})||{};return{id:id,name:v.name,section:S.sections[id]||"",owner_words:S.notes[id]||"",parts_liked:S.liked[id]||[]}}),notes_on_unpinned:Object.keys(S.notes).filter(function(id){return S.notes[id]&&!pinned(id)}).map(function(id){return{id:id,section:S.sections[id]||"",owner_words:S.notes[id]}})},null,2)}
 var msg=document.getElementById("msg"),io=document.getElementById("io"),iot=document.getElementById("iotext"),apply=document.getElementById("apply");
 document.getElementById("export").onclick=function(){var t=exportJson();io.hidden=false;apply.hidden=true;iot.value=t;iot.readOnly=true;var done=function(ok){msg.textContent=ok?T.copied:T.blocked;if(!ok){iot.focus();iot.select()}};try{navigator.clipboard.writeText(t).then(function(){done(true)},function(){done(false)})}catch(e){done(false)}};
 document.getElementById("import").onclick=function(){io.hidden=false;apply.hidden=false;iot.readOnly=false;iot.value="";msg.textContent="";iot.focus()};
-apply.onclick=function(){try{var j=JSON.parse(iot.value);S.pins=[];S.notes={};S.liked={};(j.pins||[]).forEach(function(p){S.pins.push(p.id);if(p.owner_words)S.notes[p.id]=p.owner_words;if(p.parts_liked)S.liked[p.id]=p.parts_liked});(j.notes_on_unpinned||[]).forEach(function(p){S.notes[p.id]=p.owner_words});save();render();io.hidden=true}catch(e){msg.textContent=T.bad}};
+apply.onclick=function(){try{var j=JSON.parse(iot.value);S.pins=[];S.notes={};S.liked={};S.sections={};(j.pins||[]).forEach(function(p){S.pins.push(p.id);if(p.owner_words)S.notes[p.id]=p.owner_words;if(p.parts_liked)S.liked[p.id]=p.parts_liked;if(p.section)S.sections[p.id]=p.section});(j.notes_on_unpinned||[]).forEach(function(p){S.notes[p.id]=p.owner_words;if(p.section)S.sections[p.id]=p.section});save();render();io.hidden=true}catch(e){msg.textContent=T.bad}};
 load();render();if(S.view)show(S.view);
 </script></body></html>`
 writeFileSync(join(out, "index.html"), html)

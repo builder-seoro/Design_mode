@@ -32,8 +32,11 @@ Copy these into the todo list before you start.
 9. Mark how each string came to be, so later stages and the owner can tell them apart:
    - the owner's words, quoted exactly;
    - **[composed]**: the owner handed the wording over ("정확한건 너가 알아서"). Write it from their points, and list every [composed] string at the end of the map for the owner to read before build;
-   - **[superseded]**: the records say a line was changed later ("(나중에 바꿈)") but not to what. Ask the owner for the new line. Until they answer, use the latest recorded text and list it as open; never present the old line as settled;
+   - **[superseded]**: the records say a line was changed later ("(나중에 바꿈)") but not to what. Ask the owner for the new line. Until they answer, use the latest recorded text and list it as open; never present the old line as settled. When the latest text is a removal that was itself reversed ("기업 소개 빼자 그냥" (나중에 바꿈)), the removal is not the latest word: keep the earlier thing on the map and list it as open. Read the order from the dates or source places in `.design/owner-words.md`;
    - **records silent**: nothing recorded. Leave it off the page rather than show placeholder words; a form field or button that must exist takes the plainest label and is listed as open.
+   - **a typo in the owner's words** ("어디서는", "부담되요"): the map quotes it exactly. The page text corrects a clear typo only (spelling, not wording or tone); list both forms in the open list so the owner sees the change.
+
+   Every index line carries its strings, quoted. A labelled line with no strings fails the content check as UNINDEXED; one that points to a section of the map ("FAQ: as in section 7") is still checked, from that section, with a note to copy them over. Copy the questions and answers into the index. A string named only to say it is not on a page takes `[not on page]` after it (`"클라이언트 A" [not on page]`), so the check never expects it there.
 
 ## Outputs
 

@@ -21,6 +21,10 @@ Where the user's word overrides a source.
 | Date | The source said | What holds now | Why |
 |---|---|---|---|
 
+## Brand line
+
+Written by the **logo** skill (step 15): what the mark is, its rules in one sentence each, where the kit is, and which earlier attempts are not to be used. "kept as supplied" when the owner's files are used unchanged.
+
 ## Private
 
 What must not appear in anything a visitor can see, and why.

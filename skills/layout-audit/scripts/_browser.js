@@ -1,5 +1,6 @@
-// Shared launcher for the layout-audit scripts. Needs Playwright (`npm i -D playwright`, or NODE_PATH pointing at a
-// global install). CHROMIUM=/path/to/chrome uses an installed browser instead of Playwright's own.
+// Shared launcher for the layout-audit scripts. Needs Playwright: in the project or above the working folder (`npm i -D
+// playwright`), in the project's .design/kit/, or on NODE_PATH (a global install). CHROMIUM=/path/to/chrome uses an
+// installed browser instead of Playwright's own.
 // PW_ENDPOINT=<ws url> connects to a browser that is already running (check-all.js starts one and passes it), so a
 //   suite of scripts shares one browser; close() then only disconnects.
 // WIDTHS=720,390 limits every script to those window widths.
@@ -7,8 +8,32 @@
 //   viewport, device pixel ratio 3), so the page sees a coarse pointer, as on a phone: PageScroll is not rendered and
 //   the window scrolls. A narrow desktop window is not a phone; checking one instead hides every phone-only fault.
 // Check scripts exit 1 when they print a failing line, and 2 when they cannot run (bad arguments, an unreadable input).
-const { chromium, devices } = require("playwright");
 const path = require("path");
+const fs = require("fs");
+
+// Playwright is looked for where a project keeps it, not only beside this script (bare require() resolves from the
+// pack's folder, so a project's own install was never found; 서로AI run 3), in this order: the working folder and its
+// parents (each one's node_modules, then its .design/kit/node_modules), then each NODE_PATH folder, then this script's
+// own folders. The first that has it is used. Each folder is checked by hand: require.resolve and createRequire add
+// NODE_PATH right after the first folder's chain, which would put a global install before the project's kit.
+function loadPlaywright() {
+  const dirs = [];
+  for (let d = process.cwd(); ; d = path.dirname(d)) {
+    dirs.push(path.join(d, "node_modules"), path.join(d, ".design", "kit", "node_modules"));
+    if (d === path.dirname(d)) break;
+  }
+  dirs.push(...(process.env.NODE_PATH || "").split(path.delimiter).filter(Boolean));
+  for (const dir of dirs) {
+    const pkg = path.join(dir, "playwright");
+    if (fs.existsSync(path.join(pkg, "package.json"))) { try { return require(pkg); } catch {} }
+  }
+  try { return require("playwright"); } catch {}
+  console.error("Playwright not found: install it in the project (npm i -D playwright), or point NODE_PATH at a node_modules that has it.");
+  process.exit(2);
+}
+const playwright = loadPlaywright();
+const { chromium, devices } = playwright;
+exports.chromium = chromium;
 
 exports.ARGS = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
 exports.OPTIONS = () => ({ ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}), args: exports.ARGS });

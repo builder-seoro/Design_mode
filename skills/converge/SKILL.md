@@ -27,19 +27,19 @@ Copy these into the todo list before you start. A one-page site runs only phase 
 4. Rebuild those parts inside the base by hand so the page stays coherent. Do not paste sections together. Apply the page presets from the content map's **Presets** section (see Page presets in the **yc-mode** skill).
 5. Write the result to `.design/converged/index.html`. For a multi-page site, build the home page and one inner page (the one with the most different layout, as in diverge) under `.design/converged/`, from one generator that shares the header, footer and styles. The generator is what 6b and the page sessions extend.
 6. Write `.design/converge.md`: the base and why, each graft and its source, and what you left out and why.
-7. Run the **layout-audit** skill on the result before you show it, and again before every later preview. Run the **scrolling** skill's script with it; every inner region that scrolls is the Scroll component (`data-scroll` with `scroll-standalone.js`), and no line reads NOT-SCROLL.
+7. Run the **layout-audit** skill on the result before you show it, and again before every later preview (`skills/layout-audit/scripts/check-all.js --quick --out .design/converged/checks` each round, the full run with the same `--out` before showing). Run the **scrolling** skill's script with it; every inner region that scrolls is the Scroll component (`data-scroll` with `scroll-standalone.js`), and no line reads NOT-SCROLL.
 8. Show the two pages and work with the owner until they say both are settled. Log every round in `.design/converge.md`: what the user asked, what changed, what you decided on your own. If the user changes who the site is for or what it sells, stop and run the **reposition** skill. When the owner says the two are settled, write "6a settled" with their words and the date in `.design/converge.md`, and set `"phase": "6b"` on `06-converge` in `.design/state.json`. Under a delegation, settle them from the records as Gates › delegated in the **yc-mode** skill says.
 
 **Phase 6b: the remaining pages (multi-page sites only)**
 
-9. Build every other page in the content map's page list from the settled pages and the shared generator, changing only what each page's content needs. A change to the shared header, footer, styles or generator goes back to the two settled pages too, and is shown to the owner. With many or large pages, use the **page-sessions** skill: this session keeps the generator and the shared files, and each page session builds its pages from them.
-10. Run step 7's checks on every page and on the links between pages.
+9. Build every other page in the content map's page list from the settled pages and the shared generator, changing only what each page's content needs. A change to the shared header, footer, styles or generator goes back to the two settled pages too, and is shown to the owner. With many or large pages, use the **page-sessions** skill: this session keeps the generator and the shared files, and each page session builds its pages from them. When the environment cannot open other sessions, build them all in this session and say so in `.design/converge.md`.
+10. Run step 7's checks on every page and on the links between pages, without `--allow-unbuilt`: remove every `data-unbuilt` mark left from the variations as its page is built (6a keeps it on links to pages 6b has not built yet, and checks with the flag).
 11. Log each round as in step 8.
 
 **Close (both shapes)**
 
 12. End `.design/converge.md` with a **Left for build** list: everything the converged pages stand in for or skip that the real site still needs (a handmade loader, a scroll scene, real product screens, mail sending), one line each with where it is described. Build works from this list.
-13. Record the values the owner chose for anything tuned by feel (a part's props, the section move) in `.design/converge.md`, with their words; stage 07 carries them into `.design/params.json`.
+13. Record the values the owner chose for anything tuned by feel (a part's props, the section move) in `.design/converge.md`, with their words; stage 07 carries them into `.design/params.json`. Under a delegation nothing is tuned by feel: record the values the records give (this project's note, picks.md, the pinned variations' props) and write "from the records, not tuned" beside them, so stage 09 knows they are untested by the owner.
 
 ## Outputs
 
