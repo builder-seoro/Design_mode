@@ -1,7 +1,9 @@
 // The standard gallery: one page to flip through the variations and pin the good ones.
 //   node gallery.mjs [<project>/.design] [--out <dir>] [--shots] [--dpr <n>] [--title "…"] [--locale ko|en]
-// Reads <design>/variations/<id>/ (index.html, rationale.md: its first heading is the name, its "| Role | Part |"
-// table or "Parts" list the parts) and writes <design>/gallery/index.html (default --out). One plain HTML file, no
+// Reads <design>/variations/<id>/ (index.html, rationale.md: its first heading is the name, its "| Role | Part | 보이는 말 |"
+// table or "Parts" list the parts; the plain column, header 보이는 말 / Say / Plain, is what the card shows: role in the
+// project's language + those words, the technical part only as a tooltip and in the export's parts_liked
+// ({say, part}); without that column the card falls back to the technical text and the build prints a warning) and writes <design>/gallery/index.html (default --out). One plain HTML file, no
 // packages, opens from disk and as an artifact.
 //   covers   <out>/covers/<id>-desktop.(png|jpg) and <id>-phone.(png|jpg); --shots takes them with Playwright
 //            (1440×900 at pixel ratio 1 and a 390×844 touch phone at 2), from the built pages; --dpr <n> takes both at
@@ -14,6 +16,9 @@
 //            into the chat (clipboard blocked: the text is shown to select). "Paste" restores a saved state.
 //            Each card has a "section" field: which section(s) of that variation the pin is for (pins by section),
 //            exported as the pin's "section".
+//   pins.json <design>/pins.json (--pins <file>, --pins none) seeds the pins when the address and storage are empty.
+//            Its visible note (owner_words) is the owner's own words; reasoning, file and part names live in other
+//            fields (rests_on, why, …), which the page keeps hidden and returns unchanged in the export.
 //   the page is marked <meta name="dm-page" content="board"> in its static head: not a site page, so check-all.js
 //            never takes it for the home page and leaves out the home and content checks.
 //   the page carries the same preview-motion script as kit/build.mjs previews (kit/preview-head.mjs), so
@@ -26,7 +31,7 @@ import { PREVIEW_MOTION } from "./preview-head.mjs"
 
 const args = process.argv.slice(2)
 const opt = (n) => (args.includes(n) ? args[args.indexOf(n) + 1] : undefined)
-const design = resolve(args.find((a, i) => !a.startsWith("--") && !["--out", "--title", "--locale", "--dpr"].includes(args[i - 1])) ?? findDesignDir(process.cwd()) ?? ".design")
+const design = resolve(args.find((a, i) => !a.startsWith("--") && !["--out", "--title", "--locale", "--dpr", "--pins"].includes(args[i - 1])) ?? findDesignDir(process.cwd()) ?? ".design")
 const varsDir = join(design, "variations")
 if (!existsSync(varsDir)) { console.error(`no ${varsDir}`); process.exit(1) }
 const out = resolve(opt("--out") ?? join(design, "gallery"))
@@ -37,28 +42,44 @@ if (dpr !== null && !(dpr > 0)) { console.error("--dpr takes a number, such as 1
 mkdirSync(join(out, "covers"), { recursive: true })
 
 const clean = (s) => s.replace(/`/g, "").replace(/@react-bits\//g, "").replace(/-TS-(CSS|TW)\b/g, "").replace(/@astryxdesign\/core\//g, "Astryx ").trim()
+// The owner reads the cards, so each part shows its role and its plain column ("보이는 말" / "Say" / "Plain": what a
+// visitor sees or feels, no library names), in the project's language. The technical part stays in the tooltip and in
+// the export, so the pipeline still knows which part was liked.
+const lang = String(config.lang || locale || "ko").toLowerCase()
+const ROLES_KO = { "first-screen background": "첫 화면 배경", "first screen": "첫 화면", "hero": "첫 화면", "nav bar": "메뉴", "nav": "메뉴", "navigation": "메뉴", "menu": "메뉴", "headline motion": "제목 움직임", "headline": "제목", "pain cards": "고충 카드", "cases / proof": "사례", "cases": "사례", "proof": "사례", "buttons": "버튼", "button": "버튼", "faq": "자주 묻는 질문", "form fields": "문의 폼", "form": "문의 폼", "contact form": "문의 폼", "scrolling": "스크롤", "scroll": "스크롤", "section move": "섹션 넘김", "section pager": "섹션 넘김", "background": "배경", "footer": "맨 아래", "logo": "로고", "loader": "첫 로딩", "dark mode": "어두운 화면", "cards": "카드", "icons": "아이콘", "type": "글꼴", "typography": "글꼴", "photos": "사진", "video": "영상" }
+const roleName = (r) => { const c = clean(r); return lang.startsWith("ko") ? ROLES_KO[c.toLowerCase()] ?? c : c }
+const warnings = []
 function readRationale(dir) {
   const f = join(dir, "rationale.md")
   if (!existsSync(f)) return { name: "", parts: [] }
   const md = readFileSync(f, "utf8")
   const name = (md.match(/^#\s+(.+)$/m)?.[1] ?? "").trim()
   const parts = []
-  // A table whose header names a part column: "| Role | Part | …".
+  let plain = false
+  // A table whose header names a part column: "| Role | Part | 보이는 말 |".
   const lines = md.split("\n")
   for (let i = 0; i < lines.length; i++) {
     const head = lines[i].split("|").map((c) => c.trim().toLowerCase())
     const pi = head.findIndex((c) => /^(part|parts|부품)$/.test(c)), ri = head.findIndex((c) => /^(role|역할)$/.test(c))
+    const si = head.findIndex((c) => /^(보이는 말|say|plain|plain words|쉬운 말)$/.test(c))
     if (pi < 0 || !/^\s*\|?\s*-/.test(lines[i + 1] ?? "")) continue
+    plain = si >= 0
     for (let j = i + 2; j < lines.length && lines[j].trim().startsWith("|"); j++) {
       const c = lines[j].split("|").map((x) => x.trim())
-      if (c[pi]) parts.push((ri >= 0 && c[ri] ? clean(c[ri]) + ": " : "") + clean(c[pi]))
+      if (!c[pi]) continue
+      const key = (ri >= 0 && c[ri] ? clean(c[ri]) + ": " : "") + clean(c[pi])
+      const role = ri >= 0 && c[ri] ? roleName(c[ri]) : ""
+      const say = si >= 0 && c[si] ? clean(c[si]) : ""
+      parts.push({ key, label: say ? (role ? role + ": " : "") + say : key, part: key })
+      if (si >= 0 && !c[si]) warnings.push(`${basename(dir)}: no plain words for "${key.slice(0, 60)}"`)
     }
     break
   }
   if (!parts.length) {
     const sec = md.split(/^##\s+/m).find((s) => /^(parts|부품)/i.test(s))
-    if (sec) for (const m of sec.matchAll(/^\s*[-*]\s+(.+)$/gm)) parts.push(clean(m[1]))
+    if (sec) for (const m of sec.matchAll(/^\s*[-*]\s+(.+)$/gm)) parts.push({ key: clean(m[1]), label: clean(m[1]), part: clean(m[1]) })
   }
+  if (parts.length && !plain) warnings.push(`${basename(dir)}: rationale.md has no plain column (보이는 말 / Say), so the cards show technical part names to the owner`)
   return { name, parts }
 }
 
@@ -111,6 +132,13 @@ const T = {
 const title = opt("--title") ?? T.title
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;")
 
+// Pins: <design>/pins.json (or --pins <file>, --pins none to skip) is the starting state when the address and storage
+// hold none, so a regenerated gallery shows the recorded pins. Fields other than the visible ones (rests_on, why,
+// pinned_by, …: reasoning, file and part names) ride along untouched and come back in the export; only owner_words
+// (the owner's own words) and section are shown.
+const pinsFile = opt("--pins") === "none" ? null : resolve(opt("--pins") ?? join(design, "pins.json"))
+let PINS = null
+if (pinsFile && existsSync(pinsFile)) { try { PINS = JSON.parse(readFileSync(pinsFile, "utf8")) } catch { warnings.push(`${pinsFile}: not JSON, gallery starts with no pins`) } }
 const html = `<!doctype html><html lang="${esc(config.lang)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="dm-page" content="board"><title>${esc(title)}</title>${PREVIEW_MOTION}
 <style>
 :root{--bg:#f5f5f7;--fg:#16161e;--muted:#6b6b78;--card:#fff;--line:rgba(20,20,40,.1);--accent:${esc(config.accent || "#3b5bdb")}}
@@ -136,10 +164,13 @@ main{max-width:1200px;margin:0 auto;padding:16px;display:grid;grid-template-colu
 <script>
 var V=${JSON.stringify(variations).replace(/</g, "\\u003c")};var T=${JSON.stringify(T).replace(/</g, "\\u003c")};
 var KEY="design-mode-gallery:"+location.pathname;
-var S={pins:[],notes:{},liked:{},sections:{},view:null};
+var PINS=${JSON.stringify(PINS).replace(/</g, "\\u003c")};
+var VIS=["id","name","section","owner_words","parts_liked"];
+var S={pins:[],notes:{},liked:{},sections:{},extra:{},top:{},view:null};
+function fromJson(j){S.pins=[];S.notes={};S.liked={};S.sections={};S.extra={};S.top={};Object.keys(j||{}).forEach(function(k){if(["pins","notes_on_unpinned","date","gallery"].indexOf(k)<0)S.top[k]=j[k]});function ex(p){var e={};Object.keys(p).forEach(function(k){if(VIS.indexOf(k)<0)e[k]=p[k]});if(Object.keys(e).length)S.extra[p.id]=e}(j.pins||[]).forEach(function(p){S.pins.push(p.id);if(p.owner_words)S.notes[p.id]=p.owner_words;if(p.parts_liked)S.liked[p.id]=p.parts_liked.map(function(x){return typeof x==="string"?x:x.part});if(p.section)S.sections[p.id]=p.section;ex(p)});(j.notes_on_unpinned||[]).forEach(function(p){if(p.owner_words)S.notes[p.id]=p.owner_words;if(p.section)S.sections[p.id]=p.section;ex(p)})}
 function enc(o){return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,"")}
 function dec(s){s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";return JSON.parse(decodeURIComponent(escape(atob(s))))}
-function load(){var m=/[#&]s=([^&]+)/.exec(location.hash);if(m){try{Object.assign(S,dec(m[1]));S.sections=S.sections||{};return}catch(e){}}try{var x=localStorage.getItem(KEY);if(x)Object.assign(S,JSON.parse(x))}catch(e){}S.sections=S.sections||{}}
+function load(){var m=/[#&]s=([^&]+)/.exec(location.hash);if(m){try{Object.assign(S,dec(m[1]));S.sections=S.sections||{};return}catch(e){}}try{var x=localStorage.getItem(KEY);if(x)Object.assign(S,JSON.parse(x))}catch(e){}S.sections=S.sections||{};if(!S.pins.length&&!Object.keys(S.notes).length&&PINS)fromJson(PINS);S.extra=S.extra||{};S.top=S.top||{}}
 function save(){var h="#s="+enc(S);try{history.replaceState(null,"",h)}catch(e){try{location.replace(h)}catch(_){}}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}links()}
 function here(){return location.href.split("#")[0]+"#s="+enc(S)}
 function pageHref(v,href){return (href||v.href)+"?back="+encodeURIComponent(here())}
@@ -150,7 +181,7 @@ function el(t,a,c){var e=document.createElement(t);for(var k in a||{}){if(k==="t
 function render(){var list=document.getElementById("list");list.innerHTML="";var order=V.slice().sort(function(a,b){return (pinned(b.id)-pinned(a.id))||(V.indexOf(a)-V.indexOf(b))});
 order.forEach(function(v){var cov=el("a",{class:"covers","data-open":v.id,"aria-label":v.id+" "+v.name},[v.desktop?el("img",{class:"d",src:v.desktop,alt:""}):el("div",{class:"none",text:v.id}),v.phone?el("img",{class:"p",src:v.phone,alt:""}):null]);
 var pin=el("button",{class:pinned(v.id)?"on":"",onclick:function(){togglePin(v.id)},"aria-pressed":String(pinned(v.id)),text:pinned(v.id)?"★ "+T.unpin:"☆ "+T.pin});
-var parts=v.parts.length?el("div",{},[el("div",{class:"small",text:T.parts}),el("div",{class:"parts"},v.parts.map(function(p){var cb=el("input",{type:"checkbox"});cb.checked=(S.liked[v.id]||[]).indexOf(p)>=0;cb.addEventListener("change",function(){var l=(S.liked[v.id]||[]).filter(function(x){return x!==p});if(cb.checked)l.push(p);S.liked[v.id]=l;save()});return el("label",{},[cb,document.createTextNode(p)])}))]):null;
+var parts=v.parts.length?el("div",{},[el("div",{class:"small",text:T.parts}),el("div",{class:"parts"},v.parts.map(function(p){var cb=el("input",{type:"checkbox"});cb.checked=(S.liked[v.id]||[]).indexOf(p.key)>=0;cb.addEventListener("change",function(){var l=(S.liked[v.id]||[]).filter(function(x){return x!==p.key});if(cb.checked)l.push(p.key);S.liked[v.id]=l;save()});return el("label",p.label!==p.part?{title:p.part}:{},[cb,document.createTextNode(p.label)])}))]):null;
 var sec=el("input",{class:"section",type:"text",placeholder:T.section,"aria-label":v.id+" "+T.section});sec.value=S.sections[v.id]||"";sec.addEventListener("input",function(){S.sections[v.id]=sec.value;save()});
 var note=el("textarea",{class:"note",placeholder:T.notes,"aria-label":v.id+" "+T.notes});note.value=S.notes[v.id]||"";note.addEventListener("input",function(){S.notes[v.id]=note.value;save()});
 var pages=v.pages.length?el("div",{class:"small"},[document.createTextNode(T.pages+": ")].concat(v.pages.map(function(p){return el("a",{"data-open":v.id,"data-href":p,text:p.split("/").slice(-2,-1)[0]+" ",style:"margin-right:8px"})}))):null;
@@ -160,12 +191,13 @@ function step(d){var i=V.findIndex(function(x){return x.id===S.view});show(V[(i+
 document.getElementById("vprev").onclick=function(){step(-1)};document.getElementById("vnext").onclick=function(){step(1)};
 document.getElementById("vclose").onclick=function(){S.view=null;save();document.getElementById("viewer").hidden=true;document.getElementById("vframe").src="about:blank"};
 document.getElementById("vpin").onclick=function(){togglePin(S.view);show(S.view)};
-function exportJson(){return JSON.stringify({date:new Date().toISOString().slice(0,10),gallery:location.pathname.split("/").slice(-3).join("/"),pins:S.pins.map(function(id){var v=V.find(function(x){return x.id===id})||{};return{id:id,name:v.name,section:S.sections[id]||"",owner_words:S.notes[id]||"",parts_liked:S.liked[id]||[]}}),notes_on_unpinned:Object.keys(S.notes).filter(function(id){return S.notes[id]&&!pinned(id)}).map(function(id){return{id:id,section:S.sections[id]||"",owner_words:S.notes[id]}})},null,2)}
+function exportJson(){var o={date:new Date().toISOString().slice(0,10),gallery:location.pathname.split("/").slice(-3).join("/"),pins:S.pins.map(function(id){var v=V.find(function(x){return x.id===id})||{};return Object.assign({id:id,name:v.name,section:S.sections[id]||"",owner_words:S.notes[id]||"",parts_liked:(S.liked[id]||[]).map(function(k){var p=(v.parts||[]).find(function(x){return x.key===k});return p&&p.label!==p.part?{say:p.label,part:p.part}:k})},S.extra[id]||{})}),notes_on_unpinned:Object.keys(S.notes).filter(function(id){return S.notes[id]&&!pinned(id)}).map(function(id){return Object.assign({id:id,section:S.sections[id]||"",owner_words:S.notes[id]},S.extra[id]||{})})};Object.keys(S.top||{}).forEach(function(k){o[k]=S.top[k]});return JSON.stringify(o,null,2)}
 var msg=document.getElementById("msg"),io=document.getElementById("io"),iot=document.getElementById("iotext"),apply=document.getElementById("apply");
 document.getElementById("export").onclick=function(){var t=exportJson();io.hidden=false;apply.hidden=true;iot.value=t;iot.readOnly=true;var done=function(ok){msg.textContent=ok?T.copied:T.blocked;if(!ok){iot.focus();iot.select()}};try{navigator.clipboard.writeText(t).then(function(){done(true)},function(){done(false)})}catch(e){done(false)}};
 document.getElementById("import").onclick=function(){io.hidden=false;apply.hidden=false;iot.readOnly=false;iot.value="";msg.textContent="";iot.focus()};
-apply.onclick=function(){try{var j=JSON.parse(iot.value);S.pins=[];S.notes={};S.liked={};S.sections={};(j.pins||[]).forEach(function(p){S.pins.push(p.id);if(p.owner_words)S.notes[p.id]=p.owner_words;if(p.parts_liked)S.liked[p.id]=p.parts_liked;if(p.section)S.sections[p.id]=p.section});(j.notes_on_unpinned||[]).forEach(function(p){S.notes[p.id]=p.owner_words;if(p.section)S.sections[p.id]=p.section});save();render();io.hidden=true}catch(e){msg.textContent=T.bad}};
+apply.onclick=function(){try{fromJson(JSON.parse(iot.value));save();render();io.hidden=true}catch(e){msg.textContent=T.bad}};
 load();render();if(S.view)show(S.view);
 </script></body></html>`
 writeFileSync(join(out, "index.html"), html)
+for (const w of warnings) console.warn("warning: " + w)
 console.log(`wrote ${join(out, "index.html")}: ${variations.length} variations (${variations.map((v) => v.id + (v.desktop ? "" : " no cover")).join(", ")})`)
