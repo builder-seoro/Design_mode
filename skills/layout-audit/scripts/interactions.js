@@ -6,12 +6,12 @@
 // HOVER=<item selector> HL=<highlight selector>: also hovers each item and reports OFF when the highlight's
 //   centre is more than 4px from the item's centre (a sliding pill or blob that lands in the wrong place).
 // Forms are not submitted. Links to other pages are reported as LEAVES, not followed.
-const { launch, url } = require("./_browser");
+const { launch, url, widths } = require("./_browser");
 
 (async () => {
   const browser = await launch();
   for (const target of process.argv.slice(2)) {
-    for (const [w, h] of [[1440, 900], [720, 900], [390, 780]]) {
+    for (const [w, h] of widths([[1440, 900], [720, 900], [390, 780]])) {
       const page = await browser.newPage({ viewport: { width: w, height: h } });
       await page.goto(url(target));
       await page.waitForTimeout(1500);

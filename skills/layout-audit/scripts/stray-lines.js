@@ -1,11 +1,11 @@
 // Lists text blocks whose last line is a stray scrap: under 30% of the widest line and shorter than six characters wide.
 // node stray-lines.js <page.html | url> [more pages...]
-const { launch, url, SKIP, settle } = require("./_browser");
+const { launch, url, SKIP, settle, widths } = require("./_browser");
 
 (async () => {
   const browser = await launch();
   for (const target of process.argv.slice(2)) {
-    for (const [w, h] of [[1440, 900], [720, 900], [390, 780]]) {
+    for (const [w, h] of widths([[1440, 900], [720, 900], [390, 780]])) {
       const page = await browser.newPage({ viewport: { width: w, height: h } });
       await page.goto(url(target));
       await page.waitForTimeout(900);
