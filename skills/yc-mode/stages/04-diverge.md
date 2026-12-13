@@ -4,7 +4,7 @@
 
 **Entry:** The moodboard analysis is confirmed. If this does not hold, go back to the stage that produces it.
 
-1. Read the **diverge** skill in full and copy its steps into the todo list under this stage.
+1. Eight variations by default (the **diverge** skill, step 3); fewer only if the owner says so. Read the **diverge** skill in full and copy its steps into the todo list under this stage.
 2. Run those steps.
 3. Confirm the exit artifact: `.design/variations/`.
 
