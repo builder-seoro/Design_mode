@@ -29,6 +29,11 @@ Copy these into the todo list before you start.
 6. For every number, record its source next to it. A number with no source is not shown.
 7. Write `.design/content-map.md`: the shape and page list first, then a table: source item, page and section where it appears, public or not, reason.
 8. List the real strings later stages must use: names, headlines in the user's own words, section titles, and every short label and answer a page shows (step names, FAQ answers, button text). A string missing here gets invented in every variation.
+9. Mark how each string came to be, so later stages and the owner can tell them apart:
+   - the owner's words, quoted exactly;
+   - **[composed]**: the owner handed the wording over ("정확한건 너가 알아서"). Write it from their points, and list every [composed] string at the end of the map for the owner to read before build;
+   - **[superseded]**: the records say a line was changed later ("(나중에 바꿈)") but not to what. Ask the owner for the new line. Until they answer, use the latest recorded text and list it as open; never present the old line as settled;
+   - **records silent**: nothing recorded. Leave it off the page rather than show placeholder words; a form field or button that must exist takes the plainest label and is listed as open.
 
 ## Outputs
 
