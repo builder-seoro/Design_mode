@@ -96,7 +96,7 @@ const SCRIPTS = [
   { name: "stray-lines", file: path.join(HERE, "stray-lines.js"), fail: /^\d+\/\d+ /, cost: 3 },
   { name: "sections", file: path.join(HERE, "sections.js"), fail: /^SHORT /, cost: 3, only: homes },
   { name: "flick", file: path.join(HERE, "../../motion/scripts/flick.js"), fail: /^MOVES /, cost: 4, only: homes },
-  { name: "content", file: path.join(HERE, "content.js"), post: mapFile ? [mapFile] : null, fail: /^(MISSING|NEVER|UNINDEXED|BROKEN) /, cost: 2, skip: !mapFile, only: sitePages },
+  { name: "content", file: path.join(HERE, "content.js"), post: mapFile ? ["--map", mapFile] : null, fail: /^(MISSING|NEVER|UNINDEXED|BROKEN) /, cost: 2, skip: !mapFile, only: sitePages },
 ].filter((s) => !s.skip);
 
 const jobs = [];

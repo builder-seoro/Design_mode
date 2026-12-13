@@ -25,3 +25,14 @@ export function activeHrefFor(items: { href: string }[]): string {
   const here = pageHref(currentRoute())
   return items.find((it) => samePage(it.href, here) && !it.href.startsWith("#"))?.href ?? ""
 }
+
+/** The agent version of this page (machine-page skill): the markdown build.mjs --site embeds when site.json names a
+ *  "machine" folder, for a copy control that must work from disk, where a page cannot fetch its index.md. "" if none. */
+export function machineMarkdown(): string {
+  // build.mjs stores the document as a JSON string with < > & escaped, so nothing in it can break the page
+  const t = typeof document !== "undefined" ? document.getElementById("machine-page")?.textContent : null
+  if (!t) return ""
+  try { const v = JSON.parse(t); return typeof v === "string" ? v : "" } catch { return "" }
+}
+/** The page's own markdown document, beside it (index.md); relative, so it opens from disk and from a host alike. */
+export const machineHref = "index.md"
