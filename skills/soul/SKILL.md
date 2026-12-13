@@ -26,13 +26,13 @@ Copy these into the todo list before you start.
 1. Ask the user for every source they have. Ask once, in one list, and include sources they may not think of as design input.
 2. Put each source under `.design/raw/` unchanged.
 3. Look up what you can find yourself: the existing site, the repository, earlier decisions written down in the project.
-4. Start `.design/soul.md` from `references/soul-template.md`. Add one section per source, verbatim or near-verbatim, with the source named. Do not merge sources and do not tidy the wording.
+4. Start `.design/soul.md` from `references/soul-template.md`. Add one section per source, verbatim or near-verbatim, with the source named. Do not merge sources and do not tidy the wording. Create `.design/owner-words.md` too. If the owner supplied one (a file of their words from earlier runs), copy it unchanged and add to it; otherwise seed it from the supplied files: every line the owner said or wrote, quoted exactly, grouped by topic, each with its date and source (or its place in the source when undated). Add the interview's answers to it in step 7.
 
 **Pass 2: interview**
 
 5. Walk the territory in `references/territory.md` against what the sources say. For each area, sort what you find into three lists: answered by a source, contradicted between sources, and not answered.
 6. Run the **grill** skill on the second and third lists. Scope: this project, recorded to `.design/raw/interview.md`.
-7. Add the interview to `.design/soul.md` as its own section, in the user's exact words, one entry per question.
+7. Add the interview to `.design/soul.md` as its own section, in the user's exact words, one entry per question, and add each answer to `.design/owner-words.md` under its topic with the date.
 8. Write the Decisions section: every point where the user's answer overrides a source, with the date, what the source said, and what holds now.
 
 **Close**
@@ -50,6 +50,7 @@ Copy these into the todo list before you start.
 - `.design/soul.md`
 - `.design/raw/` with the untouched sources
 - `.design/raw/interview.md` with every interview round, verbatim
+- `.design/owner-words.md`: every line the owner said or wrote, quoted exactly, by topic, with date and source
 - `.design/logo/kit/`, when the logo skill made or completed one
 
 ## Best practices

@@ -114,6 +114,17 @@ if (manifests[0].name !== manifests[1].name || manifests[0].version !== manifest
 }
 JSON.parse(readFileSync(join(ROOT, ".claude-plugin/marketplace.json"), "utf8"));
 
+// 6. Nothing is installed in the pack: a node_modules under skills/ (left by an older run) would be resolved by
+//    scripts and builds before the project's own packages.
+const walkNm = (d) => {
+  for (const e of readdirSync(d, { withFileTypes: true })) {
+    if (!e.isDirectory()) continue;
+    if (e.name === "node_modules") fail(`pack must hold no packages: remove ${join(d, e.name)}`);
+    else if (!e.name.startsWith(".")) walkNm(join(d, e.name));
+  }
+};
+walkNm(SKILLS);
+
 if (errors.length) {
   console.error(errors.map((e) => `✗ ${e}`).join("\n"));
   process.exit(1);

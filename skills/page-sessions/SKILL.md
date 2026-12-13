@@ -22,6 +22,8 @@ Otherwise build the pages in one session. Each session costs as much as a run of
 
 Say to the owner how many sessions you will open and why, before opening them.
 
+When this environment cannot open another session, build every page in this one session, in the page list's order, and write in the stage artifact (`.design/converge.md` or `.design/build.md`) that page sessions were not available and the pages were built in one session.
+
 ## Inputs
 
 - `.design/content-map.md` with the page list

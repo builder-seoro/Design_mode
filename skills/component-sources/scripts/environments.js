@@ -1,5 +1,5 @@
 // Opens a preview the way each viewer will see it and checks that it behaves the same everywhere.
-//   node environments.js [--production] <page.html | url> [more pages…]
+//   node environments.js [--production] [--pager] <page.html | url> [more pages…]
 // Profiles:
 //   web          an ordinary desktop browser
 //   claude-app   Claude's built-in browser on a Mac with "Reduce motion" on: reduce motion reported, browser storage
@@ -13,9 +13,16 @@
 // and the reduce-motion, wheel, panel and errors lines of web, claude-app and claude-pane. A part alive on the web
 // and dead in claude-app is the 2026-12-12 bug.
 // Some things fail whatever the other profiles do, because every viewer would see them: a page error in any profile
-// (phone included), a tuning panel that DOES NOT OPEN, and a wheel notch that does not land on the next section's top
-// (from the top of the page, when it has two or more sections; on a page without sections, one that does not move a
-// page that can scroll). These print `FAILS: <profile> <what>` before the verdict line (exit code 1).
+// (phone included), a tuning panel that DOES NOT OPEN, and a wheel notch that goes wrong. These print
+// `FAILS: <profile> <what>` before the verdict line (exit code 1).
+// The wheel notch: the page has a section pager when <html data-section-pager="on"> (the motion skill's SectionPager
+// sets it while it runs), or, for a pager that does not mark the page, when the page cancels the wheel event. With a
+// pager and two or more sections, the notch must land on the next section's
+// top (MISSES otherwise). Without one, the line says "no section pager" and only checks that a page that can scroll
+// moves (DOES NOT MOVE otherwise): a component board, a gallery or an inner page with sections passes.
+// --pager      the project's section-pager preset is on (check-all.js passes it from the content map's Presets for
+//              site pages): a page with two or more screen-sized sections and no pager then FAILS "no section pager".
+//              Ignored on a page marked not a site page: <meta name="dm-page" content="board"> (any value but "site").
 // --production: for the built site, which follows the visitor's reduce-motion setting on purpose (motion skill).
 // The reduce-motion line and the first-screen numbers may then differ and are not compared; the wheel must still
 // move one section, and the panel and errors lines must match. Needs Playwright and python3 + Pillow.
@@ -44,8 +51,8 @@ const diff = (a, b, box) => Number(execFileSync("python3", ["-I", "-c",
 
 (async () => {
   const browser = await launch();
-  const args = process.argv.slice(2), production = args.includes("--production");
-  for (const target of args.filter((a) => a !== "--production")) {
+  const args = process.argv.slice(2), production = args.includes("--production"), wantPager = args.includes("--pager");
+  for (const target of args.filter((a) => a !== "--production" && a !== "--pager")) {
     const url = /^(https?|file):/.test(target) ? target : "file://" + path.resolve(target.split("?")[0]) + (target.includes("?") ? "?" + target.split("?")[1] : "");
     console.log(`\n## ${target}`);
     const metrics = {}, summary = {}, failed = [], fails = [];
@@ -100,7 +107,13 @@ const diff = (a, b, box) => Number(execFileSync("python3", ["-I", "-c",
             }, PAGE_SCROLLER);
             await page.evaluate((s) => (document.querySelector(s) || document.scrollingElement).scrollTo({ top: 0, behavior: "instant" }), PAGE_SCROLLER);
             await page.waitForTimeout(300);
+            // Fallback for a pager that does not mark the page: a listener on window, bubbling, added last, sees whether
+            // the pager (on the window or the PageScroll viewport, both earlier) cancelled the event.
+            const board = await page.evaluate(() => { const m = document.querySelector('meta[name="dm-page"]'); return m && m.content.trim().toLowerCase() !== "site" ? m.content.trim() : "" });
+            await page.evaluate(() => { window.__dmWheel = null; addEventListener("wheel", (e) => { if (window.__dmWheel === null) window.__dmWheel = e.defaultPrevented }, { passive: true }) });
             const g = await geo(); await page.mouse.wheel(0, 100); await page.waitForTimeout(1400); const y1 = (await geo()).y;
+            // the mark SectionPager sets wins; the cancelled wheel is the fallback for a pager without it
+            const pager = await page.evaluate(() => document.documentElement.getAttribute("data-section-pager") === "on" || window.__dmWheel === true);
             // the section on screen is the last one whose top is above the middle of the screen (SectionPager's rule);
             // the next one's top is where one notch lands, or the end of the page when that top is past it
             let cur = 0; g.tops.forEach((t, k) => { if (t <= g.y + g.view / 2) cur = k });
@@ -108,11 +121,13 @@ const diff = (a, b, box) => Number(execFileSync("python3", ["-I", "-c",
             const reads = g.tops.length && g.tops[cur] + g.heights[cur] - (g.y + g.view) > g.view * 0.15;
             const next = !reads && g.tops[cur + 1] != null ? Math.min(g.tops[cur + 1], g.max) : null;
             let verdict;
+            const paged = g.tops.length >= 2 && next != null;
             if (g.max <= 4) verdict = "page does not scroll";
-            else if (g.tops.length >= 2 && next != null) verdict = Math.abs(y1 - next) <= 4 ? "lands on the next section" : `MISSES the next section (top ${next})`;
-            else verdict = y1 > g.y + 4 ? (reads ? "moves (reads on in a tall first section)" : "moves") : "DOES NOT MOVE";
+            else if (paged && pager) verdict = Math.abs(y1 - next) <= 4 ? "lands on the next section" : `MISSES the next section (top ${next})`;
+            else if (paged && wantPager && !board) verdict = `NO SECTION PAGER (preset on, ${g.tops.length} sections)`;
+            else verdict = y1 > g.y + 4 ? (reads ? "moves (reads on in a tall first section)" : paged ? `moves (no section pager${board ? `, a ${board} page` : ""}: landing not checked)` : "moves") : "DOES NOT MOVE";
             out.push(`one wheel notch: ${verdict} (${g.y} → ${y1})`);
-            if (/MISSES|DOES NOT/.test(verdict)) fails.push(`${name} wheel notch ${verdict.replace(/ \(.*/, "")} (${g.y} → ${y1})`);
+            if (/MISSES|DOES NOT|NO SECTION PAGER/.test(verdict)) fails.push(`${name} wheel notch ${verdict.replace(/ \(.*/, "")} (${g.y} → ${y1})`);
           });
         }
         await step("tuning panel", async () => {

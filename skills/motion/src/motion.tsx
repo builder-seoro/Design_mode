@@ -88,6 +88,20 @@ export type SectionPagerProps = {
 // - A [data-scroll-scene] region (the scroll-scene skill) owns its input: inside it, or while one fills the middle of
 //   the screen, the pager does nothing and the scene's own snapping runs. The pager glides to a scene's top like any
 //   section and takes over again once the scene has scrolled past the middle of the screen.
+// - A click is the visitor taking over: a press anywhere stops a running glide where it is, and an in-page link
+//   (href="#id", or this page's own address with #id) is left to the browser's jump, never undone by a glide still
+//   running (서로AI run 3: a "#form" button clicked mid-glide was carried back by the glide). The same on the window
+//   and inside PageScroll's viewport.
+// While a pager is running it marks the page: <html data-section-pager="on">. The check scripts read this to know the
+// page pages by section (component-sources/scripts/environments.js; before it, they guessed from whether the page
+// cancelled a wheel event). Counted, so one of two pagers unmounting does not clear the other's mark.
+let pagersOn = 0
+const markPager = (d: number) => {
+  pagersOn = Math.max(0, pagersOn + d)
+  if (typeof document === "undefined") return
+  if (pagersOn) document.documentElement.setAttribute("data-section-pager", "on")
+  else document.documentElement.removeAttribute("data-section-pager")
+}
 export function SectionPager({ selector = "section", container, duration: baseDuration = PAGER_DEFAULTS.duration, ease: baseEase = PAGER_DEFAULTS.ease, threshold = PAGER_DEFAULTS.threshold, quiet = PAGER_DEFAULTS.quiet, squash: baseSquash = PAGER_DEFAULTS.squash, reducedMotion = "soften" }: SectionPagerProps) {
   const page = usePageScroller()
   useEffect(() => {
@@ -104,6 +118,7 @@ export function SectionPager({ selector = "section", container, duration: baseDu
     const top = (s: HTMLElement) => s.getBoundingClientRect().top - (el ? el.getBoundingClientRect().top : 0) + Y()
     const list = () => sectionsIn(el ?? undefined, el ? selector : "body " + selector)
     let moving = false, locked = false, acc = 0, lastWheel = 0, quietTimer = 0
+    let glide: gsap.core.Tween | null = null
     let mode: "page" | "native" | null = null
     let touchY = 0, touchT = 0, touchPaging = false
 
@@ -133,7 +148,39 @@ export function SectionPager({ selector = "section", container, duration: baseDu
       moving = true
       const secs = list(), from = secs[current(secs)]
       if (squash && from) gsap.fromTo(from, { scaleY: 1 }, { scaleY: 1 - squash, transformOrigin: dir > 0 ? "50% 0%" : "50% 100%", duration: duration * 0.3, ease: "power2.out", yoyo: true, repeat: 1 })
-      gsap.to(target, { scrollTo: { y, autoKill: false }, duration, ease, overwrite: true, onComplete: () => { moving = false } })
+      glide = gsap.to(target, { scrollTo: { y, autoKill: false }, duration, ease, overwrite: true, onComplete: () => { moving = false; glide = null } })
+    }
+    // The visitor takes over: the glide stops where it is and the gesture state is cleared.
+    const stop = () => {
+      if (!glide && !moving) return
+      glide?.kill(); glide = null
+      moving = false; locked = false; acc = 0; mode = null
+    }
+    // An in-page link: the target of a#id, or of a link to this same page with #id (pageHref("", "#form")).
+    const anchorTarget = (from: EventTarget | null): Element | null => {
+      const a = from instanceof Element ? (from.closest("a[href]") as HTMLAnchorElement | null) : null
+      if (!a || !a.hash || a.hash.length < 2) return null
+      let u: URL
+      try { u = new URL(a.href, location.href) } catch { return null }
+      if (u.origin !== location.origin || u.pathname !== location.pathname || u.search !== location.search) return null
+      let id = u.hash.slice(1)
+      try { id = decodeURIComponent(id) } catch { /* keep it as written */ }
+      return document.getElementById(id)
+    }
+    const press = () => stop()
+    const click = (e: MouseEvent) => {
+      stop()
+      const t = anchorTarget(e.target)
+      if (!t) return
+      // The browser jumps (history and :target included). If the page cancelled the jump, leave it to the page; if the
+      // jump did not bring the target to the top of the scroller (and the scroller could go further), do it here.
+      requestAnimationFrame(() => {
+        stop()
+        if (e.defaultPrevented) return
+        const off = t.getBoundingClientRect().top - (el ? el.getBoundingClientRect().top : 0)
+        const room = el ? el.scrollHeight - el.clientHeight : document.documentElement.scrollHeight - innerHeight
+        if (Math.abs(off) > 2 && (off < 0 || Y() < room - 2)) t.scrollIntoView({ block: "start" })
+      })
     }
     const endGesture = () => { acc = 0; mode = null; if (!moving) locked = false }
     const wheel = (e: WheelEvent) => {
@@ -185,7 +232,14 @@ export function SectionPager({ selector = "section", container, duration: baseDu
     on.addEventListener("touchmove", tmove as EventListener, { passive: false })
     on.addEventListener("touchend", tend as EventListener, { passive: true })
     window.addEventListener("keydown", key)
+    window.addEventListener("pointerdown", press, true)
+    window.addEventListener("click", click, true)
+    markPager(1)
     return () => {
+      markPager(-1)
+      glide?.kill()
+      window.removeEventListener("pointerdown", press, true)
+      window.removeEventListener("click", click, true)
       clearTimeout(quietTimer)
       on.removeEventListener("wheel", wheel as EventListener)
       on.removeEventListener("touchstart", tstart as EventListener)
