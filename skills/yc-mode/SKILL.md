@@ -102,7 +102,7 @@ Learned on the first real run (seoro-company-site, 2026-12).
 - The site's shape (one page or several) is decided in the content map stage and recorded as `shape` in `.design/state.json`. Read it before diverge, converge, build and verify. If the owner changes it later, go back to the content map.
 - A late stage does not absorb an early decision. If what the user says belongs to the soul or the content map, write it there first, then return.
 - When the owner picks or tunes something, write its values beside the choice (props, colours, timings): in `.design/params.json` once it exists (stage 07 on), in the stage artifact before that. A name alone comes back wrong: on the 서로AI test run the chosen dot ring came back with a sixth of its dots.
-- Keep `.design/owner-words.md`: the owner's own words, quoted exactly, by topic, added to as they come. Decisions that live only in conversation are lost to the next session and the next run.
+- Keep `.design/owner-words.md`: the owner's own words, quoted exactly, by topic, added to as they come. The soul stage creates it and seeds it from the supplied files (the **soul** skill, step 4). Keep each line's date, or its place in the source when there is no date (`[2026-12-06 #41]`; `maintainers/replay/scripts/owner-words.py` prints both), and keep lines in that order within a topic, so a line marked "(나중에 바꿈)" can still be read against what came before and after it. When a later line reverses an earlier one, tag the earlier `[superseded by #n]` (or `[superseded; replacement not recorded]`) and the later `[supersedes #m]`. Decisions that live only in conversation are lost to the next session and the next run.
 - The owner looks at previews in Claude's built-in browser first, and it does not behave like a web browser: it reports reduce motion when the Mac has it on and does not keep browser storage. A preview that works only in a web browser is broken. Run `component-sources/scripts/environments.js` on every page before showing it (`--production` on the built site); it must print SAME.
 - Ask one question at a time, and end a reply with at most one.
 - After each reply, the user should know three things without asking: what changed, what you decided on your own, and what you did not check.
@@ -124,7 +124,7 @@ Between gates, do not ask permission for reversible work. Make the choice, say w
 
 ## Recording taste
 
-`owner/taste.md` changes in one way only. When the owner, in their own words, rejects or chooses something that is about how they like things in general (not about this project's content), propose the entry to them in one line at the end of the stage: the section (**Turned down** or **Chosen**), the thing with its values, the project, the date and their words. Write it only after they say yes. A value that belongs to this project only (its colours, its words, its file paths, a part's exact props for this site) goes to `owner/projects/<project>.md` instead, with the same rule. Never write either file under a delegation, and never edit or remove an existing entry unless the owner asks.
+`owner/taste.md` changes in one way only. When the owner, in their own words, rejects or chooses something that is about how they like things in general (not about this project's content), propose the entry to them in one line at the end of the stage: the section (**Turned down** or **Chosen**), the thing with its values, the project, the date and their words. Write it only after they say yes. A value that belongs to this project only (its colours, its words, its file paths, a part's exact props for this site, a settled layout or nav behaviour such as how the nav changes on scroll) goes to `owner/projects/<project>.md` instead, with the same rule. Never write either file under a delegation, and never edit or remove an existing entry unless the owner asks.
 
 ## Principles
 
@@ -143,9 +143,13 @@ Starting any subagent → the first line of its brief is `Read <path>/worker.md 
 
 Give each subagent its own output folder and file pointers, not pasted context. You own every subagent's output. Read it yourself before you report on it.
 
+No subagent tool in this environment → do the units one at a time in this session under the **diverge** skill's isolation rule (step 4, Without subagents): each from its brief file and plan line only, never from a sibling's folder. Say in the stage's reply that it costs roughly as many times the wall time as there are units, and write the order each was made in in its rationale.
+
 ## Project files
 
 Everything the run produces lives under `.design/` in the project, except `DESIGN.md` at the project root. `.design/soul.md` and `.design/raw/` can hold private material. Before the first commit, ask the user whether they belong in version control.
+
+When a skill's step says to commit (component-sources setup, converge rounds) and the owner has not yet approved a first commit, or the run is a test or delegated run whose brief does not ask for commits: commit nothing. Write what would have been committed (the files, one line each) in the stage's `note` and leave the files in the working tree. A delegation never covers a commit the owner has not asked for.
 
 ## Writing the reply
 

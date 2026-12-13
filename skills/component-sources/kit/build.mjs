@@ -1,7 +1,8 @@
 // Two modes.
 // One page (variations, boards, previews): <dir>/src/main.tsx (+ every CSS it imports) -> <dir>/index.html, one file
 // that opens from disk, images and JS inlined.
-//   node build.mjs <variation-dir> [--title "..."] [--production] [--tune] [--kit <dir>] [--lang ko]
+//   node build.mjs <variation-dir> [--title "..."] [--production] [--tune] [--kit <dir>] [--lang ko] [--board]
+//   --board marks a page that is not a site page (the component board): <meta name="dm-page" content="board">.
 // A site (the real, multi-page site): each page gets its own JS and CSS; the packages every page uses are one shared
 // vendor file; each image is written once.
 //   node build.mjs --site <dir> [--out <dir>/site] [--production] [--tune] [--logo <logo kit dir>] [--url https://…/]
@@ -30,12 +31,18 @@ import { createHash } from "node:crypto"
 import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, rmSync, statSync, copyFileSync } from "node:fs"
 import { join, resolve, dirname, relative, basename, extname, sep } from "node:path"
 import { kitDirFor, ensureKit, kitRequire, addPackages, readConfig, findDesignDir } from "./deps.mjs"
+import { PREVIEW_MOTION } from "./preview-head.mjs"
 
 const args = process.argv.slice(2)
 const VALUED = ["--title", "--site", "--out", "--logo", "--url", "--kit", "--lang"]
 const opt = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined)
 const production = args.includes("--production")
 const tune = !production || args.includes("--tune")
+// --board: a page that is not a site page (the component board, a moodboard sheet). It carries
+// <meta name="dm-page" content="board">, so the checks (layout-audit's check-all.js) can tell it from a site page and
+// leave out what only a site page must pass (sections, the content map's strings) instead of reading it as home.
+const board = args.includes("--board")
+if (board && opt("--site")) { console.error("--board is for one page (the component board), not --site"); process.exit(1) }
 const kit = dirname(new URL(import.meta.url).pathname)
 const scroll = resolve(kit, "../../scrolling/library/src/scroll.tsx")
 const scrollCss = readFileSync(resolve(kit, "../../scrolling/library/src/scroll.css"), "utf8")
@@ -67,7 +74,7 @@ const scrollTriggerPlugin = {
   },
 }
 
-// shadcn/ui writes imports as "@/components/ui/button" and "@/lib/utils": "@/" is the page's own src/ folder, then
+// shadcn/ui writes imports as "@/components/ui/button" (its new-york-v4 parts import cn from the npm package "cn"; older ones "@/lib/utils"): "@/" is the page's own src/ folder, then
 // the project's shadcn snapshot (.design/components/vendor/shadcn, written by fetch.mjs).
 const shadcnVendor = join(vendorDir, "shadcn")
 const srcRootOf = (from) => { for (let d = from; d !== dirname(d); d = dirname(d)) if (basename(d) === "src") return d; return join(dir, "src") }
@@ -122,10 +129,13 @@ const common = {
 const PLUGINS = [scrollTriggerPlugin, shadcnAliasPlugin, tailwindPlugin]
 const IMG = [".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".svg", ".ico", ".woff", ".woff2"]
 
-// Previews show full motion even where the browser reports reduce motion (Claude's built-in browser does when the
-// Mac has it on), on every preview page, with or without the tuning panel. ?motion=reduced shows the visitor's view.
-// The real setting stays at window.__dmRealMatchMedia for the panel's diagnostics. --production leaves it alone.
-const PREVIEW_MOTION = `<script>(function(){if(/[?&]motion=reduced\\b/.test(location.search))return;var r=window.matchMedia.bind(window);window.__dmRealMatchMedia=r;window.matchMedia=function(q){if(!/prefers-reduced-motion:\\s*reduce/.test(q))return r(q);return{matches:false,media:q,onchange:null,addEventListener:function(){},removeEventListener:function(){},addListener:function(){},removeListener:function(){},dispatchEvent:function(){return false}}}})()</script>`
+// Cascade layers rank by the order they are first declared, so the order of imports used to decide whether Tailwind's
+// preflight (layer base) beat Astryx's own layers: astryx.css imported before "@vendor/shadcn/theme.css" made every
+// Astryx button bare text (서로AI run 3, 2026-12). Every page, one-page or --site, now declares this order before any
+// stylesheet: resets and themes lowest, the libraries' own layers above Tailwind's preflight, Tailwind's components
+// and utilities on top. Import order no longer matters. A layer not named here follows in the page's own order.
+const LAYER_ORDER = ["ui-sdk", "reset", "theme", "base", "astryx-base", "astryx-theme", "components", "utilities"]
+// PREVIEW_MOTION (kit/preview-head.mjs): previews show full motion even where the browser reports reduce motion.
 // Previews opened with ?back=<url> (the gallery's links) show a small bar back to it. Only relative, file: and http(s)
 // addresses are followed. Built into every preview, so the gallery never edits a variation's files.
 const BACK_TEXT = { ko: "← 목록으로", en: "← Back to the list" }
@@ -144,7 +154,7 @@ if (!siteDir) {
   // Inlined into <script>, so "</script" inside the bundle (React has it as a string) must not end the element.
   const js = res.outputFiles.find((f) => f.path.endsWith(".js"))?.text.replace(/<\/script/gi, "<\\/script") || ""
   const css = res.outputFiles.filter((f) => f.path.endsWith(".css")).map((f) => f.text).join("\n").replace(/<\/style/gi, "<\\/style")
-  const html = `<!doctype html><html lang="${esc(lang)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>html,body{margin:0}\n${scrollCss}\n${css}</style>${PREVIEW_HEAD}</head><body><div id="root"></div><script>${js}</script></body></html>`
+  const html = `<!doctype html><html lang="${esc(lang)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${board ? '<meta name="dm-page" content="board">' : ""}<title>${esc(title)}</title><style>@layer ${LAYER_ORDER.join(",")};\nhtml,body{margin:0}\n${scrollCss}\n${css}</style>${PREVIEW_HEAD}</head><body><div id="root"></div><script>${js}</script></body></html>`
   writeFileSync(join(dir, "index.html"), html)
   console.log(`wrote ${join(dir, "index.html")}, ${(html.length / 1024).toFixed(0)} KB (packages from ${kitDir})`)
   process.exit(0)
@@ -232,12 +242,49 @@ const assetPlugin = {
 const banner = { js: `var __dmBase=(function(){var s=document.currentScript;return s&&s.src?s.src.replace(/[^/]*$/,""):"assets/"})();function __dmAsset(n){return __dmBase+n}` }
 const siteBuild = (o) => build({ ...common, outdir: join(out, "assets"), assetNames: "[name]-[hash]", loader: Object.fromEntries(IMG.map((e) => [e, "file"])), banner, ...o })
 
+// Cascade layers rank by the order they are first declared. A site build links the shared package sheets (vendor CSS,
+// e.g. astryx.css) before the page's own CSS, so without a declaration the link order would set the layer order
+// (서로AI run 3, 2026-12: Tailwind's preflight then beat Astryx's layers in the site and not in the variations). Each
+// page gets one <style>@layer …;</style> before its stylesheets: LAYER_ORDER, then any other layer the page's CSS
+// declares, in the page's own import order. Unlayered rules still follow link order: shared package sheets first.
+function layerOrder(css) {
+  const names = [], stack = []
+  let i = 0
+  while (i < css.length) {
+    const c = css[i]
+    if (c === "\\") { i += 2; continue } // an escaped character (\" \{ \}) is never a quote or a brace
+    if (c === '"' || c === "'") { let j = i + 1; while (j < css.length && css[j] !== c && css[j] !== "\n") j += css[j] === "\\" ? 2 : 1; i = j + 1; continue }
+    if (c === "/" && css[i + 1] === "*") { const j = css.indexOf("*/", i + 2); i = j < 0 ? css.length : j + 2; continue }
+    if (c === "{") { stack.push(null); i++; continue }
+    if (c === "}") { stack.pop(); i++; continue }
+    if (c === "@" && css.startsWith("@layer", i) && /[\s{]/.test(css[i + 6] ?? "")) {
+      // the prelude up to its { or ;, comments left out (`@layer /* note */ base;`)
+      let j = i + 6, prelude = ""
+      while (j < css.length && css[j] !== "{" && css[j] !== ";") {
+        if (css[j] === "/" && css[j + 1] === "*") { const k = css.indexOf("*/", j + 2); j = k < 0 ? css.length : k + 2; prelude += " "; continue }
+        prelude += css[j++]
+      }
+      if (j >= css.length) break
+      const nested = stack.some((x) => x !== null) // inside another layer: a sublayer, ordered within its parent
+      const list = prelude.split(",").map((x) => x.trim()).filter(Boolean)
+      if (!nested) for (const n of list) { const top = n.split(".")[0]; if (/^[\w-]+$/.test(top) && !names.includes(top)) names.push(top) }
+      if (css[j] === "{") stack.push(list[0] ?? "")
+      i = j + 1
+      continue
+    }
+    i++
+  }
+  return names
+}
+
 // Pass 1: which packages each page pulls in (from the bundle's own input list). Those used by every page are vendor.
 const pkgOf = (p) => { const m = p.split(/node_modules[\\/]/).pop(); return m.startsWith("@") ? m.split(/[\\/]/).slice(0, 2).join("/") : m.split(/[\\/]/)[0] }
+// The same pass also reads the order the page's CSS declares its cascade layers in, as a one-page build would see it.
 const used = []
 for (const p of pages) {
   const r = await build({ ...common, plugins: PLUGINS, entryPoints: [p.entry], outdir: "out", metafile: true, loader: Object.fromEntries(IMG.map((e) => [e, "empty"])) })
   used.push(new Set(Object.keys(r.metafile.inputs).filter((f) => /node_modules[\\/]/.test(f)).map(pkgOf)))
+  p.layers = layerOrder(r.outputFiles.filter((f) => f.path.endsWith(".css")).map((f) => f.text).join("\n"))
 }
 const vendor = new Set([...used[0]].filter((k) => used.every((s) => s.has(k))))
 
@@ -324,6 +371,7 @@ for (const p of pages) {
     // Share previews need an absolute address; without --url the relative one only works for local checks.
     have.has("og-image.png") && `<meta property="og:image" content="${esc(abs("assets/og-image.png"))}">`,
     have.has("og-image.png") && `<meta name="twitter:card" content="summary_large_image">`,
+    `<style>@layer ${[...LAYER_ORDER, ...p.layers.filter((n) => !LAYER_ORDER.includes(n))].join(",")};</style>`,
     `<link rel="stylesheet" href="${a}${files.base}">`,
     files.vendorCss && `<link rel="stylesheet" href="${a}${files.vendorCss}">`,
     p.css && `<link rel="stylesheet" href="${a}${p.css}">`,

@@ -10,7 +10,7 @@
 
 **Gate: human.** Show the analysis: what the references share and what to draw from each. Ask the user to confirm or correct the direction. Record the approval in `.design/state.json` only after the user says yes in this conversation.
 
-**If delegated:** when `delegation` in `.design/state.json` covers `03-moodboard`, follow Gates › delegated in the **yc-mode** skill instead of waiting: use only references the owner gave or named, read the direction from them, and shortlist parts against `owner/taste.md` and this project's note; a reference you found yourself is marked as yours and does not set the direction alone. Set the stage `approved` with `approved_by: "delegated"` and list each decision in its `note`.
+**If delegated:** when `delegation` in `.design/state.json` covers `03-moodboard`, follow Gates › delegated in the **yc-mode** skill instead of waiting: use only references the owner gave or named, read the direction from them, and shortlist parts against `owner/taste.md` and this project's note; a reference you found yourself is marked as yours and does not set the direction alone. When the records show the owner asked you to find candidates ("너가 후보 찾아서 링크 보내줘봐") and do not say which they kept, pick candidates that fit `owner/taste.md` and this project's note, mark each `[found, at the owner's request]`, and list them in the `note` for the owner to keep or strike. Set the stage `approved` with `approved_by: "delegated"` and list each decision in its `note`.
 
 **Reply:** what the artifact contains, each decision you made and why, and what you need from the user, if anything.
 

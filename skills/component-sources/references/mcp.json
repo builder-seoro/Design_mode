@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "shadcn": { "command": "npx", "args": ["shadcn@latest", "mcp"] },
-    "astryx": { "command": "npx", "args": ["-y", "@astryxdesign/cli", "mcp"] }
+    "shadcn": { "command": "npx", "args": ["-y", "shadcn@4.24.1", "mcp"] },
+    "astryx": { "command": "npx", "args": ["-y", "@astryxdesign/cli@0.7.23", "mcp"] }
   }
 }

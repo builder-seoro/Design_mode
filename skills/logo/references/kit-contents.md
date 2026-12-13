@@ -35,4 +35,4 @@ A stacked form is made only when the mark is long enough to need one.
 - Every form holds in one colour.
 - The colour, reverse, black and white variants are the same paths with different fills.
 - The mark has been looked at on each ground the site uses, including the accent colour.
-- Path counts are reasonable for inline use on a page.
+- Path counts are reasonable for inline use on a page. Not for the owner's kept files, which are not simplified: those are used through `<img>`, not inlined (the **logo** skill, Keeping the owner's files).
