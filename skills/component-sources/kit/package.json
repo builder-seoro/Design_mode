@@ -7,11 +7,12 @@
     "build": "node build.mjs"
   },
   "dependencies": {
+    "@gsap/react": "^2.1.2",
     "@ui-sdk/core": "0.1.0-beta.25",
     "@ui-sdk/react": "0.1.0-beta.25",
+    "gsap": "3.13.0",
     "react": "19.2.0",
-    "react-dom": "19.2.0",
-    "gsap": "3.13.0"
+    "react-dom": "19.2.0"
   },
   "devDependencies": {
     "esbuild": "0.25.10"

@@ -4,6 +4,9 @@
 //   (optional third argument: plain names shown to the owner, { count: "점 개수" })
 //   <Antigravity {...bg} />   ...   <TunePanel />   (once, anywhere)
 // Schema: [value, min, max, step] slider · "#rrggbb" colour · boolean switch · [value, [options]] choice · string text.
+// Production builds (build.mjs --production) leave the panel out: useTune returns the values in the code and never
+// touches storage, and TunePanel renders nothing. Write tuned values into the code (the schema's first value) before
+// building the site; build.mjs --production --tune makes a separate tuning copy with the panel.
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react"
 import { Slider, SliderControl, SliderIndicator, SliderThumb, SliderTrack } from "@ui-sdk/react/slider"
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch"
@@ -23,11 +26,16 @@ const systemReduces = () => !!realMatchMedia && realMatchMedia(RM).matches
 // Claude's built-in browser reports reduce motion when the Mac has it on. ?motion=reduced shows what visitors with
 // that setting see. A production build (kit/build.mjs --production) never overrides the visitor's setting.
 declare const __DM_PREVIEW__: boolean
+declare const __DM_TUNE__: boolean
 const PREVIEW = typeof __DM_PREVIEW__ === "undefined" ? true : __DM_PREVIEW__
+// Whether this build carries the panel: previews do; a production build only with build.mjs --production --tune.
+// Without it useTune returns the values written in the code and never reads or writes storage: a visitor's browser
+// that once held panel values (same path, same origin) must not change the live site (서로AI run 2, 2026-12-12).
+const TUNE = typeof __DM_TUNE__ === "undefined" ? PREVIEW : __DM_TUNE__
 const inUrl = typeof location !== "undefined" && /[?&]motion=full\b/.test(location.search)
 const askedReduced = typeof location !== "undefined" && /[?&]motion=reduced\b/.test(location.search)
 let ignoring = inUrl
-try { ignoring = ignoring || localStorage.getItem(IGNORE_KEY) === "1" } catch {}
+if (TUNE) try { ignoring = ignoring || localStorage.getItem(IGNORE_KEY) === "1" } catch {}
 if (PREVIEW && !askedReduced) ignoring = true
 if (!PREVIEW && !inUrl) ignoring = false
 if (ignoring && realMatchMedia) {
@@ -53,7 +61,7 @@ type Choice = [string, string[]]
 type Spec = Num | Choice | string | boolean
 type Schema = Record<string, Spec>
 
-const KEY = "design-mode-tune:" + location.pathname
+const KEY = "design-mode-tune:" + (typeof location !== "undefined" ? location.pathname : "")
 const isNum = (s: Spec): s is Num => Array.isArray(s) && typeof s[0] === "number"
 const isChoice = (s: Spec): s is Choice => Array.isArray(s) && Array.isArray(s[1])
 const initial = (s: Spec) => (Array.isArray(s) ? s[0] : s)
@@ -61,14 +69,20 @@ const initial = (s: Spec) => (Array.isArray(s) ? s[0] : s)
 const schemas: Record<string, Schema> = {}
 const labels: Record<string, Record<string, string>> = {}
 let values: Record<string, Record<string, unknown>> = {}
-try { values = JSON.parse(localStorage.getItem(KEY) || "{}") } catch { values = {} }
+if (TUNE) try { values = JSON.parse(localStorage.getItem(KEY) || "{}") } catch { values = {} }
 const subs = new Set<() => void>()
 let version = 0
-const emit = () => { version++; try { localStorage.setItem(KEY, JSON.stringify(values)) } catch {} ; subs.forEach((f) => f()) }
+const emit = () => { version++; if (TUNE) try { localStorage.setItem(KEY, JSON.stringify(values)) } catch {} ; subs.forEach((f) => f()) }
 const subscribe = (f: () => void) => (subs.add(f), () => subs.delete(f))
 const snap = () => version
 
 export function useTune<T = Record<string, any>>(part: string, schema: Schema, names: Record<string, string> = {}): T {
+  if (!TUNE) {
+    // Always the values written in the code, so a part keyed on JSON.stringify(t) never restarts.
+    const out: Record<string, unknown> = {}
+    for (const [k, s] of Object.entries(schema)) out[k] = initial(s)
+    return out as T
+  }
   labels[part] = names
   useSyncExternalStore(subscribe, snap)
   if (!schemas[part]) schemas[part] = schema
@@ -206,7 +220,7 @@ const partName = (p: string) => PART_NAMES[p] ?? p
 
 // What this browser reports, for when a part reacts in one browser and not in another.
 let lastPointer = "—"
-if (typeof window !== "undefined") window.addEventListener("pointermove", (e) => { lastPointer = e.pointerType || "?" }, { passive: true })
+if (TUNE && typeof window !== "undefined") window.addEventListener("pointermove", (e) => { lastPointer = e.pointerType || "?" }, { passive: true })
 function diagnose() {
   const mm = realMatchMedia ?? window.matchMedia.bind(window)
   let webgl = "없음"
@@ -290,6 +304,10 @@ const css = `
 /* ───────────── panel ───────────── */
 
 export function TunePanel() {
+  return TUNE ? <Panel /> : null
+}
+
+function Panel() {
   useSyncExternalStore(subscribe, snap)
   const [open, setOpen] = useState(false)
   const parts = Object.keys(schemas)
