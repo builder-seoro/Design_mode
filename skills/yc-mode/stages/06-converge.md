@@ -7,7 +7,7 @@
 1. Read the **converge** skill in full and copy its steps into the todo list under this stage.
 2. Run phase 6a: the base, the grafts, and the home page plus one inner page settled with the owner. Record `"phase": "6b"` on this stage in `.design/state.json` when the owner says those two are settled. A one-page site has only 6a.
 3. Run phase 6b for a multi-page site: the remaining pages from the two settled ones, with the **page-sessions** skill when there are many or large pages.
-4. Confirm the exit artifact: `.design/converge.md`.
+4. Confirm the exit artifact: `.design/converge.md`. Client files not yet supplied stay slots, as in the variations, and are on its **Left for build** list.
 
 **Gate: human.** Show the converged design and the synthesis note. Ask the user to approve it as the direction for the real build. Record the approval in `.design/state.json` only after the user says yes in this conversation.
 

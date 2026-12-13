@@ -1,6 +1,6 @@
 # Example variation
 
-The test that proved the kit: React Bits Aurora, PillNav, BlurText and SplitText, an Astryx Button, the Scroll component and PageScroll, dark and light.
+The test that proved the kit: React Bits Aurora, PillNav, BlurText and SplitText, an Astryx Button, the Scroll component and PageScroll, two `AssetSlot`s (one missing, one with `src`), dark and light.
 PillNav gets `activeHref={activeHrefFor(items)}` (from `@design-mode/site`), so no item is marked current on a page the menu does not list; SplitText sits below the first screen and must play when the page is scrolled to it inside PageScroll.
 React Bits source is not kept here (its licence forbids redistributing the parts on their own), and nothing is built or installed inside the pack. Copy this folder into a project (or any scratch folder with a `.design/` beside it), then from that copy:
 

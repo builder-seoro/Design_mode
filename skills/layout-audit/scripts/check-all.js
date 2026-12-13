@@ -4,7 +4,8 @@
 // --allow-unbuilt passed to interactions.js: links marked data-unbuilt (routes a diverge variation leaves for converge)
 //                print UNBUILT instead of BROKEN. Diverge only; refused with --production.
 // Scripts: layout, stray-lines, interactions, contrast, content (when a content map is found: --map, else
-//   .design/content-map.md above the pages or the working folder), ../../scrolling/scripts/scrollers.js,
+//   .design/content-map.md above the pages or the working folder), assets (when .design/assets.md is found beside that map or the same way; its
+//   MISSING-ASSET lines fail only with --production, for assets marked required for launch, as do UNMAPPED and LABEL), ../../scrolling/scripts/scrollers.js,
 //   ../../component-sources/scripts/environments.js, and on home and landing pages only sections and
 //   ../../motion/scripts/flick.js.
 // --homes LIST   the home and landing pages, comma-separated (pages not in the set are added for those two scripts).
@@ -59,6 +60,18 @@ if (!mapFile) {
     if (d === path.dirname(d)) break;
   }
 }
+// the asset list (.design/assets.md beside the content map, else found as the map is): assets.js lists missing client files, failing only with
+// --production for an asset the list marks required for launch
+const assetsFile = (() => {
+  if (mapFile) { const f = path.join(path.dirname(mapFile), "assets.md"); return fs.existsSync(f) ? f : null }
+  const starts = [process.cwd(), ...pages.filter((p) => !/^https?:/.test(p)).map((p) => path.dirname(path.resolve(p)))];
+  for (const s of starts) for (let d = s; ; d = path.dirname(d)) {
+    const f = path.join(d, ".design", "assets.md");
+    if (fs.existsSync(f)) return f;
+    if (d === path.dirname(d)) break;
+  }
+  return null;
+})();
 // pages that are not site pages: --not-site, or <meta name="dm-page" content="…"> (anything but "site") in a local file
 const same = (a, b) => (/^https?:/.test(a) ? a === b : path.resolve(a) === path.resolve(b));
 const notSiteList = (notSiteArg || "").split(",").map((s) => s.trim()).filter(Boolean);
@@ -96,6 +109,8 @@ const SCRIPTS = [
   { name: "stray-lines", file: path.join(HERE, "stray-lines.js"), fail: /^\d+\/\d+ /, cost: 3 },
   { name: "sections", file: path.join(HERE, "sections.js"), fail: /^SHORT /, cost: 3, only: homes },
   { name: "flick", file: path.join(HERE, "../../motion/scripts/flick.js"), fail: /^MOVES /, cost: 4, only: homes },
+  // one run over every site page (a row no page renders is missing), reported under the first
+  { name: "assets", file: path.join(HERE, "assets.js"), pre: [...(production ? ["--production"] : []), "--map", assetsFile], post: sitePages.slice(1), fail: production ? /^(UNMAPPED |LABEL |MISSING-ASSET .*required for launch$)/ : /(?!)/, cost: 1, skip: !assetsFile || !sitePages.length, only: sitePages.slice(0, 1) },
   { name: "content", file: path.join(HERE, "content.js"), post: mapFile ? ["--map", mapFile] : null, fail: /^(MISSING|NEVER|UNINDEXED|BROKEN) /, cost: 2, skip: !mapFile, only: sitePages },
 ].filter((s) => !s.skip);
 
@@ -189,6 +204,7 @@ jobs.sort((a, b) => b.s.cost - a.s.cost);
   if (notSite.size) console.log(`not site pages (no home checks, no content, no pager expected): ${[...notSite].join(", ")}`);
   console.log(`homes: ${homes.length ? homes.join(", ") : "none"}${pagerPreset ? "; section-pager preset on (environments --pager on site pages)" : ""}${noRerun ? "; no re-run" : `; ${reruns.size} failing run${reruns.size === 1 ? "" : "s"} re-run`}`);
   if (!mapFile) console.log("content       not run: no content map found (--map)");
+  if (!assetsFile) console.log("assets        not run: no .design/assets.md found");
   console.log(`raw output: ${outDir}`);
   if ([...fails.values()].some((l) => l.length)) process.exitCode = 1;
 })();
