@@ -3,25 +3,59 @@
 //   Reveal        a section's pieces rise, sharpen and fade in as it arrives (anything that should not just appear).
 // Both work on the page (default) or inside any scrolling element (`container`). Under prefers-reduced-motion the
 // pager still moves, shorter and plainer (the owner's call); Reveal simply shows. Nothing is ever left hidden.
-import { useEffect } from "react"
+// Defaults and curves live in ./defaults.ts (one source for this file, the tuning panel and the library page).
+// The page scroller: PageScroll (skills/scrolling) announces its viewport with a "pagescroll:change" event on window;
+// both parts follow it, so they rebind when PageScroll mounts after them or the pointer type changes.
+import { useEffect, useState } from "react"
 import gsap from "gsap"
 import { ScrollTrigger } from "gsap/ScrollTrigger"
 import { ScrollToPlugin } from "gsap/ScrollToPlugin"
+import { PAGER_DEFAULTS, REVEAL_DEFAULTS, PAGE_SCROLL_EVENT, SCROLL_SCENE_SELECTOR } from "./defaults"
+
+export * from "./defaults"
 
 gsap.registerPlugin(ScrollTrigger, ScrollToPlugin)
+// Hand ScrollTrigger to PageScroll (skills/scrolling scroll.tsx), so window-watching parts (React Bits SplitText…) follow
+// its viewport on any page that has a motion part, in any bundler. GSAP never puts it on window from an ES module.
+// The explicit wiring, bindScrollTrigger(ScrollTrigger) from scroll.tsx, does the same without this file.
+if (typeof window !== "undefined") {
+  const w = window as unknown as { __dmScrollTrigger?: unknown; __dmOnScrollTrigger?: (st: unknown) => void }
+  w.__dmScrollTrigger ??= ScrollTrigger
+  w.__dmOnScrollTrigger?.(ScrollTrigger)
+}
 
 /* ───────────── shared ───────────── */
 
 type Root = HTMLElement | null | undefined
 const reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches
 /** The page's scroller: the PageScroll viewport if the page uses one, otherwise the window (null). */
-const pageScroller = (): HTMLElement | null => document.querySelector('[data-page-scroll] [data-slot="scroll-area-viewport"]')
+const pageScroller = (): HTMLElement | null =>
+  typeof document === "undefined" ? null : document.querySelector('[data-page-scroll] [data-slot="scroll-area-viewport"]')
+/** The page scroller, kept current: re-read whenever PageScroll announces a change (late mount, pointer type change). */
+export function usePageScroller(): HTMLElement | null {
+  const [el, setEl] = useState<HTMLElement | null>(pageScroller)
+  useEffect(() => {
+    const on = (e: Event) => setEl((e as CustomEvent<{ viewport?: HTMLElement | null }>).detail?.viewport ?? pageScroller())
+    window.addEventListener(PAGE_SCROLL_EVENT, on)
+    setEl(pageScroller()) // PageScroll may have committed between this part's render and this effect
+    return () => window.removeEventListener(PAGE_SCROLL_EVENT, on)
+  }, [])
+  return el
+}
+/** Inside a scroll scene (or with one filling the middle of the screen), the scene owns wheel, touch and keys. */
+const sceneOwns = (from: EventTarget | null, H: number, el: HTMLElement | null) => {
+  if (from instanceof Element && from.closest(SCROLL_SCENE_SELECTOR)) return true
+  const top = el ? el.getBoundingClientRect().top : 0
+  for (const s of Array.from(document.querySelectorAll(SCROLL_SCENE_SELECTOR))) {
+    const r = s.getBoundingClientRect()
+    if (r.top - top <= H * 0.5 && r.bottom - top >= H * 0.5) return true
+  }
+  return false
+}
 const sectionsIn = (root: Root, selector: string) =>
   (Array.from((root ?? document).querySelectorAll(selector)) as HTMLElement[]).filter((s) => !s.parentElement?.closest(selector) && !s.closest("footer"))
 
 /* ───────────── SectionPager ───────────── */
-
-export const PAGER_EASES = ["expo.out", "power3.out", "back.out(1.3)", "power4.inOut", "expo.inOut", "sine.inOut"] as const
 
 export type SectionPagerProps = {
   /** What counts as a section. */
@@ -51,7 +85,11 @@ export type SectionPagerProps = {
 // - An ease that starts slowly reads as lag after the hand has moved, so the default starts at once.
 // - A gesture that starts as reading inside a tall section stays reading; it never turns into a jump mid-flick.
 // - Touch is decided on release by distance or flick speed.
-export function SectionPager({ selector = "section", container, duration: baseDuration = 0.85, ease: baseEase = "expo.out", threshold = 50, quiet = 220, squash: baseSquash = 0, reducedMotion = "soften" }: SectionPagerProps) {
+// - A [data-scroll-scene] region (the scroll-scene skill) owns its input: inside it, or while one fills the middle of
+//   the screen, the pager does nothing and the scene's own snapping runs. The pager glides to a scene's top like any
+//   section and takes over again once the scene has scrolled past the middle of the screen.
+export function SectionPager({ selector = "section", container, duration: baseDuration = PAGER_DEFAULTS.duration, ease: baseEase = PAGER_DEFAULTS.ease, threshold = PAGER_DEFAULTS.threshold, quiet = PAGER_DEFAULTS.quiet, squash: baseSquash = PAGER_DEFAULTS.squash, reducedMotion = "soften" }: SectionPagerProps) {
+  const page = usePageScroller()
   useEffect(() => {
     // The owner wants the move shown to everyone; people who asked for less motion get a shorter, plainer glide.
     const soft = reduced() && reducedMotion === "soften"
@@ -59,7 +97,7 @@ export function SectionPager({ selector = "section", container, duration: baseDu
     const duration = soft ? Math.min(baseDuration, 0.45) : baseDuration
     const ease = soft ? "power2.out" : baseEase
     const squash = soft ? 0 : baseSquash
-    const el = container ?? pageScroller()
+    const el = container ?? page
     const target: HTMLElement | Window = el ?? window
     const Y = () => (el ? el.scrollTop : scrollY)
     const H = () => (el ? el.clientHeight : innerHeight)
@@ -107,6 +145,7 @@ export function SectionPager({ selector = "section", container, duration: baseDu
       lastWheel = now
       clearTimeout(quietTimer); quietTimer = window.setTimeout(endGesture, quiet)
       if (moving || locked) { e.preventDefault(); return }
+      if (sceneOwns(e.target, H(), el)) { mode = "native"; return }
       if (mode === null) mode = innerCanScroll(e.target, dir) || targetFor(dir) === null ? "native" : "page"
       if (mode === "native") return
       const y = targetFor(dir); if (y === null) return
@@ -121,13 +160,14 @@ export function SectionPager({ selector = "section", container, duration: baseDu
       const dir = ["ArrowDown", "PageDown"].includes(e.key) || (e.key === " " && !e.shiftKey) ? 1 : ["ArrowUp", "PageUp"].includes(e.key) || (e.key === " " && e.shiftKey) ? -1 : 0
       if (!dir) return
       if (moving) { e.preventDefault(); return }
+      if (sceneOwns(t, H(), el)) return
       const y = targetFor(dir); if (y === null) return
       e.preventDefault(); go(y, dir)
     }
     const tstart = (e: TouchEvent) => {
       touchY = e.touches[0].clientY; touchT = performance.now()
       const secs = list(), s = secs[current(secs)]
-      touchPaging = !!s && s.offsetHeight <= H() * 1.15 && !innerCanScroll(e.target, 1) && !innerCanScroll(e.target, -1)
+      touchPaging = !!s && s.offsetHeight <= H() * 1.15 && !innerCanScroll(e.target, 1) && !innerCanScroll(e.target, -1) && !sceneOwns(e.target, H(), el)
     }
     const tmove = (e: TouchEvent) => { if (moving || touchPaging) e.preventDefault() }
     const tend = (e: TouchEvent) => {
@@ -135,6 +175,7 @@ export function SectionPager({ selector = "section", container, duration: baseDu
       const d = touchY - e.changedTouches[0].clientY, v = Math.abs(d) / Math.max(1, performance.now() - touchT)
       if (Math.abs(d) < 40 && v < 0.5) return
       const dir = Math.sign(d)
+      if (sceneOwns(e.target, H(), el)) return
       if (!touchPaging && innerCanScroll(e.target, dir)) return
       const y = targetFor(dir); if (y !== null) go(y, dir)
     }
@@ -152,7 +193,7 @@ export function SectionPager({ selector = "section", container, duration: baseDu
       on.removeEventListener("touchend", tend as EventListener)
       window.removeEventListener("keydown", key)
     }
-  }, [selector, container, baseDuration, baseEase, threshold, quiet, baseSquash, reducedMotion])
+  }, [selector, container, page, baseDuration, baseEase, threshold, quiet, baseSquash, reducedMotion])
   return null
 }
 
@@ -187,10 +228,11 @@ function pieces(section: Element): HTMLElement[] {
   return out
 }
 
-export function Reveal({ selector = "section", container, rise = 36, blur = 8, stagger = 0.08, duration = 0.9, depart = false }: RevealProps) {
+export function Reveal({ selector = "section", container, rise = REVEAL_DEFAULTS.rise, blur = REVEAL_DEFAULTS.blur, stagger = REVEAL_DEFAULTS.stagger, duration = REVEAL_DEFAULTS.duration, depart = REVEAL_DEFAULTS.depart }: RevealProps) {
+  const page = usePageScroller()
   useEffect(() => {
     if (reduced()) return
-    const scroller = container ?? pageScroller() ?? undefined
+    const scroller = container ?? page ?? undefined
     const ctx = gsap.context(() => {
       const secs = sectionsIn(scroller, scroller ? selector : "body " + selector)
       secs.forEach((s, i) => {
@@ -211,6 +253,6 @@ export function Reveal({ selector = "section", container, rise = 36, blur = 8, s
       document.fonts?.ready.then(() => ScrollTrigger.refresh())
     })
     return () => ctx.revert()
-  }, [selector, container, rise, blur, stagger, duration, depart])
+  }, [selector, container, page, rise, blur, stagger, duration, depart])
   return null
 }

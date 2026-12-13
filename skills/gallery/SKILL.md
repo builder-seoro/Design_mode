@@ -18,12 +18,12 @@ An internal tool, not part of the site. Apply the **principle-build-disposable-t
 
 Copy these into the todo list before you start.
 
-1. Build one page at `.design/gallery/index.html` that shows every variation as a cover: a screenshot of its first screen at desktop and phone width, its number, a short name, and the parts it was built from (from its `rationale.md`). Clicking a cover opens that variation's own page, the real HTML, not a picture. Each variation page gets a fixed "back to the list" button. Each also carries its tuning panel ("조정") from the **component-sources** kit, and the gallery says so in one line.
-2. Add a way to open each variation at full size and step to the next and previous.
-3. Add pinning. Pinned variations move to the top.
-4. Persist pins and the user's notes to `.design/pins.json`.
+1. Build the gallery with the kit's template, from the project: `node <pack>/skills/component-sources/kit/gallery.mjs .design --shots`. It writes `.design/gallery/index.html`: every built variation as a cover (its first screen at desktop and phone width, taken with Playwright by `--shots`; without it, whatever is in `.design/gallery/covers/`), its number, the short name from its `rationale.md` heading, and the parts from its `| Role | Part |` table. Clicking a cover opens the variation's own page, the real HTML, with `?back=<gallery>`: every preview built by `kit/build.mjs` shows a "back to the list" bar for that address, so the gallery never edits a variation's files and a rebuild keeps the bar. Each variation also carries its tuning panel from the kit, and the gallery says so in one line.
+2. "Full size" shows a variation inside the gallery with previous and next; "open page" opens it on its own.
+3. Pinning: pinned variations move to the top; each card has a note box and the parts list as tick boxes ("which parts were liked").
+4. Pins, notes and liked parts live in the gallery's address (`#s=…`), so they survive a reload and the trip to a variation and back even in Claude's built-in browser, which blocks storage; storage is only a convenience where it works. A page cannot write `.design/pins.json` itself: "JSON 복사" gives the text (shown to select when the clipboard is blocked); the owner pastes it into the chat and you write it to `.design/pins.json`, adding their words. "붙여 넣기" loads a saved JSON back. Do not patch the generated page; change `kit/gallery.mjs` if it lacks something, so every run gets it.
 5. Before publishing, run `skills/component-sources/scripts/environments.js` on every variation page and fix any DIFFERS line: the owner opens these in Claude's built-in browser, which reports reduce motion and blocks storage.
-6. Publish the gallery and the variation pages together at one address (an artifact with each variation as a file beside it), so the owner opens one link on a laptop or a phone. Never show variations as a pasted screenshot sheet. Wait for them to pin.
+6. Publish the gallery and the variation pages together at one address (an artifact with each variation as a file beside it, the same relative paths as on disk: `gallery/index.html`, `gallery/covers/…`, `variations/<id>/index.html`), so the owner opens one link on a laptop or a phone. Never show variations as a pasted screenshot sheet. Wait for them to pin.
 7. Ask what they liked in each pin and record their words in `.design/pins.json`, including which parts they liked.
 
 ## Outputs
@@ -36,4 +36,5 @@ Copy these into the todo list before you start.
 Each of these comes from the run named beside it.
 
 - **Let the user pin by section.** seoro-company-site: no variation was chosen whole. The owner pinned one for the loop and services, another for the opening, a third for motion. The pins file recorded which part of each was wanted, and convergence started from that.
+- **Pins live where the owner's browser can keep them.** design-mode review, 2026-12-13: the owner reviews in Claude's built-in browser, which blocks storage, and a static page cannot write `.design/pins.json`; each run also patched a back button into the variation files, which the next rebuild removed. The kit's template keeps pins in the address and exports JSON, and the back bar comes with every preview build. Tested with storage blocked: a pin and a note survived a reload and a round trip through a variation and its back bar.
 - **Covers that open the real page.** seoro-company-site, replay test 2026-12-11: the variations were first shown as one screenshot sheet. The owner asked for a gallery of covers where a click opens each variation's own page.

@@ -13,6 +13,7 @@ The user does not need to know why they like a reference. Read the pattern for t
 ## Inputs
 
 - `.design/content-map.md`
+- `owner/taste.md` at the root of this pack, and this project's note under `owner/projects/` if there is one. Another project's note is not read: its colours and props are not this project's.
 - References from the user: image boards, screenshots, or URLs of sites they like.
 
 ## Steps

@@ -1,12 +1,16 @@
 import { useState } from "react"
-import { SectionPager, Reveal, PAGER_EASES } from "../../../skills/motion/src/motion"
+import { SectionPager, Reveal, PAGER_EASES, PAGER_DEFAULTS, REVEAL_DEFAULTS, PAGER_DURATION_RANGE } from "../../../skills/motion/src/motion"
 import { MiniSite } from "./motion-demo"
 import type { Entry } from "./types"
 
 declare const __MOTION_TSX__: string
+declare const __MOTION_DEFAULTS_TS__: string
 declare const __GSAP_VERSION__: string
 
-const files = () => [{ path: "components/motion.tsx", lang: "tsx", code: __MOTION_TSX__.trim() }]
+const files = () => [
+  { path: "components/motion.tsx", lang: "tsx", code: __MOTION_TSX__.trim() },
+  { path: "components/defaults.ts", lang: "ts", code: __MOTION_DEFAULTS_TS__.trim() },
+]
 const install = () => `npm install gsap@${__GSAP_VERSION__}`
 const deps = () => ({ gsap: __GSAP_VERSION__, react: ">=18" })
 const attrs = (s: Record<string, any>, d: Record<string, any>) =>
@@ -14,7 +18,8 @@ const attrs = (s: Record<string, any>, d: Record<string, any>) =>
 
 /* ───────────── Section pager ───────────── */
 
-const PAGER = { duration: 0.85, ease: "expo.out", threshold: 50, quiet: 220, squash: 0 }
+// Defaults come from skills/motion/src/defaults.ts, the one source the parts and the tuning panel also read.
+const PAGER: Record<string, any> = { ...PAGER_DEFAULTS }
 
 function PagerDemo({ s }: { s: Record<string, any> }) {
   const [root, setRoot] = useState<HTMLElement | null>(null)
@@ -29,7 +34,7 @@ export const sectionPager: Entry = {
   keywords: "section pager 섹션 이동 풀페이지 fullpage snap 쫀득 모션 scroll",
   defaults: PAGER,
   controls: [
-    { key: "duration", kind: "slider", min: 0.3, max: 1.8, step: 0.05, unit: "s", label: "duration · 넘어가는 시간" },
+    { key: "duration", kind: "slider", min: PAGER_DURATION_RANGE[0], max: PAGER_DURATION_RANGE[1], step: PAGER_DURATION_RANGE[2], unit: "s", label: "duration · 넘어가는 시간" },
     { key: "ease", kind: "seg", options: PAGER_EASES.map((e) => [e, e.replace(/\(.*\)/, "")] as [string, string]), label: "ease · 움직임 곡선" },
     { key: "threshold", kind: "slider", min: 10, max: 200, step: 5, unit: "px", label: "threshold · 감도" },
     { key: "quiet", kind: "slider", min: 80, max: 600, step: 10, unit: "ms", label: "quiet · 한 동작으로 보는 간격" },
@@ -38,11 +43,11 @@ export const sectionPager: Entry = {
   props: [
     { name: "selector", type: "string", def: '"section"', desc: "섹션으로 볼 요소." },
     { name: "container", type: "HTMLElement", def: "페이지", desc: "페이지 대신 이 요소 안에서 넘깁니다." },
-    { name: "duration", type: "number", def: "0.85", desc: "넘어가는 시간(초)." },
-    { name: "ease", type: "string", def: '"expo.out"', desc: "움직임 곡선. expo.out은 바로 출발해 부드럽게 멈추고, back.out은 살짝 지나쳤다 돌아옵니다." },
-    { name: "threshold", type: "number", def: "50", desc: "한 동작에서 모여야 넘어가는 휠 양(px). 클수록 둔합니다." },
-    { name: "quiet", type: "number", def: "220", desc: "입력이 이만큼(ms) 멈춰야 동작이 끝난 것으로 봅니다. 터치패드 관성은 한 동작 안에 들어갑니다." },
-    { name: "squash", type: "number", def: "0", desc: "떠나는 섹션이 눌리는 정도. 0이면 없음." },
+    { name: "duration", type: "number", def: String(PAGER_DEFAULTS.duration), desc: "넘어가는 시간(초)." },
+    { name: "ease", type: "string", def: JSON.stringify(PAGER_DEFAULTS.ease), desc: "움직임 곡선. expo.out은 바로 출발해 부드럽게 멈추고, back.out은 살짝 지나쳤다 돌아옵니다." },
+    { name: "threshold", type: "number", def: String(PAGER_DEFAULTS.threshold), desc: "한 동작에서 모여야 넘어가는 휠 양(px). 클수록 둔합니다." },
+    { name: "quiet", type: "number", def: String(PAGER_DEFAULTS.quiet), desc: "입력이 이만큼(ms) 멈춰야 동작이 끝난 것으로 봅니다. 터치패드 관성은 한 동작 안에 들어갑니다." },
+    { name: "squash", type: "number", def: String(PAGER_DEFAULTS.squash), desc: "떠나는 섹션이 눌리는 정도. 0이면 없음." },
     { name: "reducedMotion", type: '"soften" | "same" | "off"', def: '"soften"', desc: "동작 줄이기 설정을 켠 사람에게도 넘어가되, 더 짧고 단순하게(0.45초, 튀지 않음)." },
   ],
   rules: [
@@ -66,7 +71,7 @@ export const sectionPager: Entry = {
 
 /* ───────────── Reveal ───────────── */
 
-const REVEAL = { rise: 36, blur: 8, stagger: 0.08, duration: 0.9, depart: false }
+const REVEAL: Record<string, any> = { ...REVEAL_DEFAULTS }
 
 function RevealDemo({ s }: { s: Record<string, any> }) {
   const [root, setRoot] = useState<HTMLElement | null>(null)
@@ -90,11 +95,11 @@ export const reveal: Entry = {
   props: [
     { name: "selector", type: "string", def: '"section"', desc: "섹션으로 볼 요소." },
     { name: "container", type: "HTMLElement", def: "페이지", desc: "페이지 대신 이 요소의 스크롤을 봅니다." },
-    { name: "rise", type: "number", def: "36", desc: "올라오는 거리(px)." },
-    { name: "blur", type: "number", def: "8", desc: "처음 흐림(px)." },
-    { name: "stagger", type: "number", def: "0.08", desc: "조각 사이 간격(초). 카드가 여러 장이면 한 장씩." },
-    { name: "duration", type: "number", def: "0.9", desc: "조각 하나가 나타나는 시간(초)." },
-    { name: "depart", type: "boolean", def: "false", desc: "나가는 섹션이 위로 밀리며 흐려집니다. 마지막 40%에서만, 절반까지만." },
+    { name: "rise", type: "number", def: String(REVEAL_DEFAULTS.rise), desc: "올라오는 거리(px)." },
+    { name: "blur", type: "number", def: String(REVEAL_DEFAULTS.blur), desc: "처음 흐림(px)." },
+    { name: "stagger", type: "number", def: String(REVEAL_DEFAULTS.stagger), desc: "조각 사이 간격(초). 카드가 여러 장이면 한 장씩." },
+    { name: "duration", type: "number", def: String(REVEAL_DEFAULTS.duration), desc: "조각 하나가 나타나는 시간(초)." },
+    { name: "depart", type: "boolean", def: String(REVEAL_DEFAULTS.depart), desc: "나가는 섹션이 위로 밀리며 흐려집니다. 마지막 40%에서만, 절반까지만." },
   ],
   rules: [
     "섹션 안의 조각이 나타나는 움직임이다. 섹션 사이 이동은 Section Pager가 맡는다.",

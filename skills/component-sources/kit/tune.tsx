@@ -1,18 +1,23 @@
 // Live knobs for a variation: the owner tunes a part by feel, the values are kept and can be copied into picks.md.
 //   import { useTune, TunePanel } from "@design-mode/tune"
-//   const bg = useTune("Antigravity", { count: [260, 50, 1500, 10], particleSize: [1.4, 0.4, 4, 0.1], color: "#2F5BFF", lightMode: true, particleShape: ["capsule", ["capsule", "sphere", "box", "tetrahedron"]] })
+//   const bg = useTune("Antigravity", { count: [260, 50, 1500, 10], particleSize: [1.4, 0.4, 4, 0.1], color: "var(--dm-accent)", lightMode: true, particleShape: ["capsule", ["capsule", "sphere", "box", "tetrahedron"]] })
 //   (optional third argument: plain names shown to the owner, { count: "점 개수" })
 //   <Antigravity {...bg} />   ...   <TunePanel />   (once, anywhere)
+// Language, accent colour and tab names come from the project (<project>/.design/kit/config.json: "locale",
+// "accent", "partNames"; build.mjs passes them in), and TunePanel's props override them per page:
+//   <TunePanel locale="en" accent="#0a7" partNames={{ Antigravity: "Dot ring" }} />
+// The panel's own words exist in Korean ("ko", the default) and English ("en").
 // Schema: [value, min, max, step] slider · "#rrggbb" colour · boolean switch · [value, [options]] choice · string text.
 // Production builds (build.mjs --production) leave the panel out: useTune returns the values in the code and never
 // touches storage, and TunePanel renders nothing. Write tuned values into the code (the schema's first value) before
 // building the site; build.mjs --production --tune makes a separate tuning copy with the panel.
-import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react"
+import { Fragment, useEffect, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react"
 import { Slider, SliderControl, SliderIndicator, SliderThumb, SliderTrack } from "@ui-sdk/react/slider"
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch"
 import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/react/tooltip"
 import { Scroll } from "../../scrolling/library/src/scroll"
+import { EASES } from "../../motion/src/defaults"
 // Preview override for the system's reduce-motion setting. Variations are previews the owner judges by their motion;
 // with reduce motion on (some in-app browsers report it), parts switch their motion off and the knobs seem dead.
 // The panel offers to ignore it for this preview only; the real site always follows the visitor's setting.
@@ -27,6 +32,49 @@ const systemReduces = () => !!realMatchMedia && realMatchMedia(RM).matches
 // that setting see. A production build (kit/build.mjs --production) never overrides the visitor's setting.
 declare const __DM_PREVIEW__: boolean
 declare const __DM_TUNE__: boolean
+declare const __DM_CONFIG__: { locale?: string; accent?: string | null; partNames?: Record<string, string> } | undefined
+const CONFIG = typeof __DM_CONFIG__ === "undefined" ? {} : __DM_CONFIG__
+
+/* ───────────── words ───────────── */
+
+type Locale = "ko" | "en"
+const STRINGS = {
+  ko: {
+    tune: "조정", panel: "부품 조정", close: "닫기", parts: "부품", colour: "색", adjust: (p: string) => `${p} 조정`,
+    reduceOn: "동작 줄이기 켜짐", prev: "↑ 이전 섹션", next: "다음 섹션 ↓", reset: "처음 값", copy: "값 복사",
+    copied: "값을 복사했습니다. 채팅에 붙여 넣어 주세요.", copyBlocked: "복사가 막혀 있어 아래 값을 직접 복사해 주세요.",
+    resetDone: (p: string) => `${p}: 처음 값으로 돌렸습니다.`,
+    rmIgnoring: "이 브라우저는 '동작 줄이기'가 켜져 있지만, 미리보기라서 원래 움직임으로 보여 주는 중입니다.", rmShowReduced: "동작 줄이기 사용자처럼 보기",
+    rmOn: "이 브라우저는 '동작 줄이기'가 켜져 있어 움직임이 줄어 보입니다.", rmShowFull: "미리보기에서는 원래 움직임 보기",
+    diag: "이 브라우저 진단", none: "없음", on: "켜짐", off: "꺼짐", onIgnored: "켜짐 (미리보기에서 무시 중)", focus: " · 포커스", noFocus: " · 포커스 없음",
+    noHover: "hover 없음", last: "마지막", scale: "배율", writable: "쓸 수 있음", blocked: "막힘 (조정 값이 새로고침 때 사라짐)",
+    dReduce: "동작 줄이기", dVisible: "화면 상태", dPointer: "마우스 종류", dGraphics: "그래픽", dSize: "창 크기", dStorage: "저장소", dBrowser: "브라우저",
+    hints: { pointer: "마우스를 올리면 보여요", press: "누르면 보여요", time: "움직일 때 보여요" },
+    partNames: { SectionPager: "섹션 이동", Antigravity: "점 고리", Particles: "떠다니는 점", DotGrid: "점 격자", Ballpit: "공 더미", Aurora: "오로라", PillNav: "메뉴" } as Record<string, string>,
+    pager: { duration: "넘어가는 시간(초)", ease: "움직임 곡선" },
+  },
+  en: {
+    tune: "Tune", panel: "Tune parts", close: "Close", parts: "Parts", colour: "Colour", adjust: (p: string) => `Tune ${p}`,
+    reduceOn: "Reduce motion on", prev: "↑ Previous section", next: "Next section ↓", reset: "Reset", copy: "Copy values",
+    copied: "Values copied. Paste them into the chat.", copyBlocked: "Copying is blocked; copy the values below by hand.",
+    resetDone: (p: string) => `${p}: back to the starting values.`,
+    rmIgnoring: "This browser has reduce motion on; this preview shows the full motion anyway.", rmShowReduced: "See it as reduce-motion visitors do",
+    rmOn: "This browser has reduce motion on, so motion looks reduced.", rmShowFull: "Show full motion in this preview",
+    diag: "This browser", none: "none", on: "on", off: "off", onIgnored: "on (ignored in preview)", focus: " · focused", noFocus: " · not focused",
+    noHover: "no hover", last: "last", scale: "scale", writable: "writable", blocked: "blocked (values are lost on reload)",
+    dReduce: "Reduce motion", dVisible: "Visibility", dPointer: "Pointer", dGraphics: "Graphics", dSize: "Window", dStorage: "Storage", dBrowser: "Browser",
+    hints: { pointer: "shows under the pointer", press: "shows when pressed", time: "shows while moving" },
+    partNames: { SectionPager: "Section move" } as Record<string, string>,
+    pager: { duration: "Move time (s)", ease: "Curve" },
+  },
+}
+let locale: Locale = CONFIG.locale === "en" ? "en" : "ko"
+let accent = CONFIG.accent || "#3b5bdb"
+let extraNames: Record<string, string> = CONFIG.partNames ?? {}
+const T = () => STRINGS[locale]
+/** The panel's language for parts that label their own knobs (kit/motion.tsx). */
+export const tuneLocale = (): Locale => locale
+export const tuneStrings = () => T()
 const PREVIEW = typeof __DM_PREVIEW__ === "undefined" ? true : __DM_PREVIEW__
 // Whether this build carries the panel: previews do; a production build only with build.mjs --production --tune.
 // Without it useTune returns the values written in the code and never reads or writes storage: a visitor's browser
@@ -102,26 +150,22 @@ function current() {
 
 /* ───────────── how knobs are shown ───────────── */
 
-// Hints written at the end of a name ("(마우스를 올리면 보여요)") become an icon with a tooltip.
-const HINTS: [RegExp, "pointer" | "press" | "time", string][] = [
-  [/\s*\(마우스를 올리면 보여요\)\s*$/, "pointer", "마우스를 올리면 보여요"],
-  [/\s*\(누르면 보여요\)\s*$/, "press", "누르면 보여요"],
-  [/\s*\(움직일 때 보여요\)\s*$/, "time", "움직일 때 보여요"],
-]
+// Hints written at the end of a name ("(마우스를 올리면 보여요)", "(shows under the pointer)") become an icon with a
+// tooltip in the panel's language.
+const HINT_KINDS = ["pointer", "press", "time"] as const
+const reEsc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 function parseName(raw: string) {
-  for (const [re, kind, text] of HINTS) if (re.test(raw)) return { name: raw.replace(re, ""), hint: { kind, text } }
+  for (const kind of HINT_KINDS) for (const l of ["ko", "en"] as const) {
+    const re = new RegExp(`\\s*\\(${reEsc(STRINGS[l].hints[kind])}\\)\\s*$`, "i")
+    if (re.test(raw)) return { name: raw.replace(re, ""), hint: { kind, text: T().hints[kind] } }
+  }
   return { name: raw.replace(/\s*[—-]\s.*$/, ""), hint: null as null | { kind: string; text: string } }
 }
 
-// Curves, drawn instead of named, with short Korean names.
-const CURVES: Record<string, { name: string; f: (t: number) => number }> = {
-  "expo.out": { name: "빠르게", f: (t) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t)) },
-  "power3.out": { name: "고르게", f: (t) => 1 - Math.pow(1 - t, 4) },
-  "back.out(1.3)": { name: "튕기듯", f: (t) => { const c = 1.3, u = t - 1; return 1 + (c + 1) * u * u * u + c * u * u } },
-  "power4.inOut": { name: "단단하게", f: (t) => (t < 0.5 ? 16 * t ** 5 : 1 - Math.pow(-2 * t + 2, 5) / 2) },
-  "expo.inOut": { name: "천천히 출발", f: (t) => (t === 0 ? 0 : t === 1 ? 1 : t < 0.5 ? Math.pow(2, 20 * t - 10) / 2 : (2 - Math.pow(2, -20 * t + 10)) / 2) },
-  "sine.inOut": { name: "부드럽게", f: (t) => -(Math.cos(Math.PI * t) - 1) / 2 },
-}
+// Curves, drawn instead of named, with short plain names: the motion skill's list (skills/motion/src/defaults.ts),
+// so a curve added there shows here as a drawn card too.
+const CURVES: Record<string, { name: () => string; f: (t: number) => number }> =
+  Object.fromEntries(EASES.map((e) => [e.id, { name: () => e.names[locale], f: e.f }]))
 const isCurveChoice = (s: Spec) => isChoice(s) && s[1].every((o) => o in CURVES)
 const isColor = (s: Spec) => typeof s === "string" && /^#[0-9a-f]{6}$/i.test(s)
 
@@ -171,7 +215,7 @@ function Knobs({ part }: { part: string }) {
       if (colorsDone) continue
       colorsDone = true
       out.push(
-        <div className="dm-row-k" key="__colors"><div className="dm-head-k"><span className="dm-name">색</span></div>
+        <div className="dm-row-k" key="__colors"><div className="dm-head-k"><span className="dm-name">{T().colour}</span></div>
           <div className="dm-swatches">{colors.map(([ck, cs]) => { const cv = String(values[part]?.[ck] ?? initial(cs)); return (
             <label className="dm-sw" key={ck} title={names[ck] || ck}><span className="dm-dot" style={{ background: cv }} /><span className="dm-sw-name">{parseName(names[ck] || ck).name}</span>
               <input type="color" value={cv} onChange={(e) => set(part, ck, e.target.value)} aria-label={names[ck] || ck} /></label>) })}</div></div>)
@@ -187,7 +231,7 @@ function Knobs({ part }: { part: string }) {
         <div className="dm-curves" role="radiogroup" aria-label={parseName(label).name}>
           {(s as Choice)[1].map((o) => (
             <button key={o} type="button" role="radio" aria-checked={v === o} className="dm-curve" onClick={() => set(part, k, o)}>
-              <CurveIcon f={CURVES[o].f} /><span>{CURVES[o].name}</span></button>))}
+              <CurveIcon f={CURVES[o].f} /><span>{CURVES[o].name()}</span></button>))}
         </div></Row>)
     } else if (isChoice(s)) {
       out.push(<Row key={k} part={part} k={k} label={label}>
@@ -214,25 +258,26 @@ function nudge(dir: number) {
   target.dispatchEvent(new WheelEvent("wheel", { deltaY: 120 * dir, bubbles: true, cancelable: true }))
 }
 
-// Korean names for parts' tabs when the part was registered under its library name.
-const PART_NAMES: Record<string, string> = { Antigravity: "점 고리", Particles: "떠다니는 점", DotGrid: "점 격자", Ballpit: "공 더미", Aurora: "오로라", PillNav: "메뉴" }
-const partName = (p: string) => PART_NAMES[p] ?? p
+// Plain names for parts' tabs when the part was registered under its library name: the project's partNames (config or
+// TunePanel prop) first, then the locale's own list.
+const partName = (p: string) => extraNames[p] ?? T().partNames[p] ?? p
 
 // What this browser reports, for when a part reacts in one browser and not in another.
 let lastPointer = "—"
 if (TUNE && typeof window !== "undefined") window.addEventListener("pointermove", (e) => { lastPointer = e.pointerType || "?" }, { passive: true })
 function diagnose() {
   const mm = realMatchMedia ?? window.matchMedia.bind(window)
-  let webgl = "없음"
-  try { const c = document.createElement("canvas"); webgl = c.getContext("webgl2") ? "WebGL2" : c.getContext("webgl") ? "WebGL1" : "없음" } catch {}
+  const w = T()
+  let webgl = w.none
+  try { const c = document.createElement("canvas"); webgl = c.getContext("webgl2") ? "WebGL2" : c.getContext("webgl") ? "WebGL1" : w.none } catch {}
   return [
-    ["동작 줄이기", mm(RM).matches ? (ignoring ? "켜짐 (미리보기에서 무시 중)" : "켜짐") : "꺼짐"],
-    ["화면 상태", document.visibilityState + (document.hasFocus() ? " · 포커스" : " · 포커스 없음")],
-    ["마우스 종류", `${mm("(hover: hover)").matches ? "hover" : "hover 없음"} · ${mm("(pointer: fine)").matches ? "fine" : "coarse"} · 마지막 ${lastPointer}`],
-    ["그래픽", webgl + ` · 배율 ${window.devicePixelRatio}`],
-    ["창 크기", `${innerWidth}×${innerHeight}`],
-    ["저장소", (() => { try { localStorage.setItem("dm-probe", "1"); localStorage.removeItem("dm-probe"); return "쓸 수 있음" } catch { return "막힘 (조정 값이 새로고침 때 사라짐)" } })()],
-    ["브라우저", navigator.userAgent.replace(/^Mozilla\/5.0 /, "").slice(0, 90)],
+    [w.dReduce, mm(RM).matches ? (ignoring ? w.onIgnored : w.on) : w.off],
+    [w.dVisible, document.visibilityState + (document.hasFocus() ? w.focus : w.noFocus)],
+    [w.dPointer, `${mm("(hover: hover)").matches ? "hover" : w.noHover} · ${mm("(pointer: fine)").matches ? "fine" : "coarse"} · ${w.last} ${lastPointer}`],
+    [w.dGraphics, webgl + ` · ${w.scale} ${window.devicePixelRatio}`],
+    [w.dSize, `${innerWidth}×${innerHeight}`],
+    [w.dStorage, (() => { try { localStorage.setItem("dm-probe", "1"); localStorage.removeItem("dm-probe"); return w.writable } catch { return w.blocked } })()],
+    [w.dBrowser, navigator.userAgent.replace(/^Mozilla\/5.0 /, "").slice(0, 90)],
   ]
 }
 
@@ -263,26 +308,26 @@ const css = `
 .dm-name{color:#3a3a46;font-weight:500}
 .dm-val{margin-left:auto;font:600 12.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:#16161e;background:rgba(20,20,40,.05);padding:4px 7px;border-radius:6px;font-variant-numeric:tabular-nums}
 .dm-row-sw .dm-switch{margin-left:auto}
-.dm-hint{width:20px;height:20px;padding:0;border:0;border-radius:6px;background:rgba(47,91,255,.1);display:grid;place-items:center;cursor:help}
-.dm-hint-i{width:12px;height:12px;fill:none;stroke:#2F5BFF;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
-.dm-hint-i path:only-child{fill:#2F5BFF;stroke:none}
+.dm-hint{width:20px;height:20px;padding:0;border:0;border-radius:6px;background:color-mix(in srgb,var(--dm-accent) 10%,transparent);display:grid;place-items:center;cursor:help}
+.dm-hint-i{width:12px;height:12px;fill:none;stroke:var(--dm-accent);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.dm-hint-i path:only-child{fill:var(--dm-accent);stroke:none}
 .dm-tip{padding:6px 9px;border-radius:8px;background:#16161e;color:#fff;font:500 12px/1.3 Pretendard,system-ui,sans-serif;z-index:2147483647}
 .dm-slider{padding:10px 0 2px}
 .dm-slider [data-slot=slider-control]{display:flex;align-items:center;height:20px;touch-action:none;cursor:pointer}
 .dm-slider [data-slot=slider-track]{position:relative;flex:1;height:5px;border-radius:999px;background:rgba(20,20,40,.1)}
-.dm-slider [data-slot=slider-indicator]{position:absolute;height:100%;border-radius:999px;background:linear-gradient(90deg,#5b7cff,#2F5BFF)}
+.dm-slider [data-slot=slider-indicator]{position:absolute;height:100%;border-radius:999px;background:linear-gradient(90deg,color-mix(in srgb,var(--dm-accent) 72%,#fff),var(--dm-accent))}
 .dm-slider [data-slot=slider-thumb]{position:absolute;top:50%;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 0 0 .5px rgba(20,20,40,.2),0 2px 6px rgba(20,20,40,.28);transition:transform .15s}
 .dm-slider [data-slot=slider-thumb]:hover,.dm-slider [data-slot=slider-thumb][data-dragging]{transform:translate(-50%,-50%) scale(1.12)}
 .dm-switch{position:relative;width:40px;height:24px;padding:2px;border:0;border-radius:999px;background:rgba(20,20,40,.14);cursor:pointer;transition:background-color .16s}
-.dm-switch[data-checked]{background:#2F5BFF}
+.dm-switch[data-checked]{background:var(--dm-accent)}
 .dm-switch [data-slot=switch-thumb]{display:block;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s cubic-bezier(.2,.9,.3,1.2)}
 .dm-switch[data-checked] [data-slot=switch-thumb]{transform:translateX(16px)}
 .dm-seg{margin-top:10px;flex-wrap:wrap}
 .dm-curves{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
 .dm-curve{display:grid;justify-items:center;gap:4px;padding:8px 4px 7px;border:1px solid rgba(20,20,40,.08);border-radius:12px;background:rgba(255,255,255,.7);cursor:pointer;font:600 12px/1 inherit;font-family:inherit;color:#55556a;transition:border-color .15s,box-shadow .15s,background .15s}
 .dm-curve svg{width:48px;height:36px;overflow:visible}.dm-curve polyline{fill:none;stroke:#9a9aae;stroke-width:2;stroke-linecap:round}.dm-curve .dm-guide{stroke:rgba(20,20,40,.08);stroke-width:1}
-.dm-curve[aria-checked=true]{border-color:#2F5BFF;background:#fff;color:#16161e;box-shadow:0 0 0 3px rgba(47,91,255,.14)}
-.dm-curve[aria-checked=true] polyline{stroke:#2F5BFF}
+.dm-curve[aria-checked=true]{border-color:var(--dm-accent);background:#fff;color:#16161e;box-shadow:0 0 0 3px color-mix(in srgb,var(--dm-accent) 14%,transparent)}
+.dm-curve[aria-checked=true] polyline{stroke:var(--dm-accent)}
 .dm-swatches{display:flex;gap:14px;margin-top:10px}
 .dm-sw{position:relative;display:grid;justify-items:center;gap:5px;cursor:pointer}
 .dm-dot{width:30px;height:30px;border-radius:50%;box-shadow:0 0 0 3px #fff,0 0 0 4px rgba(20,20,40,.12)}
@@ -292,8 +337,8 @@ const css = `
 .dm-try button,.dm-foot button{flex:1;height:36px;border:0;border-radius:10px;background:rgba(20,20,40,.06);color:#16161e;font:600 12.5px/1 inherit;font-family:inherit;cursor:pointer}
 .dm-try button:hover,.dm-foot button:hover{background:rgba(20,20,40,.1)}
 .dm-foot{display:flex;gap:8px;padding:10px 14px 14px;border-top:1px solid rgba(20,20,40,.06);background:rgba(250,250,252,.6)}
-.dm-foot .dm-primary{background:#16161e;color:#fff}.dm-foot .dm-primary:hover{background:#2F5BFF}
-.dm-msg{padding:0 18px 10px;color:#2F5BFF;font-size:12px}
+.dm-foot .dm-primary{background:#16161e;color:#fff}.dm-foot .dm-primary:hover{background:var(--dm-accent)}
+.dm-msg{padding:0 18px 10px;color:var(--dm-accent);font-size:12px}
 .dm-dump{margin:0 14px 12px;width:calc(100% - 28px);height:96px;border:1px solid rgba(20,20,40,.1);border-radius:10px;padding:8px;font:11.5px/1.4 ui-monospace,monospace;background:#fff;resize:none}
 .dm-diag{margin:12px 0 2px;font-size:11.5px;color:#6b6b78}.dm-diag summary{cursor:pointer;font-weight:600;color:#55556a}.dm-diag dl{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:8px 0 0}.dm-diag dt{color:#8a8a98}.dm-diag dd{margin:0;color:#2a2a36;word-break:break-all}
 .dm-rm{margin:4px 0 6px;padding:10px 12px;border-radius:12px;background:#fff8ec;border:1px solid #f6dcae;font-size:12.5px;color:#5a4520}
@@ -303,7 +348,18 @@ const css = `
 
 /* ───────────── panel ───────────── */
 
-export function TunePanel() {
+export type TunePanelProps = {
+  /** The panel's language: "ko" (default) or "en". Default: the project's config.json "locale". */
+  locale?: Locale
+  /** Accent colour for the active controls. Default: the project's config.json "accent", else a neutral blue. */
+  accent?: string
+  /** Plain names for parts' tabs, by the name the part was registered under. */
+  partNames?: Record<string, string>
+}
+export function TunePanel({ locale: l, accent: a, partNames }: TunePanelProps = {}) {
+  if (l) locale = l
+  if (a) accent = a
+  if (partNames) extraNames = { ...extraNames, ...partNames }
   return TUNE ? <Panel /> : null
 }
 
@@ -315,44 +371,45 @@ function Panel() {
   useEffect(() => { if (!parts.includes(tab) && parts[0]) setTab(parts[0]) }, [parts.join("|")])
   const [msg, setMsg] = useState("")
   const [dump, setDump] = useState("")
-  const isPager = tab === "섹션 이동"
+  const isPager = tab === "SectionPager"
+  const w = T()
   const copy = async () => {
     const text = JSON.stringify(current(), null, 2); setDump(text)
-    try { await navigator.clipboard.writeText(text); setMsg("값을 복사했습니다. 채팅에 붙여 넣어 주세요.") } catch { setMsg("복사가 막혀 있어 아래 값을 직접 복사해 주세요.") }
+    try { await navigator.clipboard.writeText(text); setMsg(w.copied) } catch { setMsg(w.copyBlocked) }
   }
   const reduce = systemReduces()
   return (
-    <div className="dm-tune">
+    <div className="dm-tune" style={{ "--dm-accent": accent } as CSSProperties}>
       <style>{css}</style>
       {!open ? (
-        <button className="dm-launch" onClick={() => setOpen(true)}>조정{reduce && !ignoring && <><i />동작 줄이기 켜짐</>}</button>
+        <button className="dm-launch" onClick={() => setOpen(true)}>{w.tune}{reduce && !ignoring && <><i />{w.reduceOn}</>}</button>
       ) : (
-        <div className="dm-panel" role="dialog" aria-label="부품 조정">
+        <div className="dm-panel" role="dialog" aria-label={w.panel}>
           <div className="dm-top">
-            <span className="dm-title">조정</span>
-            <button className="dm-x" onClick={() => setOpen(false)} aria-label="닫기"><svg viewBox="0 0 12 12"><path d="M2 2l8 8M10 2l-8 8" /></svg></button>
+            <span className="dm-title">{w.tune}</span>
+            <button className="dm-x" onClick={() => setOpen(false)} aria-label={w.close}><svg viewBox="0 0 12 12"><path d="M2 2l8 8M10 2l-8 8" /></svg></button>
           </div>
           {parts.length > 1 && (
             <div className="dm-tabs">
-              <SegmentedControl value={tab} onValueChange={(x) => x && setTab(x as string)} aria-label="부품" className="dm-tabs-seg">
+              <SegmentedControl value={tab} onValueChange={(x) => x && setTab(x as string)} aria-label={w.parts} className="dm-tabs-seg">
                 <SegmentedControlIndicator className="dm-seg-ind" />
                 {parts.map((p) => <SegmentedControlItem key={p} value={p}>{partName(p)}</SegmentedControlItem>)}
               </SegmentedControl>
             </div>
           )}
           <div className="dm-body">
-            <Scroll label={partName(tab) + " 조정"} fade>
+            <Scroll label={w.adjust(partName(tab))} fade>
               <div className="dm-pad">
                 {reduce && (
                   <div className="dm-rm">
-                    {ignoring ? <>이 브라우저는 '동작 줄이기'가 켜져 있지만, 미리보기라서 원래 움직임으로 보여 주는 중입니다.<button onClick={() => setIgnore(false)}>동작 줄이기 사용자처럼 보기</button></>
-                      : <>이 브라우저는 '동작 줄이기'가 켜져 있어 움직임이 줄어 보입니다.<button onClick={() => setIgnore(true)}>미리보기에서는 원래 움직임 보기</button></>}
+                    {ignoring ? <>{w.rmIgnoring}<button onClick={() => setIgnore(false)}>{w.rmShowReduced}</button></>
+                      : <>{w.rmOn}<button onClick={() => setIgnore(true)}>{w.rmShowFull}</button></>}
                   </div>
                 )}
                 <Knobs part={tab} />
-                {isPager && <div className="dm-try"><button onClick={() => nudge(-1)}>↑ 이전 섹션</button><button onClick={() => nudge(1)}>다음 섹션 ↓</button></div>}
-                <details className="dm-diag"><summary>이 브라우저 진단</summary>
-                  <dl>{diagnose().map(([k, v]) => <><dt key={k}>{k}</dt><dd key={k + "v"}>{v}</dd></>)}</dl>
+                {isPager && <div className="dm-try"><button onClick={() => nudge(-1)}>{w.prev}</button><button onClick={() => nudge(1)}>{w.next}</button></div>}
+                <details className="dm-diag"><summary>{w.diag}</summary>
+                  <dl>{diagnose().map(([k, v]) => <Fragment key={k}><dt>{k}</dt><dd>{v}</dd></Fragment>)}</dl>
                 </details>
               </div>
             </Scroll>
@@ -360,8 +417,8 @@ function Panel() {
           {msg && <div className="dm-msg" aria-live="polite">{msg}</div>}
           {dump && <textarea className="dm-dump" readOnly value={dump} onFocus={(e) => e.currentTarget.select()} />}
           <div className="dm-foot">
-            <button onClick={() => { resetPart(tab); setMsg(`${partName(tab)}: 처음 값으로 돌렸습니다.`) }}>처음 값</button>
-            <button className="dm-primary" onClick={copy}>값 복사</button>
+            <button onClick={() => { resetPart(tab); setMsg(w.resetDone(partName(tab))) }}>{w.reset}</button>
+            <button className="dm-primary" onClick={copy}>{w.copy}</button>
           </div>
         </div>
       )}

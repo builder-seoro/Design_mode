@@ -25,9 +25,9 @@ A stacked form is made only when the mark is long enough to need one.
 
 | File | Holds |
 |---|---|
-| `kit.json` | the grid in cells (letter height, stroke, gap, accent, clear space), the colours, each form's size in cells |
+| `kit.json` (not when the owner supplied final files and the run keeps them; see the **logo** skill) | the grid in cells (letter height, stroke, gap, accent, clear space), the colours, each form's size in cells |
 | `guide.html` and a rendered `guide.png` | every form, the colours, clear space, smallest size, the rule for each ground, what not to do |
-| the drawing script | whatever regenerates every file above from `kit.json` |
+| the drawing script (same exemption) | whatever regenerates every file above from `kit.json` |
 
 ## Checks before calling it done
 

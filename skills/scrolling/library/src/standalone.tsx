@@ -2,9 +2,13 @@
 // data-scroll="y" | "x" | "both" into the same Scroll component the real build uses.
 // <script src="scroll-standalone.js"></script>, then give the element a size.
 // Optional attributes: data-scroll-show, data-scroll-delay, data-scroll-size, data-scroll-fade="false", data-scroll-label.
+// The page itself: wrap the page's content once in <div data-page-scroll> … </div> (PageScroll: on a computer the page
+// scrolls inside it with the same bar; on touch devices it steps aside). data-page-scroll-label names it.
+// GSAP from a script tag (window.ScrollTrigger) is found by itself; with GSAP bundled, call
+// window.ScrollStandalone.bindScrollTrigger(ScrollTrigger) once.
 import { useLayoutEffect, useRef } from "react"
 import { createRoot } from "react-dom/client"
-import { Scroll } from "./scroll"
+import { Scroll, PageScroll, bindScrollTrigger } from "./scroll"
 
 declare const __SCROLL_CSS__: string
 
@@ -39,6 +43,21 @@ function mount(el: HTMLElement) {
   )
 }
 
+// The page wrapper: its children move into PageScroll; the wrapper itself stays in the document as the mount point.
+function mountPage(el: HTMLElement) {
+  if (el.dataset.pageScrollMounted || el.closest(".scroll")) return
+  el.dataset.pageScrollMounted = "1"
+  const nodes = Array.from(el.childNodes)
+  for (const n of nodes) el.removeChild(n)
+  el.removeAttribute("data-page-scroll") // the Scroll inside carries it; only one element on the page may
+  el.setAttribute("data-page-scroll-host", "")
+  createRoot(el).render(
+    <PageScroll label={el.dataset.pageScrollLabel} fade={el.dataset.scrollFade === "true"}>
+      <Moved nodes={nodes} />
+    </PageScroll>,
+  )
+}
+
 function start() {
   if (!document.getElementById("scroll-standalone-css")) {
     const s = document.createElement("style")
@@ -46,10 +65,15 @@ function start() {
     s.textContent = __SCROLL_CSS__
     document.head.prepend(s)
   }
+  const page = document.querySelector<HTMLElement>("[data-page-scroll]:not(.scroll)")
+  if (page) mountPage(page)
+  // Regions inside the page wrapper mount once their nodes have moved into PageScroll (the observer below).
   document.querySelectorAll<HTMLElement>("[data-scroll]").forEach(mount)
   new MutationObserver(() => document.querySelectorAll<HTMLElement>("[data-scroll]:not([data-scroll-mounted])").forEach(mount))
     .observe(document.body, { childList: true, subtree: true })
 }
+
+;(window as unknown as { ScrollStandalone?: object }).ScrollStandalone = { bindScrollTrigger }
 
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start)
 else start()

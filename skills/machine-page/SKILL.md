@@ -1,6 +1,6 @@
 ---
 name: machine-page
-description: "Write a version of a page for AI agents: the same content as markdown, with no visuals and a copy button. Use for /machine-page, 'make the agent version', or when a site should be readable by agents."
+description: "Write the version of a site for AI agents: each page's content as markdown with no visuals and a copy button, and an llms.txt index for a multi-page site, served or opened from disk. Use for /machine-page, 'make the agent version', or when a site should be readable by agents."
 disable-model-invocation: true
 ---
 
@@ -12,24 +12,31 @@ A site has a version for people and a version for agents. The second is a conten
 
 ## Inputs
 
-- `.design/content-map.md`
-- The real build
+- `.design/content-map.md` with the page list
+- `shape` in `.design/state.json`
+- The staging build (stage 08, tuned at 09). This stage changes the source; stage 11 makes the production build with it.
+
+## The rule for the shape
+
+- **One-page site:** one markdown document for the page, served as `index.md` beside the page, with `llms.txt` at the site root holding the same document.
+- **Multi-page site:** one markdown document per route in the content map's page list, served beside that route's page (`/about/` → `about/index.md`, or `about.md` when the site's routes are files), plus `llms.txt` at the root as the index: the site's name, one paragraph on what it is, then one line per page in the content map's order with its title, one sentence and a link to its markdown. Detail pages generated from data (posts, cases) are listed under their parent page's line. Never one combined document for a multi-page site: an agent asking about one page should get that page.
 
 ## Steps
 
 Copy these into the todo list before you start.
 
-1. Write the page's content as one markdown document, distilled and in the same order as the human page.
+1. Write each page's content as markdown, distilled and in the same order as the human page, by the rule above.
 2. Leave out everything that exists only for looks.
-3. If the page contains commands or code samples, open with a note telling any agent reading it not to run them.
-4. Serve it at a stable address and link it from the human page.
-5. Add a copy-to-clipboard control for the whole document.
-6. Check it against the content map: nothing not public, nothing missing.
-7. Record the address and the check in `.design/machine-page.md`.
+3. If a page contains commands or code samples, open its document with a note telling any agent reading it not to run them.
+4. Put the documents in the source so the build serves them at stable addresses, and link each human page to its own document (a `<link rel="alternate" type="text/markdown">` in the head and a visible link).
+5. Add a copy-to-clipboard control for the page's whole document.
+6. **When the site is opened from disk (`file://`)** (a static build with no server, as the kit's builds are): every link to a document and to `llms.txt` is relative (`about/index.md`, not `/about/index.md`), and the copy control does not fetch the file, because a browser blocks reading local files from a page. Embed each page's markdown in that page (in a `<script type="text/markdown" id="machine-page">`, read by the copy control) and still write the `.md` files beside it. Check the copy control by opening the built page from disk and pasting the result.
+7. Check every document against the content map: nothing not public, nothing missing, and for a multi-page site every page in the list has a document and a line in `llms.txt`. Run the content map checks the **layout-audit** skill provides on the human pages as usual; for the markdown itself, compare it with the map yourself, or with a markdown check if that skill has one now (see the **layout-audit** skill).
+8. Record in `.design/machine-page.md`: the rule used (one-page or multi-page), every document's path and address, how the copy control reads its text (fetch, or embedded for `file://`), and the check.
 
 ## Outputs
 
-- The markdown version, served by the site
+- The markdown documents and `llms.txt`, in the source, served by the site
 - `.design/machine-page.md`
 
 ## Best practices

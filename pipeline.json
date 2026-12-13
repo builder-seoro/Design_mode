@@ -50,7 +50,7 @@
   },
   {
     "id": "08-build",
-    "title": "Build the real thing",
+    "title": "Build the real thing on staging",
     "skill": "build",
     "artifact": ".design/build.md",
     "gate": "auto"
@@ -59,7 +59,7 @@
     "id": "09-tune",
     "title": "Tune the details by hand",
     "skill": "tuning-panel",
-    "artifact": ".design/tuning.json",
+    "artifact": ".design/params.json",
     "gate": "human"
   },
   {
@@ -70,7 +70,14 @@
     "gate": "auto"
   },
   {
-    "id": "11-verify",
+    "id": "11-release",
+    "title": "Build for production",
+    "skill": "build",
+    "artifact": ".design/release.md",
+    "gate": "auto"
+  },
+  {
+    "id": "12-verify",
     "title": "Verify on the real surface",
     "skill": "verify",
     "artifact": ".design/verify.md",

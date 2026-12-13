@@ -20,6 +20,7 @@ A design run can last days on one branch. Meanwhile the real site keeps moving. 
 
 Copy these into the todo list before you start.
 
+0. **Is there anything to check?** Look for a repository (a `.git` folder, or one the owner names), a live site, hosting or a database. If there is none (a new project started from nothing, or a folder of files with no history), this is a greenfield project: write in the stage's notes "Greenfield: no repository, no live site, no data" with what you looked at, say so to the user in one line, and stop here; steps 1 to 8 do not apply. If there is a repository but no remote or no default branch other than the one you are on, do steps 4 to 7 and write which of 1 to 3 had nothing to check. Ask the user before creating a repository or choosing a host; that is not this skill's to decide.
 1. Fetch the default branch. List the commits it has that your branch does not, and the files they touch. Read every one that touches what you are about to build.
 2. Find how the site is deployed. Look for build and deploy files on the default branch, then for check runs or deployments recorded on its latest commit. Ask the live site what serves it (response headers). State what you found and how sure you are.
 3. Find what happens on a merge to the default branch. If a merge deploys, say so to the user before you propose one.
@@ -33,8 +34,8 @@ Repeat steps 1 and 3 before you ask the user to merge.
 
 ## Outputs
 
-- A "where this stands" section in the stage's notes
-- A branch that contains the default branch
+- A "where this stands" section in the stage's notes (or the greenfield line)
+- A branch that contains the default branch, when there is one
 
 ## Best practices
 
