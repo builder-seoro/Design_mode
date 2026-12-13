@@ -66,6 +66,39 @@ pipeline.forEach((stage, i) => {
   if (!text.includes(want)) fail(`${stage.id}: does not chain to ${next ? next.id : "the end"}`);
 });
 
+// 3b. The number of human gates is said the same way everywhere, and the README table matches pipeline.json.
+const WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+const human = pipeline.filter((s) => s.gate === "human");
+const humanWord = WORDS[human.length];
+const readme = readFileSync(join(ROOT, "README.md"), "utf8");
+const modeDesc = frontmatter(mode)?.description ?? "";
+const said = [
+  ["yc-mode description", modeDesc.match(/pausing at (\w+) human gates?/)?.[1]],
+  ["yc-mode body", mode.match(/(\w+) stages? ha(?:s|ve) a human gate/i)?.[1]?.toLowerCase()],
+  ["README", readme.match(/stops at (\w+) points?/)?.[1]],
+];
+for (const [where, word] of said) {
+  if (word !== humanWord) fail(`${where}: says "${word ?? "nothing"}" human gates, pipeline.json has ${human.length} (${humanWord})`);
+}
+const listed = mode.match(/have a human gate: ([0-9, and]+)\./)?.[1]?.match(/\d+/g) ?? [];
+if (listed.join() !== human.map((s) => s.id.slice(0, 2)).join()) fail(`yc-mode: human gate list (${listed.join()}) differs from pipeline.json`);
+const readmeRows = [...readme.matchAll(/^\| (\d\d) \| ([^|]+) \| `([a-z0-9-]+)` \| `([^`]+)` \| ([^|]+) \|$/gm)];
+if (readmeRows.length !== pipeline.length) fail(`README: table has ${readmeRows.length} stage rows, pipeline.json has ${pipeline.length}`);
+pipeline.forEach((stage, i) => {
+  const r = readmeRows[i];
+  if (!r) return;
+  const [, num, title, skill, artifact, gate] = r;
+  if (num !== stage.id.slice(0, 2) || skill !== stage.skill || artifact !== stage.artifact) fail(`README: table row ${num} differs from pipeline.json ${stage.id}`);
+  if (!title.trim().length) fail(`README: table row ${num} has no title`);
+  if ((gate.trim() === "auto") !== (stage.gate === "auto")) fail(`README: table row ${num} gate "${gate.trim()}" differs from pipeline.json (${stage.gate})`);
+});
+// Every human-gate stage file says what happens under a delegation; the state template carries the field.
+for (const stage of human) {
+  const file = join(stageDir, `${stage.id}.md`);
+  if (existsSync(file) && !readFileSync(file, "utf8").includes("**If delegated:**")) fail(`${stage.id}: human gate without an **If delegated:** line`);
+}
+if (!("delegation" in state)) fail("state-template: missing run-level delegation field");
+
 // 4. Every principle the mode indexes exists, and every principle skill is indexed.
 const indexed = [...mode.matchAll(/^- \*\*([a-z0-9-]+)\.\*\*/gm)].map((m) => `principle-${m[1]}`);
 const principles = names.filter((n) => n.startsWith("principle-"));

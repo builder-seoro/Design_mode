@@ -1,12 +1,12 @@
-### Build the real thing
+### Build the real thing on staging
 
-**You own the production implementation.**
+**You own the real implementation, built and checked on staging. The production build is stage 11.**
 
 **Entry:** `DESIGN.md` exists. If this does not hold, go back to the stage that produces it.
 
-1. Read the **build** skill in full and copy its steps into the todo list under this stage.
+1. Read the **build** skill in full and copy its staging steps (stage 08) into the todo list under this stage. Its Production build part is stage 11.
 2. Run those steps.
-3. Confirm the exit artifact: `.design/build.md`.
+3. Confirm the exit artifact: `.design/build.md`. The build reads `.design/params.json`, the tuning panel is reachable behind a flag, and nothing is merged to the default branch or deployed to production.
 
 **Gate: auto.** Mark the stage `done` in `.design/state.json` once the exit artifact exists and passes the skill's own checks.
 

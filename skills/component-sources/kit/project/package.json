@@ -1,0 +1,16 @@
+{
+  "name": "design-mode-project-kit",
+  "private": true,
+  "description": "This project's design-mode packages (created from the pack's kit/project template). Exact versions; npm ci reproduces the tree. fetch.mjs and build.mjs add packages here with --save-exact.",
+  "dependencies": {
+    "@gsap/react": "2.1.2",
+    "@ui-sdk/core": "0.1.0-beta.25",
+    "@ui-sdk/react": "0.1.0-beta.25",
+    "gsap": "3.13.0",
+    "react": "19.2.0",
+    "react-dom": "19.2.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.10"
+  }
+}

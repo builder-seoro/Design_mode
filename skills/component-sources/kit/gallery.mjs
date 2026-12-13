@@ -1,0 +1,153 @@
+// The standard gallery: one page to flip through the variations and pin the good ones.
+//   node gallery.mjs [<project>/.design] [--out <dir>] [--shots] [--title "…"] [--locale ko|en]
+// Reads <design>/variations/<id>/ (index.html, rationale.md: its first heading is the name, its "| Role | Part |"
+// table or "Parts" list the parts) and writes <design>/gallery/index.html (default --out). One plain HTML file, no
+// packages, opens from disk and as an artifact.
+//   covers   <out>/covers/<id>-desktop.(png|jpg) and <id>-phone.(png|jpg); --shots takes them with Playwright
+//            (1440×900 and a 390×844 touch phone), from the built pages.
+//   a cover  opens the variation's own page with ?back=<this gallery> (kit/build.mjs previews show a bar back), so
+//            the gallery never edits a variation's files; "full size" shows it in the page with previous/next.
+//   pins     pins, notes and liked parts live in the address (#s=…), so they survive reloads and the trip to a
+//            variation and back even where storage is blocked (Claude's built-in browser); storage, when it works,
+//            only remembers the last state. "Copy JSON" gives the text for .design/pins.json, which the owner pastes
+//            into the chat (clipboard blocked: the text is shown to select). "Paste" restores a saved state.
+import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync, statSync } from "node:fs"
+import { join, resolve, relative, basename, dirname, sep } from "node:path"
+import { createRequire } from "node:module"
+import { findDesignDir, readConfig } from "./deps.mjs"
+
+const args = process.argv.slice(2)
+const opt = (n) => (args.includes(n) ? args[args.indexOf(n) + 1] : undefined)
+const design = resolve(args.find((a, i) => !a.startsWith("--") && !["--out", "--title", "--locale"].includes(args[i - 1])) ?? findDesignDir(process.cwd()) ?? ".design")
+const varsDir = join(design, "variations")
+if (!existsSync(varsDir)) { console.error(`no ${varsDir}`); process.exit(1) }
+const out = resolve(opt("--out") ?? join(design, "gallery"))
+const config = readConfig(join(design, "kit"))
+const locale = opt("--locale") ?? config.locale
+mkdirSync(join(out, "covers"), { recursive: true })
+
+const clean = (s) => s.replace(/`/g, "").replace(/@react-bits\//g, "").replace(/-TS-(CSS|TW)\b/g, "").replace(/@astryxdesign\/core\//g, "Astryx ").trim()
+function readRationale(dir) {
+  const f = join(dir, "rationale.md")
+  if (!existsSync(f)) return { name: "", parts: [] }
+  const md = readFileSync(f, "utf8")
+  const name = (md.match(/^#\s+(.+)$/m)?.[1] ?? "").trim()
+  const parts = []
+  // A table whose header names a part column: "| Role | Part | …".
+  const lines = md.split("\n")
+  for (let i = 0; i < lines.length; i++) {
+    const head = lines[i].split("|").map((c) => c.trim().toLowerCase())
+    const pi = head.findIndex((c) => /^(part|parts|부품)$/.test(c)), ri = head.findIndex((c) => /^(role|역할)$/.test(c))
+    if (pi < 0 || !/^\s*\|?\s*-/.test(lines[i + 1] ?? "")) continue
+    for (let j = i + 2; j < lines.length && lines[j].trim().startsWith("|"); j++) {
+      const c = lines[j].split("|").map((x) => x.trim())
+      if (c[pi]) parts.push((ri >= 0 && c[ri] ? clean(c[ri]) + ": " : "") + clean(c[pi]))
+    }
+    break
+  }
+  if (!parts.length) {
+    const sec = md.split(/^##\s+/m).find((s) => /^(parts|부품)/i.test(s))
+    if (sec) for (const m of sec.matchAll(/^\s*[-*]\s+(.+)$/gm)) parts.push(clean(m[1]))
+  }
+  return { name, parts }
+}
+
+const ids = readdirSync(varsDir).filter((d) => !d.startsWith("_") && !d.startsWith(".") && existsSync(join(varsDir, d, "index.html"))).sort()
+if (!ids.length) { console.error(`no built variations in ${varsDir} (each needs index.html)`); process.exit(1) }
+const rel = (p) => relative(out, p).split(sep).join("/")
+const variations = ids.map((id) => {
+  const dir = join(varsDir, id)
+  const r = readRationale(dir)
+  const pages = []
+  const walk = (d) => { for (const e of readdirSync(d, { withFileTypes: true })) if (e.isDirectory() && !["src", "node_modules", "components"].includes(e.name)) { if (existsSync(join(d, e.name, "index.html"))) pages.push(rel(join(d, e.name, "index.html"))); walk(join(d, e.name)) } }
+  walk(dir)
+  return { id, name: r.name.replace(new RegExp(`^${id}\\s*[·:.-]\\s*`), "") || id, parts: r.parts, href: rel(join(dir, "index.html")), pages }
+})
+
+// Covers: taken now with --shots, otherwise whatever is already in covers/.
+if (args.includes("--shots")) {
+  let chromium
+  for (const base of [process.cwd() + "/", join(design, "kit") + "/", ...(process.env.NODE_PATH || "").split(":").filter(Boolean).map((p) => p + "/x")]) {
+    try { chromium = createRequire(base)("playwright").chromium; break } catch {}
+  }
+  if (!chromium) console.error("--shots: Playwright not found (NODE_PATH or npm i -D playwright); keeping existing covers")
+  else {
+    const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {})
+    for (const v of variations) for (const [kind, ctxOpt] of [["desktop", { viewport: { width: 1440, height: 900 } }], ["phone", { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }]]) {
+      const ctx = await browser.newContext({ ...ctxOpt, reducedMotion: "no-preference" })
+      const page = await ctx.newPage()
+      await page.goto("file://" + join(varsDir, v.id, "index.html"))
+      await page.waitForTimeout(2500)
+      await page.screenshot({ path: join(out, "covers", `${v.id}-${kind}.jpg`), type: "jpeg", quality: 82 })
+      await ctx.close()
+    }
+    await browser.close()
+  }
+}
+const coverOf = (id, kind) => ["jpg", "png", "webp"].map((e) => join(out, "covers", `${id}-${kind}.${e}`)).find(existsSync)
+for (const v of variations) { v.desktop = coverOf(v.id, "desktop") && rel(coverOf(v.id, "desktop")); v.phone = coverOf(v.id, "phone") && rel(coverOf(v.id, "phone")) }
+
+const T = {
+  ko: { title: "시안 갤러리", lead: "표지를 누르면 시안의 실제 페이지가 열립니다(왼쪽 아래 ‘목록으로’로 돌아옵니다). 각 시안의 오른쪽 아래 ‘조정’으로 부품을 바로 조정할 수 있습니다.", pin: "핀", unpin: "핀 해제", full: "크게 보기", open: "페이지 열기", notes: "좋았던 점, 어느 섹션인지", parts: "만든 부품 (좋았던 부품을 고르세요)", pages: "다른 페이지", prev: "← 이전", next: "다음 →", close: "닫기", export: "JSON 복사 (.design/pins.json)", import: "붙여 넣기", apply: "불러오기", copied: "복사했습니다. 채팅에 붙여 넣어 주세요.", blocked: "복사가 막혀 있습니다. 아래 글을 선택해 복사해 주세요.", bad: "JSON을 읽지 못했습니다.", saved: "핀과 메모는 이 주소에 담겨 있어, 새로고침해도 남습니다.", pinned: "핀한 시안" },
+  en: { title: "Variations", lead: "Click a cover to open the variation's real page (the bar at the bottom left brings you back). Each variation's “Tune” button adjusts its parts live.", pin: "Pin", unpin: "Unpin", full: "Full size", open: "Open page", notes: "What you liked, and in which section", parts: "Parts (tick the ones you liked)", pages: "Other pages", prev: "← Previous", next: "Next →", close: "Close", export: "Copy JSON (.design/pins.json)", import: "Paste", apply: "Load", copied: "Copied. Paste it into the chat.", blocked: "Copying is blocked; select the text below and copy it.", bad: "Could not read that JSON.", saved: "Pins and notes are kept in this address, so a reload keeps them.", pinned: "Pinned" },
+}[locale === "en" ? "en" : "ko"]
+const title = opt("--title") ?? T.title
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;")
+
+const html = `<!doctype html><html lang="${esc(config.lang)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
+<style>
+:root{--bg:#f5f5f7;--fg:#16161e;--muted:#6b6b78;--card:#fff;--line:rgba(20,20,40,.1);--accent:${esc(config.accent || "#3b5bdb")}}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 Pretendard,system-ui,sans-serif;word-break:keep-all;overflow-wrap:break-word}
+header{max-width:1200px;margin:0 auto;padding:32px 16px 8px}h1{margin:0 0 6px;font-size:28px;letter-spacing:-.02em}header p{margin:0;color:var(--muted);max-width:70ch}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}button,.btn{height:36px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--fg);font:600 13px/1 inherit;font-family:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.io{max-width:1200px;margin:8px auto 0;padding:0 16px}.io textarea{width:100%;height:140px;border:1px solid var(--line);border-radius:10px;padding:10px;font:12px/1.4 ui-monospace,monospace}.io[hidden]{display:none}.msg{color:var(--accent);font-size:13px;min-height:1.4em;margin-top:6px}
+main{max-width:1200px;margin:0 auto;padding:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}.card.pinned{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
+.covers{position:relative;display:block;aspect-ratio:16/10;background:#e9e9ee;overflow:hidden}.covers img.d{width:100%;height:100%;object-fit:cover;object-position:top;display:block}.covers img.p{position:absolute;right:12px;bottom:12px;width:22%;border-radius:12px;border:3px solid #fff;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.covers .none{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-weight:600}
+.body{padding:14px 16px 16px;display:grid;gap:10px}.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.num{font-weight:800;color:var(--accent)}.name{font-weight:700;font-size:17px;flex:1;min-width:0}
+.parts{display:flex;flex-wrap:wrap;gap:6px}.parts label{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border:1px solid var(--line);border-radius:999px;font-size:12.5px;cursor:pointer}.parts input{margin:0}.parts label:has(input:checked){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.small{font-size:12.5px;color:var(--muted)}textarea.note{width:100%;min-height:64px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;resize:vertical}
+.viewer{position:fixed;inset:0;z-index:10;background:#0d0d12;display:flex;flex-direction:column}.viewer[hidden]{display:none}.vbar{display:flex;align-items:center;gap:8px;padding:8px 12px;color:#fff;flex-wrap:wrap}.vbar .name{color:#fff}.vbar button,.vbar .btn{background:#24242e;border-color:#33333f;color:#fff}.viewer iframe{flex:1;width:100%;border:0;background:#fff}
+</style></head><body>
+<header><h1>${esc(title)}</h1><p>${esc(T.lead)}</p><p class="small">${esc(T.saved)}</p>
+<div class="tools"><button id="export">${esc(T.export)}</button><button id="import">${esc(T.import)}</button></div></header>
+<div class="io" id="io" hidden><textarea id="iotext" spellcheck="false"></textarea><div class="row"><button id="apply" hidden>${esc(T.apply)}</button></div><div class="msg" id="msg" aria-live="polite"></div></div>
+<main id="list"></main>
+<div class="viewer" id="viewer" hidden><div class="vbar"><span class="num" id="vnum"></span><span class="name" id="vname"></span><button id="vpin"></button><button id="vprev">${esc(T.prev)}</button><button id="vnext">${esc(T.next)}</button><a class="btn" id="vopen">${esc(T.open)}</a><button id="vclose">${esc(T.close)}</button></div><iframe id="vframe" title="variation"></iframe></div>
+<script>
+var V=${JSON.stringify(variations).replace(/</g, "\\u003c")};var T=${JSON.stringify(T).replace(/</g, "\\u003c")};
+var KEY="design-mode-gallery:"+location.pathname;
+var S={pins:[],notes:{},liked:{},view:null};
+function enc(o){return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,"")}
+function dec(s){s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";return JSON.parse(decodeURIComponent(escape(atob(s))))}
+function load(){var m=/[#&]s=([^&]+)/.exec(location.hash);if(m){try{return Object.assign(S,dec(m[1]))}catch(e){}}try{var x=localStorage.getItem(KEY);if(x)Object.assign(S,JSON.parse(x))}catch(e){}}
+function save(){var h="#s="+enc(S);try{history.replaceState(null,"",h)}catch(e){try{location.replace(h)}catch(_){}}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}links()}
+function here(){return location.href.split("#")[0]+"#s="+enc(S)}
+function pageHref(v,href){return (href||v.href)+"?back="+encodeURIComponent(here())}
+function links(){document.querySelectorAll("[data-open]").forEach(function(a){var v=V.find(function(x){return x.id===a.dataset.open});a.href=pageHref(v,a.dataset.href)});if(S.view){var v=V.find(function(x){return x.id===S.view});if(v)document.getElementById("vopen").href=pageHref(v)}}
+function pinned(id){return S.pins.indexOf(id)>=0}
+function togglePin(id){if(pinned(id))S.pins=S.pins.filter(function(x){return x!==id});else S.pins.push(id);save();render()}
+function el(t,a,c){var e=document.createElement(t);for(var k in a||{}){if(k==="text")e.textContent=a[k];else if(k.slice(0,2)==="on")e.addEventListener(k.slice(2),a[k]);else e.setAttribute(k,a[k])}(c||[]).forEach(function(x){x&&e.appendChild(x)});return e}
+function render(){var list=document.getElementById("list");list.innerHTML="";var order=V.slice().sort(function(a,b){return (pinned(b.id)-pinned(a.id))||(V.indexOf(a)-V.indexOf(b))});
+order.forEach(function(v){var cov=el("a",{class:"covers","data-open":v.id,"aria-label":v.id+" "+v.name},[v.desktop?el("img",{class:"d",src:v.desktop,alt:""}):el("div",{class:"none",text:v.id}),v.phone?el("img",{class:"p",src:v.phone,alt:""}):null]);
+var pin=el("button",{class:pinned(v.id)?"on":"",onclick:function(){togglePin(v.id)},"aria-pressed":String(pinned(v.id)),text:pinned(v.id)?"★ "+T.unpin:"☆ "+T.pin});
+var parts=v.parts.length?el("div",{},[el("div",{class:"small",text:T.parts}),el("div",{class:"parts"},v.parts.map(function(p){var cb=el("input",{type:"checkbox"});cb.checked=(S.liked[v.id]||[]).indexOf(p)>=0;cb.addEventListener("change",function(){var l=(S.liked[v.id]||[]).filter(function(x){return x!==p});if(cb.checked)l.push(p);S.liked[v.id]=l;save()});return el("label",{},[cb,document.createTextNode(p)])}))]):null;
+var note=el("textarea",{class:"note",placeholder:T.notes,"aria-label":v.id+" "+T.notes});note.value=S.notes[v.id]||"";note.addEventListener("input",function(){S.notes[v.id]=note.value;save()});
+var pages=v.pages.length?el("div",{class:"small"},[document.createTextNode(T.pages+": ")].concat(v.pages.map(function(p){return el("a",{"data-open":v.id,"data-href":p,text:p.split("/").slice(-2,-1)[0]+" ",style:"margin-right:8px"})}))):null;
+list.appendChild(el("article",{class:"card"+(pinned(v.id)?" pinned":""),id:"v-"+v.id},[cov,el("div",{class:"body"},[el("div",{class:"row"},[el("span",{class:"num",text:v.id}),el("span",{class:"name",text:v.name}),pin,el("button",{onclick:function(){show(v.id)},text:T.full}),el("a",{class:"btn","data-open":v.id,text:T.open})]),parts,pages,note])]))});links()}
+function show(id){S.view=id;save();var v=V.find(function(x){return x.id===id});var w=document.getElementById("viewer");if(!v){w.hidden=true;return}w.hidden=false;document.getElementById("vnum").textContent=v.id;document.getElementById("vname").textContent=v.name;document.getElementById("vframe").src=v.href;var p=document.getElementById("vpin");p.textContent=pinned(id)?"★ "+T.unpin:"☆ "+T.pin;p.className=pinned(id)?"on":"";links()}
+function step(d){var i=V.findIndex(function(x){return x.id===S.view});show(V[(i+d+V.length)%V.length].id)}
+document.getElementById("vprev").onclick=function(){step(-1)};document.getElementById("vnext").onclick=function(){step(1)};
+document.getElementById("vclose").onclick=function(){S.view=null;save();document.getElementById("viewer").hidden=true;document.getElementById("vframe").src="about:blank"};
+document.getElementById("vpin").onclick=function(){togglePin(S.view);show(S.view)};
+function exportJson(){return JSON.stringify({date:new Date().toISOString().slice(0,10),gallery:location.pathname.split("/").slice(-3).join("/"),pins:S.pins.map(function(id){var v=V.find(function(x){return x.id===id})||{};return{id:id,name:v.name,owner_words:S.notes[id]||"",parts_liked:S.liked[id]||[]}}),notes_on_unpinned:Object.keys(S.notes).filter(function(id){return S.notes[id]&&!pinned(id)}).map(function(id){return{id:id,owner_words:S.notes[id]}})},null,2)}
+var msg=document.getElementById("msg"),io=document.getElementById("io"),iot=document.getElementById("iotext"),apply=document.getElementById("apply");
+document.getElementById("export").onclick=function(){var t=exportJson();io.hidden=false;apply.hidden=true;iot.value=t;iot.readOnly=true;var done=function(ok){msg.textContent=ok?T.copied:T.blocked;if(!ok){iot.focus();iot.select()}};try{navigator.clipboard.writeText(t).then(function(){done(true)},function(){done(false)})}catch(e){done(false)}};
+document.getElementById("import").onclick=function(){io.hidden=false;apply.hidden=false;iot.readOnly=false;iot.value="";msg.textContent="";iot.focus()};
+apply.onclick=function(){try{var j=JSON.parse(iot.value);S.pins=[];S.notes={};S.liked={};(j.pins||[]).forEach(function(p){S.pins.push(p.id);if(p.owner_words)S.notes[p.id]=p.owner_words;if(p.parts_liked)S.liked[p.id]=p.parts_liked});(j.notes_on_unpinned||[]).forEach(function(p){S.notes[p.id]=p.owner_words});save();render();io.hidden=true}catch(e){msg.textContent=T.bad}};
+load();render();if(S.view)show(S.view);
+</script></body></html>`
+writeFileSync(join(out, "index.html"), html)
+console.log(`wrote ${join(out, "index.html")}: ${variations.length} variations (${variations.map((v) => v.id + (v.desktop ? "" : " no cover")).join(", ")})`)

@@ -18,7 +18,7 @@ Start the mode at the beginning of a design project, or to resume one:
 /yc-mode
 ```
 
-The mode reads `.design/state.json` in your project, finds the first unfinished stage, and runs it. It stops at five points and waits for you.
+The mode reads `.design/state.json` in your project, finds the first unfinished stage, and runs it. It stops at six points and waits for you, unless you have told it to decide for you (that delegation is recorded in `.design/state.json` and survives a new session).
 
 | # | Stage | Skill | Produces | Gate |
 |---|---|---|---|---|
@@ -29,20 +29,21 @@ The mode reads `.design/state.json` in your project, finds the first unfinished 
 | 05 | Browse and pin | `gallery` | `.design/pins.json` | you pin |
 | 06 | Pick a base and graft | `converge` | `.design/converge.md` | you approve |
 | 07 | Fix the rules | `design-md` | `DESIGN.md` | auto |
-| 08 | Build the real thing | `build` | `.design/build.md` | auto |
-| 09 | Tune the details by hand | `tuning-panel` | `.design/tuning.json` | you tune |
+| 08 | Build the real thing on staging | `build` | `.design/build.md` | auto |
+| 09 | Tune the details by hand | `tuning-panel` | `.design/params.json` | you tune |
 | 10 | Write the version for agents | `machine-page` | `.design/machine-page.md` | auto |
-| 11 | Verify on the real surface | `verify` | `.design/verify.md` | auto |
+| 11 | Build for production | `build` | `.design/release.md` | auto |
+| 12 | Verify on the real surface | `verify` | `.design/verify.md` | auto |
 
-Stages 02 and 11 are not in the video. They are added because the rest cannot be judged without them.
+Stages 02, 11 and 12 are not in the video. They are added because the rest cannot be judged without them. Stage 08 builds on staging so that tuning (09) and the agent version (10) change a build that is not yet shipped; stage 11 is the one production build, made from the final values in `.design/params.json`, and stage 12 verifies it.
 
 Stage 01 also settles the logo: the `logo` skill finds out whether the project has one, decides with you whether it needs one, makes it with you if so, and leaves a kit (every colour variant, tab and app icons, share image, a one-page guide) under `.design/logo/kit/`. The build stage installs it.
 
 Every skill also works on its own: `/soul`, `/grill`, `/logo`, `/moodboard`, `/diverge`, `/gallery`, and so on.
 
-Twelve skills sit beside the pipeline. `motion` is one standard for motion with its parts (Section Pager, Reveal) and a flick test. `component-sources` connects React Bits, shadcn/ui and Astryx, builds one catalog, shortlists parts for each role from what the owner asked for, and composes variations from them. `reposition` handles a change of audience or business model that arrives after the content is approved. `layout-audit` is a set of scripts that find broken lines, boxes off screen and overlaps, and compare a built page with its mock. `ground-check` finds out where the project really stands (default branch, deploy, data) before building. `page-sessions` splits a multi-page site across sessions, one per page, after the shared parts are built. `scrolling` is one standard for scrollbars and scroll regions and the one Scroll component every run must use (React, or a single script for plain HTML), with a script that lists every scroller on a page and flags any that is not the component. `scroll-scene`, `product-replica` and `blog-post` cover a scroll-driven section, a product shown as a replica of its screens, and a post.
+Twelve skills sit beside the pipeline. `motion` is one standard for motion with its parts (Section Pager, Reveal) and a flick test. `component-sources` connects React Bits, shadcn/ui and Astryx, builds one catalog, shortlists parts for each role from what the owner asked for, and composes variations from them. `reposition` handles a change of audience or business model that arrives after the content is approved, and marks the later stages it affects `stale`. `layout-audit` is a set of scripts that find broken lines, boxes off screen and overlaps, and compare a built page with its mock. `ground-check` finds out where the project really stands (default branch, deploy, data) before building. `page-sessions` splits a multi-page site across sessions, one per page, after the shared parts are built, using local worktrees and request files (no remote or live messaging needed). `scrolling` is one standard for scrollbars and scroll regions and the one Scroll component every run must use (React, or a single script for plain HTML), with a script that lists every scroller on a page and flags any that is not the component. Page scroll, the section-to-section move and full-screen home sections are page presets, on by default and recorded per project in the content map. `scroll-scene`, `product-replica` and `blog-post` cover a scroll-driven section, a product shown as a replica of its screens, and a post.
 
-Stages 01 to 08 have been run once on a real project. The best practices in those skills, and all of the skills beside the pipeline, come from that run. Stages 09 to 11 are still as the video describes them.
+Stages 01 to 08 have been run once on a real project. The best practices in those skills, and all of the skills beside the pipeline, come from that run. Stages 09 to 12 are still as the video describes them, or not yet run.
 
 ## How it is put together
 
@@ -52,7 +53,7 @@ skills/
     SKILL.md              the entry point: pipeline table, gates, principle index
     stages/01-soul.md …   one thin file per stage: entry, hand-off to a skill, gate, next
     worker.md             rules every subagent reads first
-    references/           state file template
+    references/           state file template (stages, shape, delegation)
   soul/ grill/ logo/ content-map/ moodboard/ diverge/ gallery/ converge/
   design-md/ build/ tuning-panel/ machine-page/ verify/
   component-sources/                            component libraries: setup, catalog, shortlist, variation kit
@@ -91,4 +92,4 @@ MIT
 
 `library/` (see `library/README.md` for what belongs there and how to add an entry) is 서로 UI: one docs page for every standard part (Components › Scroll, Motion › Section Pager and Reveal), with live previews, controls and copy-for-AI. `cd library && npm install && npm run build` writes `library/index.html`.
 
-`owner/taste.md` is the owner's taste across projects: what they turned down and chose. Every run reads it before choosing references and parts, and adds to it.
+`owner/taste.md` is the owner's taste across projects: what they turned down and chose. `owner/projects/<project>.md` holds values that belong to one project only (its colours, words, file paths, a part's exact props) and is read only by runs of that project. Both stay in this repository, kept in git by the owner. Every run reads them before choosing references and parts and never edits them, except to add an entry the owner has said yes to (Recording taste in the `yc-mode` skill).
