@@ -3,5 +3,8 @@
 //
 // Previews show full motion even where the browser reports reduce motion (Claude's built-in browser does when the
 // Mac has it on), on every preview page, with or without the tuning panel. ?motion=reduced shows the visitor's view.
-// The real setting stays at window.__dmRealMatchMedia for the panel's diagnostics. Production builds leave it out.
+// The real setting stays at window.__dmRealMatchMedia for the panel's diagnostics. Production builds leave it out,
+// except for a project whose config.json says "reducedMotion": "show" (build.mjs; recorded in DESIGN.md), where the
+// built site carries it too. It runs before any part reads the setting, so every part, the kit's and the vendored
+// ones that ask matchMedia themselves, sees "no reduce". CSS @media (prefers-reduced-motion) rules are not touched.
 export const PREVIEW_MOTION = `<script>(function(){if(/[?&]motion=reduced\\b/.test(location.search))return;var r=window.matchMedia.bind(window);window.__dmRealMatchMedia=r;window.matchMedia=function(q){if(!/prefers-reduced-motion:\\s*reduce/.test(q))return r(q);return{matches:false,media:q,onchange:null,addEventListener:function(){},removeEventListener:function(){},addListener:function(){},removeListener:function(){},dispatchEvent:function(){return false}}}})()</script>`
