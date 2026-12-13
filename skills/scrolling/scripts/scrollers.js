@@ -13,12 +13,12 @@
 // a shorter phone (run-seoro-2: a phone menu sheet with overflow:auto passed every check because it was never opened).
 // node scrollers.js <page.html | url> [more pages...]        CHROMIUM=/path uses an installed browser
 // WIDTHS=720,390 checks only those widths; PW_ENDPOINT=<ws> uses a running browser (check-all.js).
-const path = require("path");
-const { chromium } = require("playwright");
-const url = (t) => (/^(https?|file):/.test(t) ? t : "file://" + path.resolve(t));
-const SIZES = [[1440, 900], [720, 900], [390, 780]];
-const only = (process.env.WIDTHS || "").split(",").map(Number).filter(Boolean);
-const sizes = only.length ? only.map((w) => SIZES.find(([d]) => d === w) || [w, w <= 480 ? 780 : 900]) : SIZES;
+// Launches and opens pages through layout-audit's _browser.js: widths 480 and under are a real phone (touch, coarse
+// pointer), where PageScroll is not rendered and the window scrolls, as on a phone.
+// Exit code 1 when any line names a problem above, or a menu could not be opened.
+const { launch, open, url, widths } = require("../../layout-audit/scripts/_browser");
+const sizes = widths([[1440, 900], [720, 900], [390, 780]]);
+const BAD = /(NESTED|NOT-SCROLL|LEAKS|PAGE-X|TWO-BARS|could not be opened)/;
 
 // Runs in the page. `menu`: only report elements inside opened menus, including ones that fit for now.
 const scan = (menu) => {
@@ -29,7 +29,8 @@ const scan = (menu) => {
   const shown = (e) => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return r.width > 20 && r.height > 20 && c.visibility !== "hidden" && !e.closest("[aria-hidden=true],[inert]") };
   const root = document.documentElement, body = document.body;
   if (!menu) {
-    if (root.scrollWidth > innerWidth + 1) out.push(`PAGE-X the page is ${root.scrollWidth}px wide in a ${innerWidth}px window`);
+    // root.clientWidth, not innerWidth: on a phone a too-wide page widens innerWidth with it (the page zooms out)
+    if (root.scrollWidth > root.clientWidth + 1) out.push(`PAGE-X the page is ${root.scrollWidth}px wide in a ${root.clientWidth}px window`);
     if (scrolls(body, "y") && root.scrollHeight > innerHeight + 1 && /(auto|scroll)/.test(getComputedStyle(body).overflowY)) out.push("TWO-BARS both <html> and <body> scroll");
   }
   document.querySelectorAll("body *").forEach((el) => {
@@ -74,12 +75,13 @@ const findToggles = () => {
 };
 
 (async () => {
-  const browser = process.env.PW_ENDPOINT ? await chromium.connect(process.env.PW_ENDPOINT) : await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
+  const browser = await launch();
   for (const target of process.argv.slice(2)) {
     for (const [w, h] of sizes) {
-      const page = await browser.newPage({ viewport: { width: w, height: h } });
+      const page = await open(browser, w, h);
       await page.goto(url(target));
       await page.waitForTimeout(1200);
+      if (page.__skipped) { await page.close(); continue; }
       const found = await page.evaluate(scan, false);
       const toggles = await page.evaluate(findToggles);
       const opened = [];
@@ -111,6 +113,7 @@ const findToggles = () => {
         }
       }
       const lines = [...found, ...new Set(opened)];
+      if (lines.some((l) => BAD.test(l))) process.exitCode = 1;
       console.log(`\n## ${target} @${w}\n${lines.length ? lines.join("\n") : "only the page scrolls"}${toggles.length ? `\n(opened ${toggles.length} menu${toggles.length > 1 ? "s" : ""}: ${toggles.join(", ")})` : "\n(no menu found to open)"}`);
       await page.close();
     }

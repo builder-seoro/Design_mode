@@ -27,7 +27,7 @@ Copy these into the todo list before you start.
 4. Group what is shown into sections and order them. For several pages, first assign each item to a page, then order the sections inside each page. For each section write the one thing a visitor should leave knowing.
 5. State the page's motive plainly, near the top. A visitor should know why this exists before anything else.
 6. For every number, record its source next to it. A number with no source is not shown.
-7. Write `.design/content-map.md`: the shape and page list first, then a table: source item, page and section where it appears, public or not, reason.
+7. Write `.design/content-map.md` from `references/content-map-template.md`: the shape and page list first, then a table: source item, page and section where it appears, public or not, reason. Keep the template's three fixed headings exactly as written there (or one of the Korean headings it lists): `## Pages` with its `| Page | Path |` table, `## Strings later stages must use (index)` (steps 8 and 9 fill it) and `## Must never appear`. `layout-audit`'s `content.js` finds them by those headings and refuses a map without them.
 8. List the real strings later stages must use: names, headlines in the user's own words, section titles, and every short label and answer a page shows (step names, FAQ answers, button text). A string missing here gets invented in every variation.
 9. Mark how each string came to be, so later stages and the owner can tell them apart:
    - the owner's words, quoted exactly;

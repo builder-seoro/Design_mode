@@ -1,7 +1,8 @@
 // Compares two renderings of the same page, element by element in document order: tag, classes, width, height, leaf text.
 // Use it after porting a mock into the real codebase. Prints the first differences, or "same".
+// Exit code 1 when any difference is printed. Widths 480 and under open as a phone (_browser.js).
 // node dom-parity.js <mock.html | url> <built url> [widths...]      IGNORE='<selector list>' leaves elements out on both sides
-const { launch, url } = require("./_browser");
+const { launch, open, url } = require("./_browser");
 
 (async () => {
   const [a, b, ...ws] = process.argv.slice(2);
@@ -10,7 +11,7 @@ const { launch, url } = require("./_browser");
   for (const w of ws.length ? ws.map(Number) : [1440, 720, 390]) {
     const sides = {};
     for (const [key, target] of [["mock", a], ["built", b]]) {
-      const page = await browser.newPage({ viewport: { width: w, height: 900 } });
+      const page = await open(browser, w, w <= 480 ? 844 : 900);
       const errors = [];
       page.on("pageerror", (e) => errors.push(String(e)));
       await page.goto(url(target));
@@ -36,6 +37,7 @@ const { launch, url } = require("./_browser");
       }
     }
     if (!shown) console.log(`${w}: same`);
+    else process.exitCode = 1;
   }
   await browser.close();
 })();
