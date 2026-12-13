@@ -1,5 +1,5 @@
 // Text contrast against WCAG AA, on the rendered page, at 1440, 720 and 390 wide (WIDTHS=… to choose).
-//   node contrast.js <pages…>
+//   node contrast.js <pages…>          Exit code 1 when any LOW line is printed. Widths 480 and under open as a phone.
 // LOW     text whose contrast with what is behind it is under 4.5:1 (3:1 for large text: 24px+, or 18.66px+ bold).
 // UNSURE  text over a picture or gradient: not judged, look at it.
 // What is behind: the element's own background and its ancestors', composited the way the browser paints them:
@@ -8,13 +8,13 @@
 // (PillNav's hover ink, GooeyNav's overlay), text with (combined) opacity under 0.1, text clipped out of view by an
 // ancestor's overflow or clip-path inset, text wholly off the side of the screen, and the design-mode kit's own
 // tuning panel (.dm-launch, .dm-panel), which is not part of the site.
-const { launch, url, settle, widths, KIT } = require("./_browser");
+const { launch, open, url, settle, widths, KIT } = require("./_browser");
 
 (async () => {
   const browser = await launch();
   for (const target of process.argv.slice(2)) {
     for (const [w, h] of widths([[1440, 900], [720, 900], [390, 780]])) {
-      const page = await browser.newPage({ viewport: { width: w, height: h } });
+      const page = await open(browser, w, h);
       await page.goto(url(target));
       await page.waitForTimeout(900);
       await settle(page, h);
@@ -86,6 +86,7 @@ const { launch, url, settle, widths, KIT } = require("./_browser");
         return out.slice(0, 30);
       }, KIT);
       const low = found.filter((x) => x.startsWith("LOW"));
+      if (low.length) process.exitCode = 1;
       console.log(`\n## ${target} @${w}\n${found.length ? found.join("\n") : "all text passes"}${low.length ? "" : found.length ? "\n(nothing below the bar)" : ""}`);
       await page.close();
     }
