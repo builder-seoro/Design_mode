@@ -12,7 +12,7 @@ The step between context and design. The source video has no separate step for t
 
 ## Inputs
 
-- `.design/soul.md`
+- `.design/soul.md`, with its **Supplied files** list
 
 ## Steps
 
@@ -38,9 +38,12 @@ Copy these into the todo list before you start.
 
    Every index line carries its strings, quoted. A labelled line with no strings fails the content check as UNINDEXED; one that points to a section of the map ("FAQ: as in section 7") is still checked, from that section, with a note to copy them over. Copy the questions and answers into the index. A string named only to say it is not on a page takes `[not on page]` after it (`"클라이언트 A" [not on page]`), so the check never expects it there.
 
+10. List every file of the client's own the pages need, section by section, in `.design/assets.md` from `references/assets-template.md`: kind (photo, screen, video, logo, illustration, document), ratio and size, status (`have: <path>` when the soul's **Supplied files** holds it, `missing`, or `derived allowed` where the **logo** skill's `[derived]` rule applies), whether launch needs it, and where the file goes. The pack never makes these files; a missing one is a slot on the page (`AssetSlot`), never a drawn, generated or borrowed stand-in. Ask the owner for every `missing` row in one message at the gate, and record the answer under **Asked for**.
+
 ## Outputs
 
 - `.design/content-map.md`, starting with the site's shape and its page list
+- `.design/assets.md`: every client file the pages need, with its status
 - `"shape"` in `.design/state.json`
 
 ## Best practices

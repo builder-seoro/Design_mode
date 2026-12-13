@@ -6,7 +6,7 @@
 
 1. Read the **verify** skill in full and copy its steps into the todo list under this stage.
 2. Run those steps.
-3. Confirm the exit artifact: `.design/verify.md`.
+3. Confirm the exit artifact: `.design/verify.md`, ending with the **Swap list** from `.design/release.md` as the hand-off.
 
 **Gate: auto.** Verify the build named in `.design/release.md`, not the staging build. If anything is fixed here, rebuild through stage 11 and verify again. Mark the stage `done` in `.design/state.json` once the exit artifact exists and passes the skill's own checks.
 

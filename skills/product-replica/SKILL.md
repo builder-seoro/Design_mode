@@ -12,7 +12,7 @@ A replica is the product's screens rebuilt in markup: the real layout, type and 
 
 ## Inputs
 
-- The product itself, running, or its source: the real screens to copy.
+- The product itself, running, or its source: the real screens to copy. With neither, do not invent the screens: leave an `AssetSlot` and list the screens as missing in `.design/assets.md`.
 - From the soul file: what must not be shown (client names, client screens, operating figures).
 
 ## Steps
