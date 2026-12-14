@@ -15,6 +15,7 @@ const scrollTsx = read("../skills/scrolling/library/src/scroll.tsx")
 const scrollCss = read("../skills/scrolling/library/src/scroll.css")
 const motionTsx = read("../skills/motion/src/motion.tsx")
 const motionDefaults = read("../skills/motion/src/defaults.ts")
+const motionIntent = read("../skills/motion/src/wheel-intent.ts")
 const ver = (pkg) => JSON.parse(readFileSync(`${mods}/${pkg}/package.json`, "utf8")).version
 const common = {
   bundle: true, minify: true, write: false, format: "iife", target: "es2020", jsx: "automatic", legalComments: "none",
@@ -25,6 +26,7 @@ const define = {
   "process.env.NODE_ENV": '"production"',
   __SCROLL_TSX__: JSON.stringify(scrollTsx), __SCROLL_CSS__: JSON.stringify(scrollCss),
   __MOTION_TSX__: JSON.stringify(motionTsx), __MOTION_DEFAULTS_TS__: JSON.stringify(motionDefaults),
+  __MOTION_INTENT_TS__: JSON.stringify(motionIntent),
   __UI_SDK_VERSION__: JSON.stringify(ver("@ui-sdk/react")), __GSAP_VERSION__: JSON.stringify(ver("gsap")),
 }
 const banner = `/* React (MIT), ui-sdk ${ver("@ui-sdk/react")} (Apache-2.0, vercel-labs/ui) and GSAP ${ver("gsap")} (GreenSock standard licence, free to use) are bundled below. */\n`
