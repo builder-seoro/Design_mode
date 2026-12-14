@@ -36,6 +36,10 @@ Copy these into the todo list before you start. A one-page site runs only phase 
 10. Run step 7's checks on every page and on the links between pages, without `--allow-unbuilt`: remove every `data-unbuilt` mark left from the variations as its page is built (6a keeps it on links to pages 6b has not built yet, and checks with the flag).
 11. Log each round as in step 8.
 
+**Part variations (after 6a, before 07)**
+
+- When the owner calls one part weak, asks for options, or a diagram carries the page's main idea, run the **part-variations** skill on it: 6 to 8 structurally different versions of that one part in the real section, on a board where the owner pins, notes and mixes. Record the pick in `.design/parts/<part>.md` and link the board at the end of `.design/converge.md`.
+
 **Close (both shapes)**
 
 12. End `.design/converge.md` with a **Left for build** list: everything the converged pages stand in for or skip that the real site still needs (a handmade loader, a scroll scene, the client files still missing from `.design/assets.md` by id, mail sending), one line each with where it is described. Build works from this list.
