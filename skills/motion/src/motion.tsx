@@ -95,6 +95,8 @@ export type SectionPagerProps = {
 // While a pager is running it marks the page: <html data-section-pager="on">. The check scripts read this to know the
 // page pages by section (component-sources/scripts/environments.js; before it, they guessed from whether the page
 // cancelled a wheel event). Counted, so one of two pagers unmounting does not clear the other's mark.
+/** After a glide lands, how long (ms) a wheel stream that never paused may stay locked before it scrolls again. */
+const LOCK_HOLD = 1200
 let pagersOn = 0
 const markPager = (d: number) => {
   pagersOn = Math.max(0, pagersOn + d)
@@ -117,12 +119,21 @@ export function SectionPager({ selector = "section", container, duration: baseDu
     const H = () => (el ? el.clientHeight : innerHeight)
     const top = (s: HTMLElement) => s.getBoundingClientRect().top - (el ? el.getBoundingClientRect().top : 0) + Y()
     const list = () => sectionsIn(el ?? undefined, el ? selector : "body " + selector)
-    let moving = false, locked = false, acc = 0, lastWheel = 0, quietTimer = 0
+    let moving = false, locked = false, acc = 0, lastWheel = 0, quietTimer = 0, landed = 0
     let glide: gsap.core.Tween | null = null
     let mode: "page" | "native" | null = null
     let touchY = 0, touchT = 0, touchPaging = false
 
-    const current = (secs: HTMLElement[]) => { let i = 0; secs.forEach((s, k) => { if (top(s) <= Y() + H() * 0.5) i = k }); return i }
+    // How far the scroller can go. Every move is clamped to it: a section whose top lies past it is landed at the end.
+    const room = () => Math.max(0, el ? el.scrollHeight - el.clientHeight : document.documentElement.scrollHeight - innerHeight)
+    const stopOf = (s: HTMLElement) => Math.min(Math.max(0, top(s)), room())
+    // The section on screen: the one the page rests on (its top, or the end of the page for a section that starts past
+    // it), else the last one whose top is above the middle of the screen.
+    const current = (secs: HTMLElement[]) => {
+      const y = Y(), at = secs.findIndex((s) => Math.abs(stopOf(s) - y) <= 2)
+      if (at >= 0) return at
+      let i = 0; secs.forEach((s, k) => { if (top(s) <= y + H() * 0.5) i = k }); return i
+    }
     const innerCanScroll = (from: EventTarget | null, dir: number) => {
       let x = from as HTMLElement | null
       while (x && x !== el && x !== document.body) {
@@ -132,8 +143,15 @@ export function SectionPager({ selector = "section", container, duration: baseDu
       }
       return false
     }
-    // Where one move goes, or null to let the browser scroll (inside a tall section, after the last one).
+    // Where one move goes, or null to let the browser scroll (inside a tall section, after the last one, a footer).
+    // Never a place the scroller cannot reach and never where it already is: a glide that does not move would still
+    // lock the wheel, and the visitor could not get past it (서로AI run 3, a case page whose footer was out of reach).
     const targetFor = (dir: number): number | null => {
+      const raw = rawTarget(dir); if (raw === null) return null
+      const y = Math.min(Math.max(0, raw), room())
+      return Math.abs(y - Y()) <= 2 || Math.sign(y - Y()) !== dir ? null : y
+    }
+    const rawTarget = (dir: number): number | null => {
       const secs = list(); if (!secs.length) return null
       const i = current(secs), s = secs[i], t = top(s), b = t + s.offsetHeight
       if (dir > 0) {
@@ -144,11 +162,26 @@ export function SectionPager({ selector = "section", container, duration: baseDu
       const p = secs[i - 1]; if (!p) return null
       return p.offsetHeight > H() * 1.15 ? top(p) + p.offsetHeight - H() : top(p)
     }
+    // A region under the pointer that would stop the browser's own scroll from reaching the page: a scroll container
+    // that cannot move this way and does not pass the rest on (overscroll-behavior-y other than auto; a sideways strip
+    // built before scroll.css limited it to the strip's own axis). Inner regions that can still move scroll as usual.
+    const blockedBy = (from: EventTarget | null, dir: number) => {
+      let x = from as HTMLElement | null
+      while (x && x !== el && x !== document.body && x !== document.documentElement) {
+        const c = getComputedStyle(x)
+        if (/(auto|scroll|hidden)/.test(c.overflowY) && x.scrollHeight >= x.clientHeight) {
+          if (/(auto|scroll)/.test(c.overflowY) && (dir > 0 ? x.scrollTop + x.clientHeight < x.scrollHeight - 1 : x.scrollTop > 0)) return false
+          if (c.overscrollBehaviorY !== "auto") return true
+        }
+        x = x.parentElement
+      }
+      return false
+    }
     const go = (y: number, dir: number) => {
       moving = true
       const secs = list(), from = secs[current(secs)]
       if (squash && from) gsap.fromTo(from, { scaleY: 1 }, { scaleY: 1 - squash, transformOrigin: dir > 0 ? "50% 0%" : "50% 100%", duration: duration * 0.3, ease: "power2.out", yoyo: true, repeat: 1 })
-      glide = gsap.to(target, { scrollTo: { y, autoKill: false }, duration, ease, overwrite: true, onComplete: () => { moving = false; glide = null } })
+      glide = gsap.to(target, { scrollTo: { y, autoKill: false }, duration, ease, overwrite: true, onComplete: () => { moving = false; glide = null; landed = performance.now() } })
     }
     // The visitor takes over: the glide stops where it is and the gesture state is cleared.
     const stop = () => {
@@ -178,11 +211,11 @@ export function SectionPager({ selector = "section", container, duration: baseDu
         stop()
         if (e.defaultPrevented) return
         const off = t.getBoundingClientRect().top - (el ? el.getBoundingClientRect().top : 0)
-        const room = el ? el.scrollHeight - el.clientHeight : document.documentElement.scrollHeight - innerHeight
-        if (Math.abs(off) > 2 && (off < 0 || Y() < room - 2)) t.scrollIntoView({ block: "start" })
+        if (Math.abs(off) > 2 && (off < 0 || Y() < room() - 2)) t.scrollIntoView({ block: "start" })
       })
     }
     const endGesture = () => { acc = 0; mode = null; if (!moving) locked = false }
+    const scrollBy = (dy: number, smooth = false) => (el ?? window).scrollBy({ top: dy, behavior: smooth ? "smooth" : "instant" })
     const wheel = (e: WheelEvent) => {
       if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
       const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? H() : 1)
@@ -191,11 +224,14 @@ export function SectionPager({ selector = "section", container, duration: baseDu
       if (now - lastWheel > quiet || (acc && Math.sign(acc) !== dir)) endGesture()
       lastWheel = now
       clearTimeout(quietTimer); quietTimer = window.setTimeout(endGesture, quiet)
+      // A gesture that keeps streaming after its glide landed (a long momentum tail, a held-down stream) is released
+      // after LOCK_HOLD ms, so the wheel is never swallowed for good.
+      if (locked && !moving && now - landed > LOCK_HOLD) endGesture()
       if (moving || locked) { e.preventDefault(); return }
       if (sceneOwns(e.target, H(), el)) { mode = "native"; return }
       if (mode === null) mode = innerCanScroll(e.target, dir) || targetFor(dir) === null ? "native" : "page"
-      if (mode === "native") return
-      const y = targetFor(dir); if (y === null) return
+      const y = mode === "native" ? null : targetFor(dir)
+      if (y === null) { if (blockedBy(e.target, dir)) { e.preventDefault(); scrollBy(dy) } return }
       e.preventDefault()
       acc += dy
       if (Math.abs(acc) >= threshold) { locked = true; acc = 0; go(y, dir) }
@@ -204,12 +240,26 @@ export function SectionPager({ selector = "section", container, duration: baseDu
       const t = e.target as HTMLElement
       if (/INPUT|TEXTAREA|SELECT/.test(t.tagName) || t.isContentEditable) return
       if (el && !el.contains(t) && t !== document.body) return
+      if (e.altKey || e.ctrlKey || e.metaKey) return
+      // Home and End always reach the ends of the page, footer included.
+      if (e.key === "Home" || e.key === "End") {
+        const d = e.key === "Home" ? -1 : 1, y = d < 0 ? 0 : room()
+        if (innerCanScroll(t, d) || sceneOwns(t, H(), el)) return
+        e.preventDefault(); if (Math.abs(y - Y()) > 2) { stop(); go(y, d) }
+        return
+      }
       const dir = ["ArrowDown", "PageDown"].includes(e.key) || (e.key === " " && !e.shiftKey) ? 1 : ["ArrowUp", "PageUp"].includes(e.key) || (e.key === " " && e.shiftKey) ? -1 : 0
       if (!dir) return
+      if (e.key === " " && t.closest("button, a, summary, [role=button]")) return
       if (moving) { e.preventDefault(); return }
-      if (sceneOwns(t, H(), el)) return
-      const y = targetFor(dir); if (y === null) return
-      e.preventDefault(); go(y, dir)
+      if (sceneOwns(t, H(), el) || innerCanScroll(t, dir)) return
+      const y = targetFor(dir)
+      if (y !== null) { e.preventDefault(); go(y, dir); return }
+      // Reading on. The browser scrolls the window by itself, but not a PageScroll viewport that does not have focus,
+      // so the keys would do nothing there: scroll it as the browser would.
+      if (!el) return
+      e.preventDefault()
+      scrollBy(dir * (/Page| /.test(e.key) ? H() * 0.85 : 48), true)
     }
     const tstart = (e: TouchEvent) => {
       touchY = e.touches[0].clientY; touchT = performance.now()
