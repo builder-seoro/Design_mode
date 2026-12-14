@@ -69,6 +69,7 @@ These are not stages. A stage calls them, or you reach for one when its situatio
 - the **scroll-scene** skill: a section driven by scroll position.
 - the **product-replica** skill: a product's screens rebuilt in the page with invented data.
 - the **blog-post** skill: one post, researched, in a fixed order, approved by the owner.
+- the **content-map** skill's Proposals for empty slots: for every empty or unclear asset slot, two or three options with a sketch and the agent's pick, decided by the owner on the asset board (`component-sources/kit/asset-board.mjs`). Runs after converge (stage 06, before 07) and in the **detail-pass** skill when the owner reports an empty spot.
 - the **detail-pass** skill: the owner points at one spot (a screenshot, a feel word): reproduce it at their window, name the cause, fix it at the root, check every page, republish to the same link, report short in Korean. Use it whenever the owner reviews pages: stages 05, 06, 09 and 12, and after release.
 
 ## Scrolling
@@ -119,7 +120,7 @@ Learned on the first real run (seoro-company-site, 2026-12).
   - set the stage to `approved` with `approved_by: "delegated"`, and list every delegated decision in the stage's `note` so the owner can overturn it later;
   - the same holds for the owner's choices inside skills the stage runs (the **grill** skill's questions, the **logo** skill's picks, the gallery's pins, the **tuning-panel** skill's values): each of those skills has an **If delegated** line that follows these rules.
   
-  A client file the records do not supply stays missing under a delegation: never made, never stood in for. A release (stage 11) with a `required` asset still missing goes ahead as a delegated decision: the stage's `note` says so and carries the swap list, and the merge or deploy that would put it live waits for the owner as below.
+  A client file the records do not supply stays missing under a delegation: never made, never stood in for. Its options may be proposed (the asset board), each marked `제안만, 대표님 결정 대기`; the agent's pick is never recorded as the owner's decision. A release (stage 11) with a `required` asset still missing goes ahead as a delegated decision: the stage's `note` says so and carries the swap list, and the merge or deploy that would put it live waits for the owner as below.
 
   A delegation never covers: publishing outside the project's own preview, merging to the default branch or deploying, anything that sends mail or spends money, and the trademark question in the **logo** skill. Those wait for the owner. Delegated taste is never written to `owner/taste.md`.
 

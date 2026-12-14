@@ -6,7 +6,7 @@
 
 1. Read the Production build part of the **build** skill in full and copy its steps into the todo list under this stage.
 2. Run those steps.
-3. Confirm the exit artifact: `.design/release.md`, with its **Swap list** (each missing asset's id, size and the path its file goes to). An asset `.design/assets.md` marks `required` for launch and still missing stops the release: ask the owner for the file.
+3. Confirm the exit artifact: `.design/release.md`, with its **Swap list** (each missing asset's id, size and the path its file goes to, and, where the owner chose on the asset board, what exactly to shoot, export or order). An asset `.design/assets.md` marks `required` for launch and still missing stops the release: ask the owner for the file.
 
 **Gate: auto.** Mark the stage `done` in `.design/state.json` once the exit artifact exists and passes the skill's own checks. Merging to the default branch or deploying still waits for the owner's yes (see the **ground-check** skill); a delegation does not cover it.
 
