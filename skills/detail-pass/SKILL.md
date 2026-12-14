@@ -32,6 +32,7 @@ Copy these into the todo list before you start.
 2. **Reproduce it at their window before touching anything.** Open the same page at the same width and on the same surface: `skills/component-sources/scripts/environments.js` (its `claude-app`, `claude-pane` and `phone` profiles), `skills/layout-audit/scripts/shots.js` with `WIDTHS=` for their size, and scroll to the same moment in the same direction. Take a screenshot that shows the fault. If it does not show, say so in the reply, add a small on-page probe that reports the state on their screen, and ask them to open it. Never answer "it works on my side" and never fix a different spot that happens to look similar.
 3. **Name the cause in one plain sentence.** What happened on the screen and why, in the owner's language, with no code names and no jargon ("휠이 한 칸에 100px씩 넘어가서 글자도 같이 뛰었습니다"). If the request is a feel word, say which value it is about (see Feel words below).
 4. **Decide where the fault lives.**
+   - An empty or unclear slot ("여기 비어 있어", "이 회색 상자 뭐야", a missing photo or screen): the file is the company's, so do not make it. Run Proposals for empty slots in the **content-map** skill for that slot: two or three options with sketches and your pick in `.design/asset-proposals.md`, the asset board rebuilt with a screenshot of the spot, and the reply asks the owner to pick or write their own. A `derived` pick may be made in the next pass; any other pick goes on the swap list with exactly what to shoot, export or order.
    - This page's own content or values: fix it in the project.
    - A part, the kit, a template, a script or a check from this pack: fix it in the pack, then rebuild the project from it, so the next run cannot repeat it. Also make the check that should have caught it catch it (the **layout-audit** scripts, `environments.js`, `scrollers.js`). The owner asks for this every time a fault comes back.
    - A decision that was never written down: write it where it belongs (the content map, `.design/params.json`, the project note) before fixing.
@@ -65,6 +66,7 @@ What the owner's words have meant so far, and where to look. Confirm against the
 | 비좁아, 비어 보여, 안 맞아 | spacing and widths on the grid | the grid, drawn over the shot |
 | 겹쳐져, 잘려, 튀어 | layout | `layout.js`, at their width |
 | 아쉬워, 부족해 (with no spot) | direction, not a detail | one guess at most, then 2 or 3 drawn options with your pick |
+| 비어 있어, 여기 뭐 들어가 | an empty asset slot | the asset board: 2 or 3 options with sketches, your pick, their choice |
 
 ## Asking and stopping
 
