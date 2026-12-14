@@ -1,0 +1,42 @@
+{
+  "_note": "Parts from sources that have no registry the catalog can read (Animata, Animate UI, Codrops). Names and addresses only, never code: fetch.mjs downloads the files at use into the project's .design/components/vendor/<Name>/ with SOURCE.md. `ko` is what a visitor sees, in the owner's words, for boards and lists; `role` is the catalog's role. Picked 2026-12-14 for parts that need nothing beyond the parts' own files, cn and motion (Animata parts that need Animata's Tailwind config, such as moving-gradient and blurry-blob, are left out). Licences: sources.json.",
+  "parts": [
+    { "source": "animata", "name": "WaveReveal", "role": "text", "ko": "글자가 물결처럼 하나씩(흐릿하다가 또렷하게) 나타나는 제목", "path": "text/wave-reveal.tsx", "needs": ["tailwind"] },
+    { "source": "animata", "name": "TypingText", "role": "text", "ko": "타자 치듯 한 글자씩 써지는 문장", "path": "text/typing-text.tsx", "needs": ["tailwind"] },
+    { "source": "animata", "name": "SplitText", "role": "text", "ko": "마우스를 올리면 위아래로 갈라지는 글자", "path": "text/split-text.tsx", "needs": ["tailwind"] },
+    { "source": "animata", "name": "Counter", "role": "text", "ko": "숫자가 목표값까지 올라가거나 내려가는 카운터", "path": "text/counter.tsx", "needs": ["tailwind", "motion"] },
+    { "source": "animata", "name": "GibberishText", "role": "text", "ko": "뒤섞인 글자가 풀리면서 진짜 문장이 드러나는 효과", "path": "text/gibberish-text.tsx", "needs": ["tailwind"] },
+    { "source": "animata", "name": "ShootingStars", "role": "background", "ko": "반짝이는 별밭 위로 별똥별이 지나가는 배경 (밝은·어두운 화면 둘 다)", "path": "background/shooting-stars.tsx", "extra": ["background/shooting-stars.css"], "needs": ["tailwind"] },
+    { "source": "animata", "name": "InteractiveGrid", "role": "background", "ko": "마우스가 지나는 칸이 켜지는 격자 배경", "path": "background/interactive-grid.tsx", "extra": ["background/interactive-grid.css"], "needs": ["tailwind"] },
+    { "source": "animata", "name": "Dot", "role": "background", "ko": "잔잔한 점무늬 배경", "path": "background/dot.tsx", "needs": ["tailwind"] },
+    { "source": "animata", "name": "ScrollReveal", "role": "scroll", "ko": "스크롤하는 만큼 글자가 진해지며 읽히는 문단", "path": "scroll/scroll-reveal.tsx", "needs": ["tailwind", "motion"] },
+    { "source": "animata", "name": "StackedSections", "role": "scroll", "ko": "스크롤하면 카드가 한 장씩 위에 쌓이는 구간 (앞 카드의 윗부분이 살짝 보임)", "path": "scroll/stacked-sections.tsx", "needs": ["tailwind"] },
+    { "source": "animata", "name": "FlipCard", "role": "card", "ko": "마우스를 올리면 뒤집혀 뒷면이 보이는 카드", "path": "card/flip-card.tsx", "needs": ["tailwind"] },
+    { "source": "animata", "name": "GlowingCard", "role": "card", "ko": "마우스를 올리면 테두리가 색으로 빛나는 카드", "path": "card/glowing-card.tsx", "needs": ["tailwind"] },
+    { "source": "animata", "name": "CardSpread", "role": "card", "ko": "겹쳐 있던 카드가 부채꼴로 펼쳐지는 묶음", "path": "card/card-spread.tsx", "needs": ["tailwind"] },
+    { "source": "animata", "name": "BlurStackCard", "role": "card", "ko": "누를 때마다 다음 카드가 흐릿하게 바뀌어 올라오는 카드 더미", "path": "card/blur-stack-card.tsx", "needs": ["tailwind", "motion"] },
+    { "source": "animata", "name": "Marquee", "role": "gallery", "ko": "로고나 문구가 옆으로 끝없이 흘러가는 띠", "path": "motion/marquee.tsx", "needs": ["tailwind"] },
+    { "source": "animata", "name": "AnimatedBorderTrail", "role": "card", "ko": "테두리를 따라 빛줄기가 도는 상자 (버튼·카드)", "path": "motion/animated-border-trail.tsx", "needs": ["tailwind"] },
+    { "source": "animata", "name": "ZoomImage", "role": "gallery", "ko": "마우스를 올리면 살짝 확대되는 사진", "path": "image/zoom-image.tsx", "needs": ["tailwind"] },
+    { "source": "animata", "name": "RevealImage", "role": "gallery", "ko": "목록 항목에 마우스를 올리면 사진이 나타나는 목록", "path": "list/reveal-image.tsx", "needs": ["tailwind"] },
+
+    { "source": "animate-ui", "name": "BubbleBackground", "role": "background", "ko": "색 방울들이 천천히 떠다니며 마우스를 따라오는 배경", "path": "backgrounds/bubble/index.tsx", "needs": ["tailwind", "motion", "@animate-ui/react"] },
+    { "source": "animate-ui", "name": "FireworksBackground", "role": "background", "ko": "불꽃놀이가 터지는 배경 (누르면 그 자리에서 터짐)", "path": "backgrounds/fireworks/index.tsx", "needs": ["tailwind", "motion", "@animate-ui/react"] },
+    { "source": "animate-ui", "name": "GlyphBackground", "role": "background", "ko": "글자들이 깔린 판 위로 빛이 떠다니고, 마우스 자국과 누를 때 물결이 생기는 배경", "path": "backgrounds/glyph/index.tsx", "needs": ["tailwind", "motion", "@animate-ui/react"] },
+    { "source": "animate-ui", "name": "GradientBackground", "role": "background", "ko": "색이 은은하게 흐르며 바뀌는 그라데이션 배경", "path": "backgrounds/gradient/index.tsx", "needs": ["tailwind", "motion", "@animate-ui/react"] },
+    { "source": "animate-ui", "name": "GravityStarsBackground", "role": "background", "ko": "마우스 쪽으로 끌려오는 별가루 배경", "path": "backgrounds/gravity-stars/index.tsx", "needs": ["tailwind", "motion", "@animate-ui/react"] },
+    { "source": "animate-ui", "name": "HexagonBackground", "role": "background", "ko": "마우스를 올린 육각형 칸이 반응하는 벌집 배경", "path": "backgrounds/hexagon/index.tsx", "needs": ["tailwind"] },
+    { "source": "animate-ui", "name": "HoleBackground", "role": "background", "ko": "가운데 구멍으로 빨려 들어가는 듯한 선 배경", "path": "backgrounds/hole/index.tsx", "needs": ["tailwind", "motion", "@animate-ui/react"] },
+    { "source": "animate-ui", "name": "StarsBackground", "role": "background", "ko": "크기와 속도가 다른 별들이 흐르는 우주 배경", "path": "backgrounds/stars/index.tsx", "needs": ["tailwind", "motion", "@animate-ui/react"] },
+    { "source": "animate-ui", "name": "TopographyBackground", "role": "background", "ko": "등고선이 살아 움직이고 마우스 밑에서 솟아오르는 배경", "path": "backgrounds/topography/index.tsx", "needs": ["tailwind", "motion", "@animate-ui/react"] },
+    { "source": "animate-ui", "name": "FlipButton", "role": "button", "ko": "마우스를 올리면 뒤집혀 다른 문구가 보이는 버튼", "path": "buttons/flip/index.tsx", "needs": ["tailwind", "motion", "@animate-ui/react"] },
+    { "source": "animate-ui", "name": "LiquidButton", "role": "button", "ko": "마우스를 올리면 아래부터 색이 차오르는 버튼", "path": "buttons/liquid/index.tsx", "needs": ["tailwind", "motion", "@animate-ui/react"] },
+    { "source": "animate-ui", "name": "ThemeTogglerButton", "role": "button", "ko": "누를 때마다 밝은/어두운 화면이 바뀌고 아이콘이 다음 모양으로 변하는 버튼", "path": "buttons/theme-toggler/index.tsx", "needs": ["tailwind", "motion", "@animate-ui/react"] },
+
+    { "source": "codrops", "name": "OnScrollTypographyAnimations", "role": "text", "ko": "스크롤에 맞춰 큰 글자가 흩어지고 모이고 기울어지는 제목 연출 모음", "repo": "https://github.com/codrops/OnScrollTypographyAnimations", "code": ["src/js", "src/css", "src/index.html", "src/index2.html"], "needs": ["gsap"] },
+    { "source": "codrops", "name": "TextRepetitionEffect", "role": "text", "ko": "스크롤하면 큰 글자가 여러 겹 복제되어 퍼지는 효과", "repo": "https://github.com/codrops/TextRepetitionEffect", "code": ["src/js", "src/css", "src/index.html"], "needs": ["gsap"] },
+    { "source": "codrops", "name": "ScrollBasedLayoutAnimations", "role": "scroll", "ko": "스크롤하면 사진 배치가 다른 배치로 부드럽게 바뀌는 연출", "repo": "https://github.com/codrops/ScrollBasedLayoutAnimations", "code": ["js/index.js", "js/utils.js", "css", "index.html", "index2.html"], "needs": ["gsap", "lenis"] },
+    { "source": "codrops", "name": "OnScrollShapeMorph", "role": "scroll", "ko": "스크롤에 따라 도형이 다른 모양으로 변하고 사진이 살짝 기울어지는 연출", "repo": "https://github.com/codrops/OnScrollShapeMorph", "code": ["js/index.js", "js/utils.js", "js/interactive-tilt.js", "css", "index.html"], "needs": ["gsap", "lenis"] },
+    { "source": "codrops", "name": "RepeatingImageTransition", "role": "gallery", "ko": "사진이 여러 장 복제되며 길을 따라 옮겨 가는 장면 전환", "repo": "https://github.com/codrops/RepeatingImageTransition", "code": ["js/index.js", "js/utils.js", "js/smoothscroll.js", "js/webgl", "css", "index.html"], "needs": ["gsap", "lenis"] }
+  ]
+}

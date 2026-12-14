@@ -1,6 +1,9 @@
 // Builds one catalog of components the run may use, from every source this session can reach.
 //   node catalog.mjs <out-dir>      writes <out-dir>/catalog.json and <out-dir>/catalog.md
-// Sources: React Bits (shadcn registry at reactbits.dev), shadcn/ui (ui.shadcn.com), Astryx (its CLI).
+// Sources: React Bits (shadcn registry at reactbits.dev), shadcn/ui (ui.shadcn.com), Astryx (its CLI), and the motion
+// sources in references/sources.json: Magic UI, Motion Primitives, Cult UI and Eldora UI from their registries (read from
+// their GitHub repositories on raw.githubusercontent.com), Animata, Animate UI and Codrops from references/curated-parts.json.
+// Sources marked "not usable" there (Aceternity UI) are listed in the status with the reason, never as parts.
 // Behind an HTTPS proxy, run with NODE_USE_ENV_PROXY=1 (Node >= 22.21): Node's fetch ignores HTTPS_PROXY otherwise.
 // Node's fetch also needs the proxy's CA when the proxy re-signs HTTPS: NODE_EXTRA_CA_CERTS=<the environment's CA bundle>
 // (the same file curl or git is configured with). Without it the sources show as unreachable with a certificate error.
@@ -11,7 +14,10 @@ import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 
 // The Astryx CLI version is written in one place, references/mcp.json (its MCP server's npx line); read it from there.
-const MCP = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../references/mcp.json"), "utf8"))
+const REFS = join(dirname(fileURLToPath(import.meta.url)), "../references")
+const MCP = JSON.parse(readFileSync(join(REFS, "mcp.json"), "utf8"))
+const SOURCES = JSON.parse(readFileSync(join(REFS, "sources.json"), "utf8"))
+const CURATED = JSON.parse(readFileSync(join(REFS, "curated-parts.json"), "utf8")).parts
 const ASTRYX_CLI = MCP.mcpServers.astryx.args.find((a) => a.startsWith("@astryxdesign/cli"))
 const out = process.argv[2] || ".design/components"
 mkdirSync(out, { recursive: true })
@@ -51,7 +57,7 @@ try {
     seen.set(i.title, v)
   }
   for (const v of seen.values())
-    items.push({ ...v, deps: [...v.deps], role: roleOf(v.name, v.description), install: `@react-bits/${v.name}-TS-CSS`, demo: "https://reactbits.dev", licence: "MIT + Commons Clause (use in a site or product is allowed; selling the component itself is not)" })
+    items.push({ ...v, deps: [...v.deps], role: roleOf(v.name, v.description), install: `@react-bits/${v.name}-TS-CSS`, demo: "https://reactbits.dev", redistribute: false, licence: "MIT + Commons Clause (use in a site or product is allowed; selling the component itself is not)" })
   status.push(`react-bits: ${seen.size} components`)
 } catch (e) { status.push(`react-bits: unreachable (${why(e)})`) }
 
@@ -72,13 +78,34 @@ try {
   status.push(`astryx: ${list.length} components`)
 } catch (e) { status.push(`astryx: unreachable (${String(e.message).split("\n")[0]})`) }
 
+// Motion sources with a shadcn-style registry. Install name is "<prefix>:<name>" for fetch.mjs.
+const pascal = (n) => n.replace(/(^|[-_ ])(\w)/g, (_, __, c) => c.toUpperCase())
+for (const s of SOURCES.sources.filter((x) => x.registry)) {
+  try {
+    const reg = await get(s.registry)
+    const list = (reg.items || reg).filter((i) => (s.types || ["registry:ui"]).includes(i.type))
+    for (const i of list)
+      items.push({ source: s.id, name: pascal(i.name), description: i.description || "", role: roleOf(i.name.replace(/-/g, " "), i.description || ""), install: `${s.prefix}:${i.name}`, deps: i.dependencies || [], licence: s.licence, redistribute: s.redistribute, needs: s.needs })
+    status.push(`${s.id}: ${list.length} components (${s.verdict}; ${s.licenceLine.split(" / ")[0]})`)
+  } catch (e) { status.push(`${s.id}: unreachable (${why(e)}); allow raw.githubusercontent.com to include it`) }
+}
+// Curated parts (no registry): names and addresses only; fetch.mjs downloads them at use.
+for (const s of SOURCES.sources.filter((x) => x.curated)) {
+  const list = CURATED.filter((p) => p.source === s.id)
+  for (const p of list)
+    items.push({ source: s.id, name: p.name, description: p.ko, role: p.role, install: `${s.prefix}:${p.name}`, deps: (p.needs || []).filter((d) => d !== "tailwind"), licence: s.licence, redistribute: s.redistribute, needs: (p.needs || []).join(", "), url: p.repo || s.raw + p.path })
+  status.push(`${s.id}: ${list.length} curated parts (${s.verdict}; ${s.licenceLine.split(" / ")[0]}; fetched at use)`)
+}
+for (const s of SOURCES.sources.filter((x) => !x.registry && !x.curated))
+  status.push(`${s.id}: ${s.verdict} — ${s.terms}`)
+
 writeFileSync(join(out, "catalog.json"), JSON.stringify({ built: new Date().toISOString(), status, items }, null, 2))
 const byRole = {}
 for (const i of items) (byRole[i.role] ||= []).push(i)
 let md = `# Component catalog\n\nBuilt ${new Date().toISOString().slice(0, 10)}.\n\n${status.map((s) => `- ${s}`).join("\n")}\n`
 for (const [role, list] of Object.entries(byRole).sort()) {
   md += `\n## ${role} (${list.length})\n\n`
-  for (const i of list.sort((a, b) => a.name.localeCompare(b.name))) md += `- **${i.name}** · ${i.source} · ${i.description.replace(/\s+/g, " ").slice(0, 110)}\n`
+  for (const i of list.sort((a, b) => a.name.localeCompare(b.name))) md += `- **${i.name}** · ${i.source}${i.redistribute === false ? " (fetch at use; never into the pack)" : ""} · \`${i.install}\` · ${i.description.replace(/\s+/g, " ").slice(0, 110)}\n`
 }
 writeFileSync(join(out, "catalog.md"), md)
 console.log(status.join("\n"))
