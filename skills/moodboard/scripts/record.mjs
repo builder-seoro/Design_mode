@@ -4,7 +4,7 @@
 // beside the video, so a frame at 0:42 can be tied to the part of the page it shows.
 // Usage: node record.mjs <url> <outdir> [seconds-per-screen=1.6] [startY=0] [name=recording]
 //   NOHOVER=1   skip the hover step (some sites keep a hover menu open over the whole page)
-//   MAXSEC=100  stop scrolling after this many seconds
+//   MAXSEC=100  stop scrolling after this many seconds of scrolling
 // -> <outdir>/<name>.webm and <outdir>/<name>-log.json. Read frames from the video (any frame extractor, at the times
 // the log names); do not commit the video, it is large.
 import { mkdirSync, renameSync, writeFileSync } from "node:fs"
@@ -23,13 +23,13 @@ await p.waitForTimeout(7000); mark("intro wait over, start hovering")
 await p.mouse.move(W / 2, H / 2, { steps: 20 }); await p.mouse.move(W * 0.75, H * 0.35, { steps: 25 }); await p.mouse.move(W * 0.3, H * 0.6, { steps: 25 })
 // hover by moving the mouse, and only over things on the first screen: a locator hover scrolls the page to its element
 for (const sel of process.env.NOHOVER ? [] : ["header a", "nav a", "a[class*=btn]", "button"]) {
-  const box = await p.locator(sel).first().boundingBox().catch(() => null)
+  const box = await p.locator(sel).first().boundingBox({ timeout: 1500 }).catch(() => null)
   if (box && box.y >= 0 && box.y + box.height <= H) { await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 12 }); await p.waitForTimeout(700) }
 }
 if (+startY > 0) { for (let y = 0; y < +startY; y += 600) { await p.mouse.wheel(0, 600); await p.waitForTimeout(120) } await p.waitForTimeout(1500); mark(`jumped to about ${startY}`) }
 await p.mouse.move(720, 620); await p.waitForTimeout(600) // leave any hover menu before the scroll starts
 if (!(+startY > 0)) { await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(800) }
-mark("start scrolling")
+mark("start scrolling"); const tScroll = Date.now()
 const total = await p.evaluate(() => document.documentElement.scrollHeight)
 const stepPx = 90, stepMs = Math.round(+pace * 1000 * stepPx / H)
 let last = -1, same = 0
@@ -40,7 +40,7 @@ for (let i = 0; i < 1200; i++) {
     if (y === last) { if (++same >= 4) break } else same = 0
     last = y
   }
-  if (Date.now() - t0 > MAX) break
+  if (Date.now() - tScroll > MAX) break
 }
 mark("end of scroll"); await p.waitForTimeout(1500)
 const v = p.video(); await ctx.close(); const path = await v.path(); renameSync(path, `${out}/${name}.webm`)

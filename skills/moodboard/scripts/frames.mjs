@@ -7,7 +7,7 @@
 // Needs ffmpeg on PATH. Use a smaller step (0.2) around a moment that changes fast; from/to are seconds.
 import { execFileSync } from "node:child_process"
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs"
-import { join, resolve } from "node:path"
+import { join } from "node:path"
 import { launch } from "./browser.mjs"
 
 const [, , dir, step = "0.5", name = "recording", from = "0", to = ""] = process.argv
@@ -34,7 +34,7 @@ const b = await launch(); const p = await b.newPage({ viewport: { width: 1460, h
 const PER = 12, sheets = []
 for (let s = 0; s * PER < frames.length; s++) {
   const part = frames.slice(s * PER, s * PER + PER)
-  const cells = part.map((f) => `<figure><img src="file://${resolve(tmp, f.file)}"><figcaption>${mmss(f.t)}${f.scrollY == null ? "" : ` · y ${f.scrollY}`}</figcaption></figure>`).join("")
+  const cells = part.map((f) => `<figure><img src="data:image/jpeg;base64,${readFileSync(join(tmp, f.file)).toString("base64")}"><figcaption>${mmss(f.t)}${f.scrollY == null ? "" : ` · y ${f.scrollY}`}</figcaption></figure>`).join("")
   await p.setContent(`<style>body{margin:0;background:#111;display:grid;grid-template-columns:repeat(3,480px);gap:4px;padding:4px;width:fit-content}
     figure{margin:0;position:relative}img{display:block;width:480px}figcaption{position:absolute;left:6px;top:6px;background:#e00;color:#fff;
     font:600 15px/1.2 system-ui,sans-serif;padding:3px 7px;border-radius:4px}</style>${cells}`, { waitUntil: "load" })
