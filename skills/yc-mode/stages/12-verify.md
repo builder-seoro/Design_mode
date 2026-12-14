@@ -12,4 +12,6 @@
 
 **Reply:** what the artifact contains, each decision you made and why, and what you need from the user, if anything.
 
+**Detail reports:** when the owner points at a spot on the production build, or on the live site after release, handle each with the **detail-pass** skill; a fix made here goes back through stage 11 as above.
+
 **Next:** none. Report the run and stop.
