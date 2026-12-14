@@ -111,6 +111,10 @@ Learned on the first real run (seoro-company-site, 2026-12).
 - After each reply, the user should know three things without asking: what changed, what you decided on your own, and what you did not check.
 - When a session has run long enough that tools start to fail, write the remaining work into the repository as a handoff note and continue in a new session.
 
+## Speed: drafts fast, checks on the pick
+
+Stages where the owner is choosing (04 diverge, 05 gallery, 06 converge rounds, part variations) show work fast: a quick check at 1440 only (renders, no page error, no sideways scroll, one screenshot you look at), then show. The full checks run on what the owner picked: in 06 before 6a settled, on a picked part version before it enters the page, and in full again at 08, 11 and 12. Tell the owner in one line when something was only quick-checked ("빠른 확인만 했어요"). The owner set this on 2026-12-14 after drafts took too long: "시안 단계는 빠르게 먼저 보여주는 걸로 바꿔줘".
+
 ## Gates
 
 - **auto:** proceed without asking once the artifact exists and passes the skill's checks.
