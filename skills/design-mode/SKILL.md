@@ -70,6 +70,7 @@ These are not stages. A stage calls them, or you reach for one when its situatio
 - the **product-replica** skill: a product's screens rebuilt in the page with invented data.
 - the **blog-post** skill: one post, researched, in a fixed order, approved by the owner.
 - the **content-map** skill's Proposals for empty slots: for every empty or unclear asset slot, two or three options with a sketch and the agent's pick, decided by the owner on the asset board (`component-sources/kit/asset-board.mjs`). Runs after converge (stage 06, before 07) and in the **detail-pass** skill when the owner reports an empty spot.
+- the **part-variations** skill: one part of a page in 6 to 8 structurally different versions, each in the real section at computer and phone width, on a board (`component-sources/kit/part-board.mjs`) where the owner pins, notes and mixes. A sub-step of stage 06 (after 6a, before 07), and in the **detail-pass** skill when the owner asks for other versions of a part.
 - the **detail-pass** skill: the owner points at one spot (a screenshot, a feel word): reproduce it at their window, name the cause, fix it at the root, check every page, republish to the same link, report short in Korean. Use it whenever the owner reviews pages: stages 05, 06, 09 and 12, and after release.
 
 ## Scrolling
