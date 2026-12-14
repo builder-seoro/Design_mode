@@ -35,7 +35,7 @@ export const sectionPager: Entry = {
   defaults: PAGER,
   controls: [
     { key: "duration", kind: "slider", min: PAGER_DURATION_RANGE[0], max: PAGER_DURATION_RANGE[1], step: PAGER_DURATION_RANGE[2], unit: "s", label: "duration · 넘어가는 시간" },
-    { key: "ease", kind: "seg", options: PAGER_EASES.map((e) => [e, e.replace(/\(.*\)/, "")] as [string, string]), label: "ease · 움직임 곡선" },
+    { key: "ease", kind: "seg", options: PAGER_EASES.map((e) => [e, e] as [string, string]), label: "ease · 움직임 곡선" },
     { key: "threshold", kind: "slider", min: 10, max: 200, step: 5, unit: "px", label: "threshold · 감도" },
     { key: "quiet", kind: "slider", min: 80, max: 600, step: 10, unit: "ms", label: "quiet · 한 동작으로 보는 간격" },
     { key: "squash", kind: "slider", min: 0, max: 0.12, step: 0.01, label: "squash · 눌리는 정도" },

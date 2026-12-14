@@ -18,7 +18,7 @@ import { Switch, SwitchThumb } from "@ui-sdk/react/switch"
 import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/react/tooltip"
 import { Scroll } from "../../scrolling/library/src/scroll"
-import { EASES } from "../../motion/src/defaults"
+import { EASES, PAGER_PRESETS, PAGER_REPLAY_EVENT, easeInfo, presetInfo } from "../../motion/src/defaults"
 // Preview override for the system's reduce-motion setting. Variations are previews the owner judges by their motion;
 // with reduce motion on (some in-app browsers report it), parts switch their motion off and the knobs seem dead.
 // The panel offers to ignore it for this preview only; the real site follows the visitor's setting unless the project
@@ -54,7 +54,8 @@ const STRINGS = {
     dReduce: "동작 줄이기", dVisible: "화면 상태", dPointer: "마우스 종류", dGraphics: "그래픽", dSize: "창 크기", dStorage: "저장소", dBrowser: "브라우저",
     hints: { pointer: "마우스를 올리면 보여요", press: "누르면 보여요", time: "움직일 때 보여요" },
     partNames: { SectionPager: "섹션 이동", Antigravity: "점 고리", Particles: "떠다니는 점", DotGrid: "점 격자", Ballpit: "공 더미", Aurora: "오로라", PillNav: "메뉴" } as Record<string, string>,
-    pager: { duration: "넘어가는 시간(초)", ease: "움직임 곡선" },
+    pager: { preset: "움직임 느낌", duration: "넘어가는 시간(초)", ease: "움직임 곡선" },
+    replay: "다시 보기", custom: "프로젝트 값", softNote: "지금은 '동작 줄이기'로 보는 중이라 고른 느낌 대신 0.45초의 단순한 움직임이 나옵니다.",
   },
   en: {
     tune: "Tune", panel: "Tune parts", close: "Close", parts: "Parts", colour: "Colour", adjust: (p: string) => `Tune ${p}`,
@@ -68,7 +69,8 @@ const STRINGS = {
     dReduce: "Reduce motion", dVisible: "Visibility", dPointer: "Pointer", dGraphics: "Graphics", dSize: "Window", dStorage: "Storage", dBrowser: "Browser",
     hints: { pointer: "shows under the pointer", press: "shows when pressed", time: "shows while moving" },
     partNames: { SectionPager: "Section move" } as Record<string, string>,
-    pager: { duration: "Move time (s)", ease: "Curve" },
+    pager: { preset: "Feel", duration: "Move time (s)", ease: "Curve" },
+    replay: "Replay", custom: "Project value", softNote: "You are seeing the reduce-motion view: a plain 0.45s move plays instead of the chosen feel.",
   },
 }
 let locale: Locale = CONFIG.locale === "en" ? "en" : "ko"
@@ -95,7 +97,10 @@ if (TUNE) try { ignoring = ignoring || localStorage.getItem(IGNORE_KEY) === "1" 
 if (PREVIEW && !askedReduced) ignoring = true
 // A production build follows the visitor's setting unless the project chose to keep motion
 // (.design/kit/config.json "reducedMotion": "show"; build.mjs then puts the same override in the page's head).
-if (!PREVIEW && !inUrl) ignoring = CONFIG.reducedMotion === "show" && !askedReduced
+// Its tuning copy with ?tune is a preview while the panel is open: the owner judges the motion they pick, so it plays
+// in full there too (build.mjs puts the same override in the head, TUNE_MOTION). 서로AI run 3, 2026-12-14: staging?tune
+// in Claude's built-in browser played every section-move curve as the reduce-motion glide, so none felt different.
+if (!PREVIEW && !inUrl) ignoring = (CONFIG.reducedMotion === "show" || TUNE) && !askedReduced
 if (ignoring && realMatchMedia) {
   window.matchMedia = ((q: string) => {
     const m = realMatchMedia(q)
@@ -151,6 +156,7 @@ export function useTune<T = Record<string, any>>(part: string, schema: Schema, n
 
 function resetPart(part: string) { const { [part]: _, ...rest } = values; values = rest; emit() }
 function set(part: string, k: string, v: unknown) { values = { ...values, [part]: { ...values[part], [k]: v } }; emit() }
+function setMany(part: string, kv: Record<string, unknown>) { values = { ...values, [part]: { ...values[part], ...kv } }; emit() }
 function current() {
   const o: Record<string, Record<string, unknown>> = {}
   for (const [p, sc] of Object.entries(schemas)) { o[p] = {}; for (const [k, s] of Object.entries(sc)) o[p][k] = values[p]?.[k] ?? initial(s) }
@@ -178,6 +184,29 @@ const CURVES: Record<string, { name: () => string; f: (t: number) => number }> =
   Object.fromEntries(EASES.map((e) => [e.id, { name: () => e.names[locale], f: e.f }]))
 const isCurveChoice = (s: Spec) => isChoice(s) && s[1].every((o) => o in CURVES)
 const isColor = (s: Spec) => typeof s === "string" && /^#[0-9a-f]{6}$/i.test(s)
+// Motion presets (the section move): a feel that sets the curve and the time together (motion/src/defaults.ts
+// PAGER_PRESETS). A choice whose options are preset ids is drawn as preset cards; picking one also sets the part's
+// `ease` and `duration` knobs and replays the move, and the curve list is not shown beside it.
+const isPresetChoice = (s: Spec) => isChoice(s) && s[1].every((o) => o === "custom" || !!presetInfo(o))
+const easeF = (id: string) => easeInfo(id)?.f ?? EASES[0].f
+// Time axis shared by every preset card, so a quicker feel reaches the top line sooner.
+const AXIS = 1.2
+function TimedCurve({ ease, duration }: { ease: string; duration: number }) {
+  const f = easeF(ease)
+  const pts = Array.from({ length: 49 }, (_, i) => { const t = (i / 48) * AXIS, u = Math.min(1, t / duration); return `${4 + (t / AXIS) * 40},${34 - f(u) * 24}` }).join(" ")
+  return <svg viewBox="0 0 48 44" aria-hidden="true"><path d="M4 34H44M4 10H44" className="dm-guide" /><polyline points={pts} /></svg>
+}
+// A dot that makes the chosen move across a short track: replays when the feel or the time changes, or on 다시 보기.
+function MovePreview({ ease, duration, run }: { ease: string; duration: number; run: number }) {
+  const [x, setX] = useState(1)
+  useEffect(() => {
+    const f = easeF(ease); let raf = 0; const t0 = performance.now()
+    const tick = () => { const u = Math.min(1, (performance.now() - t0) / 1000 / duration); setX(f(u)); if (u < 1) raf = requestAnimationFrame(tick) }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [ease, duration, run])
+  return <div className="dm-move" aria-hidden="true"><i style={{ left: `calc((100% - 22px) * ${x.toFixed(4)})` }} /></div>
+}
 
 function CurveIcon({ f }: { f: (t: number) => number }) {
   const pts = Array.from({ length: 33 }, (_, i) => { const t = i / 32; return `${4 + t * 40},${36 - f(t) * 28}` }).join(" ")
@@ -213,12 +242,21 @@ function Row({ part, k, label, children, value }: { part: string; k: string; lab
 
 const fmt = (v: number, step: number) => (step < 1 ? v.toFixed(Math.min(3, String(step).split(".")[1]?.length ?? 2)) : String(Math.round(v)))
 
+// Replays of the section move: the panel's 다시 보기 and a preset pick. The pager rebinds with the new values in its
+// effect after the render, so the event goes out a moment later.
+let replays = 0
+function replaySoon() {
+  replays++; emit()
+  setTimeout(() => window.dispatchEvent(new Event(PAGER_REPLAY_EVENT)), 80)
+}
+
 function Knobs({ part }: { part: string }) {
   const sc = schemas[part] ?? {}, names = labels[part] ?? {}
   const entries = Object.entries(sc)
   const colors = entries.filter(([, s]) => isColor(s))
   const out: ReactNode[] = []
   let colorsDone = false
+  const hasPresets = entries.some(([, s]) => isPresetChoice(s))
   for (const [k, s] of entries) {
     const v = values[part]?.[k] ?? initial(s), label = names[k] || k
     if (isColor(s)) {
@@ -236,6 +274,18 @@ function Knobs({ part }: { part: string }) {
         <Slider value={Number(v)} min={s[1]} max={s[2]} step={s[3]} onValueChange={(x) => set(part, k, x as number)} className="dm-slider">
           <SliderControl><SliderTrack><SliderIndicator /><SliderThumb aria-label={parseName(label).name} /></SliderTrack></SliderControl>
         </Slider></Row>)
+    } else if (isPresetChoice(s)) {
+      const ease = String(values[part]?.ease ?? initial(sc.ease ?? "expo.out")), dur = Number(values[part]?.duration ?? initial(sc.duration ?? 0.85))
+      out.push(<Row key={k} part={part} k={k} label={label} value={v === "custom" ? T().custom : undefined}>
+        <div className="dm-curves" role="radiogroup" aria-label={parseName(label).name}>
+          {(s as Choice)[1].filter((o) => o !== "custom").map((o) => { const p = presetInfo(o)!; return (
+            <button key={o} type="button" role="radio" aria-checked={v === o} className="dm-curve dm-preset" data-preset={o} data-ease={p.ease} data-duration={p.duration}
+              onClick={() => { setMany(part, { [k]: o, ease: p.ease, duration: p.duration }); replaySoon() }}>
+              <TimedCurve ease={p.ease} duration={p.duration} /><span className="dm-pn">{p.names[locale]}</span><small>{p.duration.toFixed(2)}s</small></button>) })}
+        </div>
+        <MovePreview ease={ease} duration={dur} run={replays} /></Row>)
+    } else if (hasPresets && k === "ease" && isCurveChoice(s)) {
+      continue
     } else if (isCurveChoice(s)) {
       out.push(<Row key={k} part={part} k={k} label={label}>
         <div className="dm-curves" role="radiogroup" aria-label={parseName(label).name}>
@@ -338,6 +388,10 @@ const css = `
 .dm-curve svg{width:48px;height:36px;overflow:visible}.dm-curve polyline{fill:none;stroke:#9a9aae;stroke-width:2;stroke-linecap:round}.dm-curve .dm-guide{stroke:rgba(20,20,40,.08);stroke-width:1}
 .dm-curve[aria-checked=true]{border-color:var(--dm-accent);background:#fff;color:#16161e;box-shadow:0 0 0 3px color-mix(in srgb,var(--dm-accent) 14%,transparent)}
 .dm-curve[aria-checked=true] polyline{stroke:var(--dm-accent)}
+.dm-preset{gap:3px}.dm-preset small{font:500 10.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:#8a8a98}
+.dm-move{position:relative;height:22px;margin-top:10px;border-radius:999px;background:rgba(20,20,40,.06)}
+.dm-move i{position:absolute;top:3px;width:16px;height:16px;margin-left:3px;border-radius:50%;background:var(--dm-accent);box-shadow:0 1px 4px rgba(20,20,40,.25)}
+.dm-note{margin:10px 0 0;font-size:12px;color:#8a5a00}
 .dm-swatches{display:flex;gap:14px;margin-top:10px}
 .dm-sw{position:relative;display:grid;justify-items:center;gap:5px;cursor:pointer}
 .dm-dot{width:30px;height:30px;border-radius:50%;box-shadow:0 0 0 3px #fff,0 0 0 4px rgba(20,20,40,.12)}
@@ -417,7 +471,8 @@ function Panel() {
                   </div>
                 )}
                 <Knobs part={tab} />
-                {isPager && <div className="dm-try"><button onClick={() => nudge(-1)}>{w.prev}</button><button onClick={() => nudge(1)}>{w.next}</button></div>}
+                {isPager && reduce && !ignoring && <p className="dm-note">{w.softNote}</p>}
+                {isPager && <div className="dm-try"><button onClick={() => nudge(-1)}>{w.prev}</button><button className="dm-replay" onClick={replaySoon}>{w.replay}</button><button onClick={() => nudge(1)}>{w.next}</button></div>}
                 <details className="dm-diag"><summary>{w.diag}</summary>
                   <dl>{diagnose().map(([k, v]) => <Fragment key={k}><dt>{k}</dt><dd>{v}</dd></Fragment>)}</dl>
                 </details>

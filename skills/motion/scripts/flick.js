@@ -4,6 +4,8 @@
 //   ok     the gesture moved as it should
 //   MOVES  a flick, a notch or a burst of fast notches that did not move exactly one section (none, two, or between
 //          sections), or a nudge that moved the page at all
+//   SLOW   an input the other way during a glide or just after it landed that did not turn the page round within
+//          100 ms (mouse notch and trackpad flick; "reverses at once")
 // Where a gesture should land follows SectionPager's own rule (see expect() below): from a section's top, the next (or
 // previous) section's top; inside a section taller than the screen, or past the last, the page reads on and any move
 // the right way is ok. Then the reach test: from the top, wheel notches, trackpad flicks, End and PageDown must each get
@@ -39,6 +41,7 @@ const TOL = 4;
       const geo = await p.evaluate(`(() => { const r = ${sel ? S : "null"}; const s = ${S}; const base = r ? r.getBoundingClientRect().top - r.scrollTop : -scrollY;
         const secs = [...(r || document).querySelectorAll("section")].filter((x) => !x.parentElement.closest("section"));
         return { tops: secs.map((x) => Math.round(x.getBoundingClientRect().top - base)), heights: secs.map((x) => Math.round(x.offsetHeight)),
+          scene: secs.map((x) => !!(x.closest("[data-scroll-scene]") || x.querySelector("[data-scroll-scene]"))),
           max: Math.round(s.scrollHeight - (r ? s.clientHeight : innerHeight)), view: r ? s.clientHeight : innerHeight } })()`);
       // where each section can be landed on: its top, or the end of the page when the top is past it
       const stops = geo.tops.map((t) => Math.min(t, geo.max));
@@ -78,6 +81,48 @@ const TOL = 4;
       await step("wheel notch", 1, async () => { await p.mouse.wheel(0, 100); await p.waitForTimeout(1200); });
       await step("4 fast notches", 1, async () => { for (let k = 0; k < 4; k++) { await p.mouse.wheel(0, 100); await p.waitForTimeout(60); } await p.waitForTimeout(1300); });
       await step("flick up", -1, () => flick(-1));
+      // Reverses at once: an input the other way during a glide, or right after it lands, turns the page round within
+      // 100 ms of that input (from its arrival in the page to the scroller moving back), for a mouse notch and for a
+      // trackpad flick, 150 ms into the glide and 100 ms after it lands. 서로AI run 3, 2026-12-14: "아래로 갔다가 바로
+      // 위로 가려고 하면 잘 안가져": the other way was swallowed until the glide landed and the wheel had been quiet
+      // (NEVER in 6 of 8 cases at 1417×1036 before the fix; 17 to 32 ms after).
+      const REACT = 100;
+      // from the first section whose move down is a glide to the next one (not reading on in a tall section; neither one
+      // a scroll scene, which owns its own input once it fills the screen)
+      const ri = stops.findIndex((y, i) => i + 1 < stops.length && !geo.scene[i] && !geo.scene[i + 1] && (expect(y, 1) || {}).y === stops[i + 1] && (expect(stops[i + 1], -1) || {}).y === y);
+      if (ri < 0) out.push("note  no section pair to glide between; reversal not judged");
+      else {
+        const A = stops[ri], B = stops[ri + 1];
+        const glideMs = await p.evaluate(() => Math.round(((window.__dmPagerLast && window.__dmPagerLast.duration) || 0.85) * 1000));
+        for (const kind of ["notch", "flick"]) for (const when of [150, glideMs + 100]) {
+          await p.evaluate(`${S}.scrollTo(0, ${A})`); await p.waitForTimeout(700);
+          await p.evaluate(() => { window.__dmPagerLast = null });
+          await p.evaluate((sel) => {
+            const el = sel ? document.querySelector(sel) : document.scrollingElement;
+            const S = (window.__rev = { pts: [], first: 0 });
+            if (!window.__revOn) { window.__revOn = 1; window.addEventListener("wheel", (e) => { const R = window.__rev; if (R && R.armed && e.deltaY < 0 && !R.first) R.first = performance.now() }, { capture: true, passive: true }) }
+            const f = () => { S.pts.push([performance.now(), el.scrollTop]); if (S.pts.length < 240) requestAnimationFrame(f) }; requestAnimationFrame(f)
+          }, sel);
+          // down until the glide has started (a slow machine may need more of the flick than 150 ms), then wait `when`
+          // from that start; the rest of the flick keeps streaming meanwhile, as momentum does
+          let t0 = 0;
+          if (kind === "notch") { await p.mouse.wheel(0, 100); t0 = Date.now() }
+          else for (const d of FLICK) { if (t0 && Date.now() - t0 >= when) break; await p.mouse.wheel(0, d); await p.waitForTimeout(16); if (!t0 && (await pos()) > A + 2) t0 = Date.now() }
+          const g = await p.evaluate(() => window.__dmPagerLast);
+          if (!t0 || !g || Math.abs(g.to - B) > TOL) { out.push(`note  ${kind} down did not glide ${A} → ${B}; reversal not judged`); await p.waitForTimeout(1400); continue }
+          await p.waitForTimeout(Math.max(0, when - (Date.now() - t0)));
+          await p.evaluate(() => (window.__rev.armed = 1));
+          if (kind === "notch") await p.mouse.wheel(0, -100); else for (const d of FLICK.slice(0, 6)) { await p.mouse.wheel(0, -d); await p.waitForTimeout(16) }
+          await p.waitForTimeout(1400);
+          const r = await p.evaluate(() => { const { pts, first } = window.__rev; if (!first) return null; let top = -1;
+            for (const [t, y] of pts) { if (t < first) { top = y; continue } if (top < 0) top = y; if (y > top) top = y; if (y < top - 2) return Math.round(t - first) } return -1 });
+          const label = `${kind} up ${when === 150 ? "150 ms into the glide" : "100 ms after it lands"}`;
+          // turned round, it lands back on the section it left: one gesture the other way is still one move
+          const end = await pos();
+          if (Math.abs(end - A) > TOL) out.push(`MOVES ${label}: ended at ${end}, expected ${A} (section ${ri + 1}) after turning round`);
+          out.push(r === null ? `note  ${label}: no input arrived` : r >= 0 && r <= REACT ? `ok    reverses at once, ${label}: ${r} ms` : `SLOW  ${label}: ${r < 0 ? "never turned round" : `turned round after ${r} ms`} (want ≤ ${REACT} ms)`);
+        }
+      }
       // The whole page must be reachable: from the top, by wheel notches, by trackpad flicks and by keys, with the pointer
       // in the middle of the screen (over whatever sits there: a sideways strip, a card row), down to the end of the
       // scroller, footer included, and back to the top. 서로AI run 3: a case page stopped 316 px short of its footer for
@@ -101,7 +146,7 @@ const TOL = 4;
       await reach("bottom by End", 1, () => p.keyboard.press("End"));
       await reach("top by Home", -1, () => p.keyboard.press("Home"));
       await reach("bottom by PageDown", 1, async () => { for (let k = 0; k < n; k++) { await p.keyboard.press("PageDown"); await p.waitForTimeout(250); } });
-      if (out.some((l) => /^(MOVES|STUCK)/.test(l))) process.exitCode = 1;
+      if (out.some((l) => /^(MOVES|STUCK|SLOW)/.test(l))) process.exitCode = 1;
       console.log(`\n## ${target} @${W}\nsection tops: ${stops.join(" ")}\n${out.join("\n")}`);
       await p.close();
     }
