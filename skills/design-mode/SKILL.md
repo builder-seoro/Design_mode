@@ -69,6 +69,7 @@ These are not stages. A stage calls them, or you reach for one when its situatio
 - the **scroll-scene** skill: a section driven by scroll position.
 - the **product-replica** skill: a product's screens rebuilt in the page with invented data.
 - the **blog-post** skill: one post, researched, in a fixed order, approved by the owner.
+- the **detail-pass** skill: the owner points at one spot (a screenshot, a feel word): reproduce it at their window, name the cause, fix it at the root, check every page, republish to the same link, report short in Korean. Use it whenever the owner reviews pages: stages 05, 06, 09 and 12, and after release.
 
 ## Scrolling
 
