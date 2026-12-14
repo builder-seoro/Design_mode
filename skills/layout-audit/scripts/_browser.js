@@ -38,11 +38,12 @@ exports.chromium = chromium;
 exports.ARGS = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
 exports.OPTIONS = () => ({ ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}), args: exports.ARGS });
 
-/** Widths to check: WIDTHS when set, else the script's own list of [width, height]. */
+/** Widths to check: WIDTHS when set, else the script's own list of [width, height]. A WIDTHS entry may give the height
+ *  too, 1417x1036 (a window the owner reported from). */
 exports.widths = (defaults) => {
-  const only = (process.env.WIDTHS || "").split(",").map(Number).filter(Boolean);
+  const only = (process.env.WIDTHS || "").split(",").map((x) => x.trim().split("x").map(Number)).filter(([w]) => w);
   if (!only.length) return defaults;
-  return only.map((w) => defaults.find(([d]) => d === w) || [w, w <= 480 ? 780 : 900]);
+  return only.map(([w, h]) => (h ? [w, h] : defaults.find(([d]) => d === w) || [w, w <= 480 ? 780 : 900]));
 };
 
 /** Widths up to this are phones. */
@@ -63,7 +64,7 @@ exports.open = async (browser, w, h, extra) => {
   const page = await ctx.newPage();
   page.close = () => ctx.close().catch(() => {});
   page.isPhone = w <= exports.PHONE;
-  const only = (process.env.WIDTHS || "").split(",").map(Number).filter(Boolean);
+  const only = (process.env.WIDTHS || "").split(",").map((x) => parseInt(x, 10)).filter(Boolean);
   if (only.length && !only.includes(w)) {
     const goto = page.goto.bind(page);
     page.goto = () => goto("about:blank");

@@ -30,6 +30,12 @@ Error generating stack: `+l.message+`
   height: 100%;
   overscroll-behavior: contain;          /* the end of this region never moves the page behind it */
 }
+/* Only on the axis the region scrolls. A sideways strip's viewport is still a scroll container top to bottom, and
+   Chrome stops a vertical wheel at a container with overscroll-behavior-y: contain even when it cannot scroll that
+   way: with the pointer over the strip the page under it could not be scrolled (\uC11C\uB85CAI run 3, a case page whose
+   footer was out of reach). The same for a vertical region and a sideways swipe. */
+.scroll[data-axis="x"] [data-slot="scroll-area-viewport"] { overscroll-behavior-y: auto; }
+.scroll[data-axis="y"] [data-slot="scroll-area-viewport"] { overscroll-behavior-x: auto; }
 .scroll[data-axis="y"] [data-slot="scroll-area-content"] { min-width: 0; }
 
 /* Edge fades: the viewport fades only on the edges that still have more beyond them. */

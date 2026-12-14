@@ -6,7 +6,10 @@
 //          sections), or a nudge that moved the page at all
 // Where a gesture should land follows SectionPager's own rule (see expect() below): from a section's top, the next (or
 // previous) section's top; inside a section taller than the screen, or past the last, the page reads on and any move
-// the right way is ok. Pages with fewer than two sections print a note and are not judged. Exit code 1 on any MOVES line.
+// the right way is ok. Then the reach test: from the top, wheel notches, trackpad flicks, End and PageDown must each get
+// to the end of the scroller (footer included) and Home and notches back to the top (a STUCK line otherwise,
+// "stuck at …").
+// Pages with fewer than two sections print a note and are not judged. Exit code 1 on any MOVES or STUCK line.
 // Launches through layout-audit's _browser.js (CHROMIUM, SwiftShader flags, PW_ENDPOINT from check-all.js).
 const { launch, open, url, widths, PAGE } = require("../../layout-audit/scripts/_browser");
 const FLICK = [8, 20, 45, 70, 85, 80, 70, 58, 47, 38, 30, 24, 19, 15, 12, 9, 7, 5, 4, 3, 2, 2, 1, 1, 1]; // ~16 ms apart
@@ -46,16 +49,21 @@ const TOL = 4;
       // is above the middle of the screen. Down: when that section's bottom is within 15% of the screen's bottom, glide
       // to the next top; up: when y is within 15% of the screen below its top, glide to the previous top (to the bottom
       // screen of a tall previous section). Otherwise, or with no section that way, the page reads on (null).
+      // The section the page rests on counts first (its top, or the end of the page for one that starts past it). A move
+      // is clamped to the end of the page, and one that would not move, or would move the wrong way, is reading on.
       const expect = (y, dir) => {
-        let c = 0; geo.tops.forEach((t, k) => { if (t <= y + geo.view / 2) c = k });
+        let c = stops.findIndex((t) => Math.abs(t - y) <= 2);
+        if (c < 0) { c = 0; geo.tops.forEach((t, k) => { if (t <= y + geo.view / 2) c = k }); }
         const t = geo.tops[c], b = t + geo.heights[c];
-        if (dir > 0) return b - (y + geo.view) > geo.view * 0.15 || c + 1 >= stops.length ? null : { y: stops[c + 1], n: c + 1 };
+        const keep = (w) => (w && Math.abs(w.y - y) > 2 && Math.sign(w.y - y) === dir ? w : null);
+        if (dir > 0) return b - (y + geo.view) > geo.view * 0.15 || c + 1 >= stops.length ? null : keep({ y: stops[c + 1], n: c + 1 });
         if (y - t > geo.view * 0.15 || c === 0) return null;
         const q = c - 1, tallQ = geo.heights[q] > geo.view * 1.15;
-        return { y: Math.min(tallQ ? geo.tops[q] + geo.heights[q] - geo.view : geo.tops[q], geo.max), n: q, end: tallQ };
+        return keep({ y: Math.min(Math.max(0, tallQ ? geo.tops[q] + geo.heights[q] - geo.view : geo.tops[q]), geo.max), n: q, end: tallQ });
       };
       const judge = (label, y0, y1, dir) => {
-        if (dir === 0) return out.push(`${Math.abs(y1 - y0) <= TOL ? "ok   " : "MOVES"} ${label}: ${y0} → ${y1}${Math.abs(y1 - y0) <= TOL ? "" : " (should not move)"}`);
+        // a nudge where the page reads on (no section to page to, a footer below the last) may scroll a little
+        if (dir === 0) { const still = Math.abs(y1 - y0) <= TOL, reads = !expect(y0, 1) && y1 >= y0; return out.push(`${still || reads ? "ok   " : "MOVES"} ${label}: ${y0} → ${y1}${still ? "" : reads ? " (reading on)" : " (should not move)"}`); }
         const want = expect(y0, dir), i = at(y1);
         const where = i >= 0 ? `section ${i + 1}` : Math.abs(y1 - y0) <= TOL ? "did not move" : "between sections";
         // reading on: any move the right way, or none at either end of the page
@@ -70,7 +78,30 @@ const TOL = 4;
       await step("wheel notch", 1, async () => { await p.mouse.wheel(0, 100); await p.waitForTimeout(1200); });
       await step("4 fast notches", 1, async () => { for (let k = 0; k < 4; k++) { await p.mouse.wheel(0, 100); await p.waitForTimeout(60); } await p.waitForTimeout(1300); });
       await step("flick up", -1, () => flick(-1));
-      if (out.some((l) => l.startsWith("MOVES"))) process.exitCode = 1;
+      // The whole page must be reachable: from the top, by wheel notches, by trackpad flicks and by keys, with the pointer
+      // in the middle of the screen (over whatever sits there: a sideways strip, a card row), down to the end of the
+      // scroller, footer included, and back to the top. 서로AI run 3: a case page stopped 316 px short of its footer for
+      // good, the pointer over a sideways strip whose viewport contained vertical overscroll; and a glide to where the
+      // page already was locked the wheel.
+      const toTop = async () => { await p.evaluate(`${S}.scrollTo(0, 0)`); await p.waitForTimeout(500); };
+      const reach = async (label, want, fn) => {
+        await fn(); await p.waitForTimeout(1300);
+        const y = await pos(), ok = want > 0 ? y >= geo.max - TOL : y <= TOL;
+        out.push(`${ok ? "ok   " : "STUCK"} ${label}: ${ok ? `reached ${want > 0 ? "the bottom" : "the top"}` : `stuck at ${y} of ${geo.max}`}`);
+      };
+      const n = Math.ceil(geo.max / 100) + geo.tops.length * 2 + 6;
+      await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await toTop();
+      await reach("bottom by wheel notches", 1, async () => { for (let k = 0; k < n; k++) { await p.mouse.wheel(0, 120); await p.waitForTimeout(260); } });
+      await reach("top by wheel notches", -1, async () => { for (let k = 0; k < n; k++) { await p.mouse.wheel(0, -120); await p.waitForTimeout(260); } });
+      await reach("bottom by trackpad flicks", 1, async () => { for (let k = 0; k < geo.tops.length + 6; k++) await flick(1); });
+      await toTop();
+      // keys go to the page: a click on empty page first would be the visitor's way, but it could hit a link, so blur
+      await p.evaluate(() => document.activeElement && document.activeElement.blur && document.activeElement.blur());
+      await reach("bottom by End", 1, () => p.keyboard.press("End"));
+      await reach("top by Home", -1, () => p.keyboard.press("Home"));
+      await reach("bottom by PageDown", 1, async () => { for (let k = 0; k < n; k++) { await p.keyboard.press("PageDown"); await p.waitForTimeout(250); } });
+      if (out.some((l) => /^(MOVES|STUCK)/.test(l))) process.exitCode = 1;
       console.log(`\n## ${target} @${W}\nsection tops: ${stops.join(" ")}\n${out.join("\n")}`);
       await p.close();
     }
