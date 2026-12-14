@@ -10,7 +10,7 @@
 4. Confirm the exit artifact: `.design/converge.md`. Client files not yet supplied stay slots, as in the variations, and are on its **Left for build** list.
 5. Propose what fills each empty slot, before stage 07: run Proposals for empty slots in the **content-map** skill on the converged pages. It writes `.design/asset-proposals.md` (two or three options per empty or unclear slot, each with a sketch, and your pick) and the asset board (`.design/asset-board/index.html`, `kit/asset-board.mjs --shots`). Link the board at the end of `.design/converge.md`.
 
-6. For a part the owner calls weak or wants options for, or a diagram that carries the page's main idea, run the **part-variations** skill: 6 to 8 versions of that one part on a part board, the pick recorded in `.design/parts/<part>.md`. Link the board at the end of `.design/converge.md`.
+6. For a part the owner calls weak or wants options for, or a diagram that carries the page's main idea, run the **part-variations** skill: 6 to 8 versions of that one part on a part board, each built from the moodboard's measured motion (`.design/moodboard/motion.json`) and the references' structure, and each saying where it came from (가져온 곳), the pick recorded in `.design/parts/<part>.md`. Link the board at the end of `.design/converge.md`.
 
 **Detail reports:** when the owner points at a spot on a page (a screenshot, "이거 어색해", a feel word), handle each with the **detail-pass** skill.
 
