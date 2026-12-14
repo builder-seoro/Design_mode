@@ -45,6 +45,21 @@ Copy these into the todo list before you start.
 - `.design/content-map.md`, starting with the site's shape and its page list
 - `.design/assets.md`: every client file the pages need, with its status
 - `"shape"` in `.design/state.json`
+- later, from the section below: `.design/asset-proposals.md` and the asset board
+
+## Proposals for empty slots
+
+A missing file is a slot, never a stand-in. But an empty slot left with no idea of what goes there stalls the owner: they asked that the agent propose first and they decide or add their own idea ("이 비워져있는곳에 에셋들을 너가 먼저 어떤게 있으면 좋을지 제안하고 내가 판단하던가 새로운 의견을 추가해서 디테일을 잡는 걸 생각했어", 2026-12-14). This runs once the slots are on real pages: in the **yc-mode** skill after converge (stage 06, before 07), and in the **detail-pass** skill when the owner points at an empty spot. Copy these into the todo list.
+
+1. **Find every empty or unclear slot** on the pages: each `missing` row of `.design/assets.md`, each `AssetSlot` (`skills/layout-audit/scripts/assets.js` lists them), and each place the page stands in for a file without a row (a grey box, a blank frame, a letter in a logo box, a `[derived]` mark the owner may want to replace). Add a row to `assets.md` for any that lacks one. Group what the owner would decide once into one slot.
+2. **Write two or three options per slot** in `.design/asset-proposals.md` from `references/asset-proposals-template.md`: what it shows (subject, composition, mood), why it fits the section (quote `.design/owner-words.md`, the soul, `owner/taste.md` and the project note), how to get it (`owner-files`, `owner-shoots`, `product-export`, `commission`, `handmade`, `derived`, or `stock` where a licensed picture is acceptable, and say where it is not), the size to supply, and a sketch: a plain SVG wireframe labelled 스케치. Make the options really different (a different source or a different idea), not three sizes of one. Then your pick and one reason.
+3. **Never make the asset to propose it.** No generated picture, no fake product screen, no photo of a real person or place that is not theirs, no client name beyond what the site already shows, no outside numbers. The sketch shows layout and subject only.
+4. **Link each row**: the **Proposal** cell of `assets.md` gets `[제안](asset-proposals.md#<id>) · 픽 <letter> · 대기`.
+5. **Build the board**: `node skills/component-sources/kit/asset-board.mjs <project>/.design --shots` writes `.design/asset-board/index.html` with a 1440-wide screenshot of each slot in its page (outlined), the options as cards with their sketches, a "이걸로" button per option, a "다른 의견" box per slot and a copy button for the decisions. Open it in the `claude-app` profile of `skills/component-sources/scripts/environments.js` and at 390 wide before showing it.
+6. **Ask once**: show the board with the stage's gate (or in the detail-pass reply) and ask the owner to choose and paste the copied text back. Do not repeat the options in the chat; one line per slot with your pick is enough.
+7. **Record the answer** as the template's "After the owner answers" says: `.design/asset-decisions.json`, the owner's words, the slot's `Status`, the row in `assets.md`. A `derived` pick may be made now; every other pick stays `missing`, and its chosen Shows and Size go into the swap list so the owner knows exactly what to shoot, export or order.
+
+**If delegated:** write the proposals, your picks and the board, and mark every slot `제안만, 대표님 결정 대기`. Never mark a slot decided, never write `asset-decisions.json`, never make a `derived` option on your own pick. The rows stay `missing`, and the stage's `note` lists the slots waiting.
 
 ## Best practices
 
