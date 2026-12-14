@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>스크롤 기록기</title>
+<!--
+  Records the wheel events a real trackpad or mouse sends, for skills/motion/scripts/flick.js --trace <file>.
+  The owner opens this page, flicks over the grey box the way they scroll a page, says how many times they flicked and
+  copies the JSON: { flicks, found, events: [[ms, deltaY, deltaMode], …], … }. Self-contained (no network), so it can be
+  opened from disk or published as it is. The counter under the box uses the pager's own rule (a copy of
+  skills/motion/src/wheel-intent.ts below; keep the two the same).
+-->
+<style>
+  :root {
+    --bg: #f6f6f3; --surface: #ffffff; --ink: #1d1d1b; --muted: #66665f; --line: #deded8;
+    --pad: #ecece6; --pad-active: #e2e9f6; --bar: #8a8a82; --accent: #2f5fd0; --accent-ink: #ffffff; --ok: #2f7d4f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #151514; --surface: #1f1f1d; --ink: #f1f1ec; --muted: #a8a8a0; --line: #34342f;
+      --pad: #2a2a27; --pad-active: #243250; --bar: #8f8f87; --accent: #7aa2ff; --accent-ink: #0e1426; --ok: #6fcf97;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #151514; --surface: #1f1f1d; --ink: #f1f1ec; --muted: #a8a8a0; --line: #34342f;
+    --pad: #2a2a27; --pad-active: #243250; --bar: #8f8f87; --accent: #7aa2ff; --accent-ink: #0e1426; --ok: #6fcf97;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; word-break: keep-all; overflow-wrap: break-word; }
+  body { background: var(--bg); color: var(--ink); font: 16px/1.6 system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 28px; line-height: 1.3; margin: 0 0 8px; }
+  .lead { color: var(--muted); margin: 0 0 24px; }
+  ol { margin: 0 0 24px; padding-left: 22px; }
+  li { margin: 4px 0; }
+  #pad { position: relative; height: 300px; border-radius: 16px; background: var(--pad); border: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: center; text-align: center; padding: 16px; overscroll-behavior: contain;
+    user-select: none; transition: background .2s; }
+  #pad.on { background: var(--pad-active); }
+  #pad canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 16px; }
+  #pad .hint { position: relative; color: var(--muted); font-size: 17px; }
+  .stats { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 16px 0 24px; color: var(--muted); }
+  .stats b { color: var(--ink); font-size: 20px; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 16px; }
+  label { font-weight: 600; }
+  input[type=number] { width: 88px; font: inherit; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+  button { font: inherit; font-weight: 600; padding: 10px 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  button:disabled { opacity: .5; cursor: default; }
+  #done { color: var(--ok); font-weight: 600; }
+  textarea { width: 100%; height: 140px; font: 12px/1.5 ui-monospace, Menlo, monospace; padding: 12px; border-radius: 12px;
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink); resize: vertical; }
+  .small { color: var(--muted); font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>스크롤 기록기</h1>
+  <p class="lead">넘길 때 손이 보내는 움직임을 그대로 적어 두는 페이지예요. 이 기록으로 넘김이 왜 안 되는지 똑같이 다시 재현해 고칩니다.</p>
+  <ol>
+    <li>컴퓨터에서, 아래 회색 칸 위에 마우스 포인터를 올려 두세요.</li>
+    <li>평소에 페이지를 넘기듯 트랙패드(또는 마우스 휠)로 <b>아래로 휙, 휙, 휙</b> 넘겨 보세요. 안 넘어가던 그 속도 그대로요.</li>
+    <li>몇 번 넘겼는지 적고 <b>복사</b>를 누른 뒤, Claude에게 붙여 넣어 주세요.</li>
+  </ol>
+
+  <div id="pad" tabindex="0" aria-label="여기서 넘겨 보세요"><canvas id="graph"></canvas><span class="hint" id="hint">여기 위에서 넘겨 보세요</span></div>
+
+  <div class="stats" aria-live="polite">
+    <span>받은 움직임 <b id="n-events">0</b>개</span>
+    <span>기록 길이 <b id="n-time">0.0</b>초</span>
+    <span>넘김으로 읽힌 횟수 <b id="n-found">0</b>번</span>
+  </div>
+
+  <div class="row">
+    <label for="flicks">몇 번 넘기셨나요?</label>
+    <input id="flicks" type="number" min="1" max="30" inputmode="numeric" placeholder="예: 3">
+    <span>번</span>
+  </div>
+  <div class="row">
+    <button class="primary" id="copy" disabled>복사</button>
+    <button id="reset">지우고 다시</button>
+    <span id="done" hidden>복사했어요. Claude에게 붙여 넣어 주세요.</span>
+  </div>
+  <p class="small">복사가 안 되면 아래 칸의 글을 모두 선택해서 복사해 주세요. 기록에는 움직임의 크기와 시간, 화면 크기, 브라우저 종류만 들어가요.</p>
+  <textarea id="out" readonly placeholder="넘기고 나면 여기에 기록이 나와요"></textarea>
+</main>
+<script>
+// A copy of skills/motion/src/wheel-intent.ts (the pager's rule for "a new flick or the momentum of the last one").
+function createWheelIntent(o) {
+  o = o || {};
+  var gap = o.gap || 140, n = o.n || 3, fall = o.decayed || 0.8, spacing = o.spacing || 100, minSpeed = o.minSpeed || 3, rise = o.rise || 1.3, lift = o.lift || 2;
+  var dir = 0, lastT = -Infinity, start = 0, peak = 0, floor = Infinity, decayed = false, hist = [];
+  function avg(a) { var s = 0; for (var i = 0; i < a.length; i++) s += a[i]; return s / a.length; }
+  function begin(t, d) { dir = d; start = t; peak = 0; floor = Infinity; decayed = false; }
+  return {
+    reset: function () { dir = 0; lastT = -Infinity; hist = []; },
+    push: function (t, dy) {
+      var d = Math.sign(dy); if (!d) return false;
+      var dt = t - lastT; lastT = t;
+      if (d !== dir || dt > gap) { begin(t, d); hist = [Math.abs(dy)]; peak = hist[0]; return true; }
+      hist.push(Math.abs(dy) * 16 / Math.min(50, Math.max(16, dt)));
+      if (hist.length > 2 * n) hist.shift();
+      var now = hist.slice(-n), nw = avg(now);
+      if (!decayed && peak > 0 && nw <= peak * fall) decayed = true;
+      if (decayed) floor = Math.min(floor, nw);
+      var old = hist.slice(0, hist.length - n);
+      if (decayed && hist.length >= 2 * n && t - start >= spacing && nw >= minSpeed && Math.min.apply(null, now) > Math.max.apply(null, old) && nw >= avg(old) * rise && nw >= floor * lift) {
+        begin(t, d); peak = nw; return true;
+      }
+      peak = Math.max(peak, nw);
+      return false;
+    }
+  };
+}
+
+var pad = document.getElementById("pad"), canvas = document.getElementById("graph"), hint = document.getElementById("hint");
+var out = document.getElementById("out"), copyBtn = document.getElementById("copy"), done = document.getElementById("done");
+var flicksIn = document.getElementById("flicks");
+var events = [], starts = [], intent = createWheelIntent(), t0 = 0, lastMark = 0;
+
+function lineMode(m) { return m === 1 ? 16 : m === 2 ? 800 : 1; }
+
+function json() {
+  var n = parseInt(flicksIn.value, 10);
+  return JSON.stringify({
+    what: "wheel trace for skills/motion/scripts/flick.js --trace",
+    recorded: new Date().toISOString(),
+    flicks: n > 0 ? n : null,
+    found: starts.length,
+    screen: innerWidth + "x" + innerHeight + " @" + (window.devicePixelRatio || 1),
+    browser: navigator.userAgent,
+    events: events
+  });
+}
+function render() {
+  document.getElementById("n-events").textContent = events.length;
+  document.getElementById("n-time").textContent = events.length ? (events[events.length - 1][0] / 1000).toFixed(1) : "0.0";
+  document.getElementById("n-found").textContent = starts.length;
+  out.value = events.length ? json() : "";
+  copyBtn.disabled = !events.length;
+  hint.hidden = events.length > 0;
+  draw();
+}
+function color(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+function draw() {
+  var r = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.round(r.width * dpr); canvas.height = Math.round(r.height * dpr);
+  var c = canvas.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, r.width, r.height);
+  if (!events.length) return;
+  var span = Math.max(3000, events[events.length - 1][0] + 200), mid = r.height / 2, max = 1;
+  for (var i = 0; i < events.length; i++) max = Math.max(max, Math.abs(events[i][1] * lineMode(events[i][2])));
+  var k = (mid - 16) / max, w = Math.max(1.5, r.width / span * 12);
+  c.fillStyle = color("--bar");
+  for (i = 0; i < events.length; i++) {
+    var e = events[i], x = 12 + (r.width - 24) * e[0] / span, h = e[1] * lineMode(e[2]) * k;
+    c.fillRect(x, h > 0 ? mid : mid + h, w, Math.max(1, Math.abs(h)));
+  }
+  c.fillStyle = color("--accent");
+  for (i = 0; i < starts.length; i++) { var sx = 12 + (r.width - 24) * starts[i] / span; c.fillRect(sx - 1, 8, 3, r.height - 16); }
+}
+pad.addEventListener("wheel", function (e) {
+  e.preventDefault();
+  if (!events.length) t0 = e.timeStamp;
+  var t = Math.round((e.timeStamp - t0) * 10) / 10;
+  events.push([t, Math.round(e.deltaY * 100) / 100, e.deltaMode]);
+  if (intent.push(t, e.deltaY * lineMode(e.deltaMode))) starts.push(t);
+  pad.classList.add("on"); clearTimeout(lastMark); lastMark = setTimeout(function () { pad.classList.remove("on"); }, 200);
+  done.hidden = true;
+  render();
+}, { passive: false });
+flicksIn.addEventListener("input", function () { done.hidden = true; render(); });
+document.getElementById("reset").addEventListener("click", function () {
+  events = []; starts = []; intent = createWheelIntent(); done.hidden = true; render();
+});
+copyBtn.addEventListener("click", function () {
+  var text = json(), ok = function () { done.hidden = false; };
+  var fallback = function () { out.focus(); out.select(); try { if (document.execCommand("copy")) ok(); } catch (err) {} };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, fallback); else fallback();
+});
+addEventListener("resize", draw);
+if (window.matchMedia) { var mq = matchMedia("(prefers-color-scheme: dark)"); if (mq.addEventListener) mq.addEventListener("change", draw); }
+render();
+</script>
+</body>
+</html>

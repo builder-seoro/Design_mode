@@ -1,29 +1,77 @@
 // Checks section paging the way a hand does it: trackpad flicks with momentum, a tiny nudge, mouse wheel notches.
 //   node flick.js <page.html | url> [more pages…] [--scroller <selector>]   (an element that scrolls instead of the page)
+//   node flick.js <page> --trace <trace.json>   replays a wheel trace recorded on a real trackpad or mouse with
+//                                               wheel-recorder.html (open it, flick, copy the JSON into a file) and
+//                                               prints how many sections it moved against how many times the hand flicked
 // At 1440 and 720 wide (WIDTHS=… to choose), prints where each gesture landed against the section tops, one line each:
 //   ok     the gesture moved as it should
 //   MOVES  a flick, a notch or a burst of fast notches that did not move exactly one section (none, two, or between
 //          sections), or a nudge that moved the page at all
 //   SLOW   an input the other way during a glide or just after it landed that did not turn the page round within
 //          100 ms (mouse notch and trackpad flick; "reverses at once")
+//   COUNT  flicks in a row, a new one starting while the last one's momentum is still running, that did not move one
+//          section each (3, 4 and 5 flicks 250 to 600 ms apart; one long flick and its momentum must move exactly one;
+//          3 mouse notches 300 ms apart, three). Sent as a real trackpad sends them, an event every 16 ms, through the
+//          browser's own input (not the page's), on time. 서로AI run 3, 2026-12-14, "연속 세번째부터는 넘어가지지가
+//          않고 있어": the third flick in a row never moved.
 // Where a gesture should land follows SectionPager's own rule (see expect() below): from a section's top, the next (or
 // previous) section's top; inside a section taller than the screen, or past the last, the page reads on and any move
 // the right way is ok. Then the reach test: from the top, wheel notches, trackpad flicks, End and PageDown must each get
 // to the end of the scroller (footer included) and Home and notches back to the top (a STUCK line otherwise,
 // "stuck at …").
-// Pages with fewer than two sections print a note and are not judged. Exit code 1 on any MOVES or STUCK line.
+// Pages with fewer than two sections print a note and are not judged. Exit code 1 on any MOVES, SLOW, COUNT or STUCK
+// line (in --trace mode, on a COUNT line).
 // Launches through layout-audit's _browser.js (CHROMIUM, SwiftShader flags, PW_ENDPOINT from check-all.js).
 const { launch, open, url, widths, PAGE } = require("../../layout-audit/scripts/_browser");
 const FLICK = [8, 20, 45, 70, 85, 80, 70, 58, 47, 38, 30, 24, 19, 15, 12, 9, 7, 5, 4, 3, 2, 2, 1, 1, 1]; // ~16 ms apart
 const TOL = 4;
+const fs = require("fs");
+
+// A trackpad's wheel stream for flicks starting at `starts` (ms): each rises over five frames and then decays by `decay`
+// a frame (momentum, about 1.3 s at 0.94), an event every 16 ms with a little jitter, as macOS sends them. A new flick
+// ends the one before 50 ms before it starts (the fingers landing stop the momentum, as on a Mac); with `sum` the tails
+// run on and add up instead (a harder case). Returns [[ms, deltaY], …].
+const rand = (s) => () => ((s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32);
+function flicks(starts, { amp = 85, decay = 0.94, sum = false, seed = 1, sign = 1 } = {}) {
+  const r = rand(seed), ev = [];
+  starts.forEach((s, k) => {
+    const next = starts[k + 1] ?? Infinity, a = amp * (0.8 + 0.4 * r()), vals = [0.1, 0.25, 0.5, 0.8, 1].map((f) => a * f);
+    for (let v = a; v > 0.5; ) vals.push((v *= decay));
+    vals.forEach((x, i) => { const t = Math.round(s / 16) * 16 + 16 * i; if (sum || t < next - 50) ev.push([t, x * (1 + 0.12 * (r() - 0.5))]); });
+  });
+  const m = new Map(); for (const [t, d] of ev) m.set(t, (m.get(t) || 0) + d);
+  return [...m].sort((a, b) => a[0] - b[0]).map(([t, d]) => [t, sign * Math.max(0.5, Math.round(d * 10) / 10)]);
+}
+// Sends a wheel trace through the browser's input (trusted events, as a hand makes), each event at its time: Playwright's
+// mouse.wheel waits about two frames per event, which would stretch a 16 ms stream to twice its length.
+const player = async (p) => {
+  const cdp = await p.context().newCDPSession(p);
+  return async (tr, x, y) => {
+    const t0 = Date.now(), sent = [];
+    for (const [t, d] of tr) {
+      for (let w; (w = t0 + t - Date.now()) > 0; ) await new Promise((r) => setTimeout(r, Math.min(w, 4)));
+      sent.push(cdp.send("Input.dispatchMouseEvent", { type: "mouseWheel", x, y, deltaX: 0, deltaY: d }));
+    }
+    await Promise.all(sent);
+  };
+};
+// A recorded trace (wheel-recorder.html's JSON): { events: [[ms, deltaY, deltaMode], …], flicks?: n } → [[ms, px], …]
+const readTrace = (file) => {
+  const j = JSON.parse(fs.readFileSync(file, "utf8")), evs = Array.isArray(j) ? j : j.events;
+  if (!Array.isArray(evs) || !evs.length) throw new Error(`${file}: no events`);
+  const t0 = evs[0][0];
+  return { events: evs.map(([t, d, m]) => [Math.round(t - t0), d * (m === 1 ? 16 : m === 2 ? 800 : 1)]), flicks: Number(j.flicks) || null };
+};
 
 (async () => {
   const args = process.argv.slice(2);
   const si = args.indexOf("--scroller");
   // the older form, `flick.js <page> <selector>`, still works: an argument starting with . # or [ is the scroller
-  const selArg = si >= 0 ? args.splice(si, 2)[1] : args.find((x) => /^[.#\[]/.test(x) && !/\.html?$|\//.test(x) && !require("fs").existsSync(x)) || null;
+  const ti = args.indexOf("--trace");
+  const trace = ti >= 0 ? readTrace(args.splice(ti, 2)[1]) : null;
+  const selArg = si >= 0 ? args.splice(si, 2)[1] : args.find((x) => /^[.#\[]/.test(x) && !/\.html?$|\//.test(x) && !fs.existsSync(x)) || null;
   const targets = args.filter((x) => x !== selArg);
-  if (!targets.length) { console.error("usage: node flick.js <page.html | url> [more pages…] [--scroller <selector>]"); process.exit(2); }
+  if (!targets.length) { console.error("usage: node flick.js <page.html | url> [more pages…] [--scroller <selector>] [--trace <trace.json>]"); process.exit(2); }
   const b = await launch();
   for (const target of targets) {
     // 1440 wide and 720 wide (a preview pane beside a chat, where the owner often looks first).
@@ -75,6 +123,36 @@ const TOL = 4;
       };
       const flick = async (sgn) => { for (const d of FLICK) { await p.mouse.wheel(0, sgn * d); await p.waitForTimeout(16); } await p.waitForTimeout(1200); };
       const step = async (label, dir, fn) => { const y0 = await pos(); await fn(); judge(label, y0, await pos(), dir); };
+      const play = await player(p), px = box.x + box.width / 2, py = box.y + Math.min(120, box.height / 3);
+      // Gestures in a row: from the first stop with `want` glides one after another the given way (none into or out of a
+      // scroll scene), play the trace and count the sections moved. `tr` is a trace, or make(k) giving one of k gestures:
+      // a page with fewer glides in a row gets that many (more would read on past them, which is right but not counted).
+      const glides = (y, dir, k) => { const path = [y]; for (let i = 0; i < k; i++) { const w = expect(path[i], dir); const a = at(path[i]), b = w && at(w.y); if (!w || b < 0 || geo.scene[a] || geo.scene[b] || w.end) return null; path.push(w.y); } return path; };
+      const inRow = async (label, tr, want) => {
+        const make = typeof tr === "function" ? tr : () => tr;
+        const dir = Math.sign(make(want).reduce((s, [, d]) => s + d, 0)) || 1;
+        const order = dir > 0 ? stops : [...stops].reverse();
+        let k = want, from;
+        while (k >= 1 && (from = order.find((y) => glides(y, dir, k))) === undefined) k--;
+        if (from === undefined) { out.push(`note  ${label}: no run of sections to glide through; not judged`); return; }
+        await p.evaluate(`${S}.scrollTo(0, ${from})`); await p.waitForTimeout(700);
+        const path = glides(from, dir, k);
+        if (k < want && typeof tr !== "function") { out.push(`note  ${label}: this page has only ${k} glide${k === 1 ? "" : "s"} in a row; not judged`); return; }
+        await play(make(k), px, py); await p.waitForTimeout(1600);
+        const y = await pos(), i0 = at(from), i1 = at(y), moved = i1 < 0 ? null : (i1 - i0) * dir;
+        const ok = moved === k && Math.abs(y - path[k]) <= TOL;
+        out.push(`${ok ? "ok   " : "COUNT"} ${label}: moved ${moved === null ? `to ${y}, between sections` : `${moved} section${moved === 1 ? "" : "s"}`}${ok ? "" : `, expected ${k}`}${k < want ? ` (this page has ${k} in a row)` : ""}`);
+      };
+      if (trace) {
+        // --trace: only the replay. The hand's count is the recorder's "flicks" (what the owner says they did), else the
+        // number of gestures the recorder's rule found.
+        const n = trace.flicks;
+        if (!n) out.push("note  the trace does not say how many flicks were made; give it \"flicks\": n");
+        else await inRow(`recorded trace, ${n} flick${n === 1 ? "" : "s"} (${trace.events.length} events, ${Math.round(trace.events.at(-1)[0])} ms)`, trace.events, n);
+        if (out.some((l) => /^COUNT/.test(l))) process.exitCode = 1;
+        console.log(`\n## ${target} @${W} --trace\nsection tops: ${stops.join(" ")}\n${out.join("\n")}`);
+        await p.close(); continue;
+      }
       await step("flick down", 1, () => flick(1));
       await step("flick down", 1, () => flick(1));
       await step("tiny nudge", 0, async () => { await p.mouse.wheel(0, 6); await p.waitForTimeout(900); });
@@ -123,6 +201,15 @@ const TOL = 4;
           out.push(r === null ? `note  ${label}: no input arrived` : r >= 0 && r <= REACT ? `ok    reverses at once, ${label}: ${r} ms` : `SLOW  ${label}: ${r < 0 ? "never turned round" : `turned round after ${r} ms`} (want ≤ ${REACT} ms)`);
         }
       }
+      // Flicks in a row: each new flick starts while the last one's momentum is still running, at a hand's pace (250 to
+      // 600 ms apart). Each must move one section; momentum alone, however long, never more than one.
+      const GAPS = [400, 300, 550, 250];
+      const startsOf = (n) => GAPS.slice(0, n - 1).reduce((a, g) => [...a, a[a.length - 1] + g], [0]);
+      await inRow("one flick with a long momentum tail (2.5 s)", flicks([0], { decay: 0.97, seed: 3 }), 1);
+      for (const n of [3, 4, 5]) await inRow(`${n} flicks in a row`, (k) => flicks(startsOf(k), { seed: n }), n);
+      await inRow("3 flicks in a row, momentum not stopped (tails add up)", (k) => flicks([0, 450, 900].slice(0, k), { sum: true, seed: 9 }), 3);
+      await inRow("3 flicks up in a row", (k) => flicks(startsOf(k), { seed: 5, sign: -1 }), 3);
+      await inRow("3 mouse notches 300 ms apart", (k) => [[0, 100], [300, 100], [600, 100]].slice(0, k), 3);
       // The whole page must be reachable: from the top, by wheel notches, by trackpad flicks and by keys, with the pointer
       // in the middle of the screen (over whatever sits there: a sideways strip, a card row), down to the end of the
       // scroller, footer included, and back to the top. 서로AI run 3: a case page stopped 316 px short of its footer for
@@ -146,7 +233,7 @@ const TOL = 4;
       await reach("bottom by End", 1, () => p.keyboard.press("End"));
       await reach("top by Home", -1, () => p.keyboard.press("Home"));
       await reach("bottom by PageDown", 1, async () => { for (let k = 0; k < n; k++) { await p.keyboard.press("PageDown"); await p.waitForTimeout(250); } });
-      if (out.some((l) => /^(MOVES|STUCK|SLOW)/.test(l))) process.exitCode = 1;
+      if (out.some((l) => /^(MOVES|STUCK|SLOW|COUNT)/.test(l))) process.exitCode = 1;
       console.log(`\n## ${target} @${W}\nsection tops: ${stops.join(" ")}\n${out.join("\n")}`);
       await p.close();
     }

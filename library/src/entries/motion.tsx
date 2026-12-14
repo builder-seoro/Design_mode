@@ -5,11 +5,13 @@ import type { Entry } from "./types"
 
 declare const __MOTION_TSX__: string
 declare const __MOTION_DEFAULTS_TS__: string
+declare const __MOTION_INTENT_TS__: string
 declare const __GSAP_VERSION__: string
 
 const files = () => [
   { path: "components/motion.tsx", lang: "tsx", code: __MOTION_TSX__.trim() },
   { path: "components/defaults.ts", lang: "ts", code: __MOTION_DEFAULTS_TS__.trim() },
+  { path: "components/wheel-intent.ts", lang: "ts", code: __MOTION_INTENT_TS__.trim() },
 ]
 const install = () => `npm install gsap@${__GSAP_VERSION__}`
 const deps = () => ({ gsap: __GSAP_VERSION__, react: ">=18" })
@@ -37,7 +39,7 @@ export const sectionPager: Entry = {
     { key: "duration", kind: "slider", min: PAGER_DURATION_RANGE[0], max: PAGER_DURATION_RANGE[1], step: PAGER_DURATION_RANGE[2], unit: "s", label: "duration · 넘어가는 시간" },
     { key: "ease", kind: "seg", options: PAGER_EASES.map((e) => [e, e] as [string, string]), label: "ease · 움직임 곡선" },
     { key: "threshold", kind: "slider", min: 10, max: 200, step: 5, unit: "px", label: "threshold · 감도" },
-    { key: "quiet", kind: "slider", min: 80, max: 600, step: 10, unit: "ms", label: "quiet · 한 동작으로 보는 간격" },
+    { key: "quiet", kind: "slider", min: 60, max: 400, step: 10, unit: "ms", label: "quiet · 새 동작으로 보는 간격" },
     { key: "squash", kind: "slider", min: 0, max: 0.12, step: 0.01, label: "squash · 눌리는 정도" },
   ],
   props: [
@@ -46,13 +48,15 @@ export const sectionPager: Entry = {
     { name: "duration", type: "number", def: String(PAGER_DEFAULTS.duration), desc: "넘어가는 시간(초)." },
     { name: "ease", type: "string", def: JSON.stringify(PAGER_DEFAULTS.ease), desc: "움직임 곡선. expo.out은 바로 출발해 부드럽게 멈추고, back.out은 살짝 지나쳤다 돌아옵니다." },
     { name: "threshold", type: "number", def: String(PAGER_DEFAULTS.threshold), desc: "한 동작에서 모여야 넘어가는 휠 양(px). 클수록 둔합니다." },
-    { name: "quiet", type: "number", def: String(PAGER_DEFAULTS.quiet), desc: "입력이 이만큼(ms) 멈춰야 동작이 끝난 것으로 봅니다. 터치패드 관성은 한 동작 안에 들어갑니다." },
+    { name: "quiet", type: "number", def: String(PAGER_DEFAULTS.quiet), desc: "휠 입력 사이가 이만큼(ms) 비면 새 동작으로 봅니다. 터치패드 관성은 쉬지 않고 이어지므로 한 동작 안에 들어가고, 관성이 이어지는 중에 다시 쓸어도 새 동작으로 알아봅니다." },
     { name: "squash", type: "number", def: String(PAGER_DEFAULTS.squash), desc: "떠나는 섹션이 눌리는 정도. 0이면 없음." },
     { name: "reducedMotion", type: '"soften" | "same" | "off"', def: '"soften"', desc: "동작 줄이기 설정을 켠 사람에게도 넘어가되, 더 짧고 단순하게(0.45초, 튀지 않음)." },
   ],
   rules: [
     "홈·랜딩 페이지에 쓴다. 섹션마다 최소 화면 한 장(min-height: 100svh).",
     "한 번의 손동작에 정확히 한 섹션. 터치패드 한 번 쓸기(관성 포함)로 두 섹션이 넘어가면 안 된다.",
+    "연달아 쓸면 쓴 만큼 넘어간다. 앞의 관성이 아직 이어지는 중에 다시 쓸어도 세 번이면 세 섹션.",
+    "넘어가는 중에 반대로 밀면 그 자리에서 바로(0.1초 안에) 돌아선다.",
     "움직임은 바로 출발한다. 천천히 출발하는 곡선은 반응이 늦은 것처럼 느껴진다.",
     "화면보다 긴 섹션은 평소처럼 읽고, 끝까지 본 다음 동작에서 넘어간다. 안쪽 스크롤 칸이 먼저 움직인다.",
     "입력 칸에 쓰는 중에는 방향키가 페이지를 넘기지 않는다.",
@@ -65,8 +69,8 @@ export const sectionPager: Entry = {
   Demo: PagerDemo,
   hint: "미리보기 안에서 휠을 굴리거나, 쓸어 넘기거나, ↑↓ 키를 눌러 보세요.",
   promptTask: "이 프로젝트의 홈·랜딩 페이지에 아래 SectionPager를 넣어, 섹션 사이를 한 동작에 한 섹션씩 쫀득하게 넘어가게 해 주세요.",
-  promptAfter: "먼저 각 섹션이 화면 한 장 이상인지 확인하고, 아니면 min-height: 100svh 로 맞춘 다음 넣어 주세요. 넣은 뒤 터치패드 한 번 쓸기(커지다 줄어드는 휠 값 20여 개를 16ms 간격으로)에 정확히 한 섹션만 넘어가는지 시험해 주세요.",
-  foot: `GSAP ${__GSAP_VERSION__} · ScrollToPlugin`,
+  promptAfter: "먼저 각 섹션이 화면 한 장 이상인지 확인하고, 아니면 min-height: 100svh 로 맞춘 다음 넣어 주세요. 넣은 뒤 시험해 주세요: 터치패드 한 번 쓸기(커졌다가 1초 넘게 줄어드는 휠 값을 16ms 간격으로)에 정확히 한 섹션, 그런 쓸기를 300~500ms 간격으로 세 번·다섯 번 이어서(앞의 관성이 끝나기 전에) 세 섹션·다섯 섹션.",
+  foot: `GSAP ${__GSAP_VERSION__} · ScrollToPlugin · Observer`,
 }
 
 /* ───────────── Reveal ───────────── */

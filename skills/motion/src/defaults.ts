@@ -3,7 +3,7 @@
 // No imports, so the tuning panel can draw the curves without bundling GSAP.
 
 /** SectionPager's tested defaults. */
-export const PAGER_DEFAULTS = { duration: 0.85, ease: "expo.out", threshold: 50, quiet: 220, squash: 0 } as const
+export const PAGER_DEFAULTS = { duration: 0.85, ease: "expo.out", threshold: 50, quiet: 140, squash: 0 } as const
 /** The pager knobs the tuning panel shows: the ones the owner can feel. A preset sets the curve and the time together;
  *  the time slider then fine-tunes it. Threshold, quiet and squash stay at their defaults; moving them by hand showed no
  *  felt difference (AIMakingSpace test run, 2026-12-12). */
