@@ -25,6 +25,7 @@
     "phone": { "padX": 20 }
   },
   "pager": {
+    "preset": "chewy",
     "duration": 0.85,
     "ease": "expo.out"
   },

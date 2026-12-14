@@ -10,7 +10,7 @@ import { useEffect, useState } from "react"
 import gsap from "gsap"
 import { ScrollTrigger } from "gsap/ScrollTrigger"
 import { ScrollToPlugin } from "gsap/ScrollToPlugin"
-import { PAGER_DEFAULTS, REVEAL_DEFAULTS, PAGE_SCROLL_EVENT, SCROLL_SCENE_SELECTOR } from "./defaults"
+import { PAGER_DEFAULTS, REVEAL_DEFAULTS, PAGE_SCROLL_EVENT, SCROLL_SCENE_SELECTOR, PAGER_REPLAY_EVENT } from "./defaults"
 
 export * from "./defaults"
 
@@ -115,7 +115,9 @@ export function SectionPager({ selector = "section", container, duration: baseDu
     const squash = soft ? 0 : baseSquash
     const el = container ?? page
     const target: HTMLElement | Window = el ?? window
-    const Y = () => (el ? el.scrollTop : scrollY)
+    // `probe` asks "where would a move go from there" (a queued move from the end of the running glide).
+    let probe: number | null = null
+    const Y = () => probe ?? (el ? el.scrollTop : scrollY)
     const H = () => (el ? el.clientHeight : innerHeight)
     const top = (s: HTMLElement) => s.getBoundingClientRect().top - (el ? el.getBoundingClientRect().top : 0) + Y()
     const list = () => sectionsIn(el ?? undefined, el ? selector : "body " + selector)
@@ -123,6 +125,10 @@ export function SectionPager({ selector = "section", container, duration: baseDu
     let glide: gsap.core.Tween | null = null
     let mode: "page" | "native" | null = null
     let touchY = 0, touchT = 0, touchPaging = false
+    // The running glide: the stop it left, the stop it goes to and its direction; whether one more move is queued on it;
+    // and the wheel stream since it fired (its peak and lowest delta, and how much has come the other way), to tell the
+    // tail of the gesture that fired it from the visitor asking again.
+    let gFrom = 0, gTo = 0, gDir = 0, queued = false, peak = 0, floor = Infinity, back = 0
 
     // How far the scroller can go. Every move is clamped to it: a section whose top lies past it is landed at the end.
     const room = () => Math.max(0, el ? el.scrollHeight - el.clientHeight : document.documentElement.scrollHeight - innerHeight)
@@ -177,11 +183,36 @@ export function SectionPager({ selector = "section", container, duration: baseDu
       }
       return false
     }
-    const go = (y: number, dir: number) => {
+    const go = (y: number, dir: number, fromStop?: number) => {
+      gFrom = fromStop ?? (moving ? gTo : Y()); gTo = y; gDir = dir; queued = false; peak = 0; floor = Infinity; back = 0
       moving = true
       const secs = list(), from = secs[current(secs)]
       if (squash && from) gsap.fromTo(from, { scaleY: 1 }, { scaleY: 1 - squash, transformOrigin: dir > 0 ? "50% 0%" : "50% 100%", duration: duration * 0.3, ease: "power2.out", yoyo: true, repeat: 1 })
       glide = gsap.to(target, { scrollTo: { y, autoKill: false }, duration, ease, overwrite: true, onComplete: () => { moving = false; glide = null; landed = performance.now() } })
+      // What the tween really got, for the checks (motion/scripts/pager-presets.js): the curve and time playing now,
+      // after any reduce-motion softening, so a panel choice that never reaches the glide shows up as a mismatch.
+      ;(window as unknown as { __dmPagerLast?: unknown }).__dmPagerLast = { ease: String(glide.vars.ease), duration: glide.duration(), soft, from: Math.round(Y()), to: Math.round(y) }
+    }
+    // The panel's "다시 보기": jump back one section without motion (forward from the first) and glide to where the page
+    // rests, with the current curve and time, so the owner compares feels without scrolling away.
+    const replay = () => {
+      if (moving) return
+      const secs = list(); if (secs.length < 2) return
+      const i = current(secs), here = stopOf(secs[i]), from = stopOf(secs[i > 0 ? i - 1 : 1])
+      if (Math.abs(here - from) <= 2) return
+      if (el) el.scrollTop = from; else window.scrollTo({ top: from, behavior: "instant" })
+      requestAnimationFrame(() => go(here, Math.sign(here - from)))
+    }
+    // Where one move goes from y (a stop), not from where the page is now.
+    const targetAt = (y: number, dir: number) => { probe = y; try { return targetFor(dir) } finally { probe = null } }
+    // The visitor asks again while a glide runs (an input the other way, or a new gesture the same way). The other way
+    // turns the glide round at once, back to the stop it left, from wherever it is (no wait for it to land); the same
+    // way carries it on one more section from the stop it was heading to, once per glide. Returns whether it moved.
+    const again = (dir: number) => {
+      if (dir !== gDir) { go(gFrom, dir, gTo); return true }
+      if (queued) return false
+      const y = targetAt(gTo, dir); if (y === null) return false
+      go(y, dir, gTo); queued = true; return true
     }
     // The visitor takes over: the glide stops where it is and the gesture state is cleared.
     const stop = () => {
@@ -220,21 +251,43 @@ export function SectionPager({ selector = "section", container, duration: baseDu
       if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
       const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? H() : 1)
       const dir = Math.sign(dy); if (!dir) return
-      const now = performance.now()
+      const now = performance.now(), lastPrev = lastWheel
       if (now - lastWheel > quiet || (acc && Math.sign(acc) !== dir)) endGesture()
       lastWheel = now
       clearTimeout(quietTimer); quietTimer = window.setTimeout(endGesture, quiet)
       // A gesture that keeps streaming after its glide landed (a long momentum tail, a held-down stream) is released
       // after LOCK_HOLD ms, so the wheel is never swallowed for good.
       if (locked && !moving && now - landed > LOCK_HOLD) endGesture()
-      if (moving || locked) { e.preventDefault(); return }
+      if (moving || locked) {
+        e.preventDefault()
+        // A trackpad's momentum only ever decays in the gesture's own direction, so input the other way, a pause longer
+        // than `quiet` (a mouse notch after a moment) or a delta rising again after the stream had died down (a new
+        // flick on top of the old one's tail) is the visitor asking again, answered at once. Anything else is the tail
+        // of the gesture that fired the move and is swallowed, so one flick never moves two sections. (서로AI run 3,
+        // 2026-12-14, "아래로 갔다가 바로 위로 가려고 하면 잘 안가져": the other way was swallowed until the glide
+        // landed and the wheel had been quiet, up to 1.2s and longer; now it turns round within a frame or two.)
+        const ad = Math.abs(dy), gap = now - lastPrev
+        let fresh: boolean
+        if (dir !== gDir) { back += ad; fresh = back >= Math.min(threshold, 6) }
+        else {
+          back = 0
+          fresh = gap > quiet || (peak > 0 && floor <= peak * 0.5 && ad >= Math.max(10, floor * 2.5))
+          // the lowest delta since the stream's peak: a stream still rising toward its peak is one gesture
+          if (ad >= peak) { peak = ad; floor = ad } else floor = Math.min(floor, ad)
+        }
+        if (!fresh) return
+        if (moving) { again(dir); return }
+        // Landed: the new gesture starts here, as any other; one the other way has already shown it is meant, so it
+        // moves on this event instead of gathering the full threshold first.
+        locked = false; mode = null; acc = dir !== gDir ? dir * Math.max(0, threshold - ad) : 0
+      }
       if (sceneOwns(e.target, H(), el)) { mode = "native"; return }
       if (mode === null) mode = innerCanScroll(e.target, dir) || targetFor(dir) === null ? "native" : "page"
       const y = mode === "native" ? null : targetFor(dir)
       if (y === null) { if (blockedBy(e.target, dir)) { e.preventDefault(); scrollBy(dy) } return }
       e.preventDefault()
       acc += dy
-      if (Math.abs(acc) >= threshold) { locked = true; acc = 0; go(y, dir) }
+      if (Math.abs(acc) >= threshold) { locked = true; acc = 0; go(y, dir); peak = floor = Math.abs(dy) }
     }
     const key = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement
@@ -251,7 +304,8 @@ export function SectionPager({ selector = "section", container, duration: baseDu
       const dir = ["ArrowDown", "PageDown"].includes(e.key) || (e.key === " " && !e.shiftKey) ? 1 : ["ArrowUp", "PageUp"].includes(e.key) || (e.key === " " && e.shiftKey) ? -1 : 0
       if (!dir) return
       if (e.key === " " && t.closest("button, a, summary, [role=button]")) return
-      if (moving) { e.preventDefault(); return }
+      // A key while a glide runs turns it round (the other way) or carries it one section on (the same way, once).
+      if (moving) { e.preventDefault(); again(dir); return }
       if (sceneOwns(t, H(), el) || innerCanScroll(t, dir)) return
       const y = targetFor(dir)
       if (y !== null) { e.preventDefault(); go(y, dir); return }
@@ -268,10 +322,11 @@ export function SectionPager({ selector = "section", container, duration: baseDu
     }
     const tmove = (e: TouchEvent) => { if (moving || touchPaging) e.preventDefault() }
     const tend = (e: TouchEvent) => {
-      if (moving) return
       const d = touchY - e.changedTouches[0].clientY, v = Math.abs(d) / Math.max(1, performance.now() - touchT)
       if (Math.abs(d) < 40 && v < 0.5) return
       const dir = Math.sign(d)
+      // A swipe while a glide runs turns it round or carries it on, as a wheel does.
+      if (moving) { again(dir); return }
       if (sceneOwns(e.target, H(), el)) return
       if (!touchPaging && innerCanScroll(e.target, dir)) return
       const y = targetFor(dir); if (y !== null) go(y, dir)
@@ -284,12 +339,14 @@ export function SectionPager({ selector = "section", container, duration: baseDu
     window.addEventListener("keydown", key)
     window.addEventListener("pointerdown", press, true)
     window.addEventListener("click", click, true)
+    window.addEventListener(PAGER_REPLAY_EVENT, replay)
     markPager(1)
     return () => {
       markPager(-1)
       glide?.kill()
       window.removeEventListener("pointerdown", press, true)
       window.removeEventListener("click", click, true)
+      window.removeEventListener(PAGER_REPLAY_EVENT, replay)
       clearTimeout(quietTimer)
       on.removeEventListener("wheel", wheel as EventListener)
       on.removeEventListener("touchstart", tstart as EventListener)

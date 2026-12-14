@@ -37,7 +37,7 @@ import { createHash } from "node:crypto"
 import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, rmSync, statSync, copyFileSync } from "node:fs"
 import { join, resolve, dirname, relative, basename, extname, sep } from "node:path"
 import { kitDirFor, ensureKit, kitRequire, addPackages, readConfig, findDesignDir } from "./deps.mjs"
-import { PREVIEW_MOTION } from "./preview-head.mjs"
+import { PREVIEW_MOTION, TUNE_MOTION } from "./preview-head.mjs"
 
 const args = process.argv.slice(2)
 const VALUED = ["--title", "--site", "--out", "--logo", "--url", "--kit", "--lang", "--machine"]
@@ -151,8 +151,9 @@ const LAYER_ORDER = ["ui-sdk", "reset", "theme", "base", "astryx-base", "astryx-
 // addresses are followed. Built into every preview, so the gallery never edits a variation's files.
 const BACK_TEXT = { ko: "← 목록으로", en: "← Back to the list" }
 const BACK_BAR = `<script>(function(){var m=/[?&]back=([^&#]*)/.exec(location.search);if(!m)return;var u;try{u=new URL(decodeURIComponent(m[1]),location.href)}catch(e){return}if(!/^(file|https?):$/.test(u.protocol))return;function add(){if(document.getElementById("dm-back"))return;var a=document.createElement("a");a.id="dm-back";a.href=u.href;a.textContent=${JSON.stringify(BACK_TEXT[config.locale] ?? BACK_TEXT.en)};a.setAttribute("style","position:fixed;left:16px;bottom:16px;z-index:2147483645;display:inline-flex;align-items:center;height:40px;padding:0 16px;border-radius:999px;background:rgba(22,22,30,.86);color:#fff;font:600 13px/1 system-ui,sans-serif;text-decoration:none;box-shadow:0 8px 24px rgba(0,0,0,.22);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)");document.body.appendChild(a)}document.readyState==="loading"?document.addEventListener("DOMContentLoaded",add):add()})()</script>`
-// A production build carries the motion override only for a project that chose "reducedMotion": "show".
-const PREVIEW_HEAD = production ? (config.reducedMotion === "show" ? PREVIEW_MOTION : "") : PREVIEW_MOTION + BACK_BAR
+// A production build carries the motion override only for a project that chose "reducedMotion": "show"; its tuning copy
+// (--tune) carries it while the address has ?tune, so the panel's choices play as chosen (TUNE_MOTION).
+const PREVIEW_HEAD = production ? (config.reducedMotion === "show" ? PREVIEW_MOTION : tune ? TUNE_MOTION : "") : PREVIEW_MOTION + BACK_BAR
 const MOTION_ATTR = production ? ` data-dm-motion="${config.reducedMotion}"` : ""
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;")
 
