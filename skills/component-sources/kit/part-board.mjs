@@ -80,6 +80,8 @@ function apply() {
   try { document.getAnimations().forEach((a) => { a.playbackRate = rate; if (paused && a.playState === "running") a.pause(); if (!paused && a.playState === "paused") a.play() }) } catch (e) {}
 }
 setInterval(apply, 200)
+// The board grows a frame to its content, capped at twice its first height: a section sized to the window (100vh,
+// 132vh) would otherwise grow with its frame without end (run 3 hero v05, 2026-12-15: a frame 17 million px tall, blank).
 function report() { parent.postMessage({ dmPartFrame: true, v: id, w: innerWidth, h: Math.ceil(document.documentElement.scrollHeight) }, "*") }
 function App() {
   const [k, setK] = useState(0)
@@ -169,7 +171,7 @@ function el(t,a,c){var e=document.createElement(t);for(var k in a||{}){if(k==="t
 function src(v){return "frame/index.html?v="+v.id+(reducedView?"&motion=reduced":"")}
 function frame(v,w,h,cls,label){var f=el("iframe",{src:src(v),width:w,height:h,title:v.n+T.n+" "+label,loading:"eager","data-w":w,"data-v":v.id});f.style.width=w+"px";f.style.height=h+"px";return el("div",{class:"fr "+cls},[el("small",{text:label}),el("div",{class:"box","data-w":w,"data-h0":h},[f])])}
 function fit(){document.querySelectorAll(".box").forEach(function(b){var f=b.firstChild,w=+b.dataset.w,s=b.clientWidth/w,h=+(f.dataset.h||b.dataset.h0);f.style.height=h+"px";f.style.transform="scale("+s+")";b.style.height=Math.ceil(h*s)+"px"})}
-addEventListener("message",function(e){var d=e.data||{};if(!d.dmPartFrame)return;document.querySelectorAll('iframe[data-v="'+d.v+'"]').forEach(function(f){if(f.contentWindow===e.source&&d.h>(+f.dataset.h||0)){f.dataset.h=d.h;fit()}})});
+addEventListener("message",function(e){var d=e.data||{};if(!d.dmPartFrame)return;document.querySelectorAll('iframe[data-v="'+d.v+'"]').forEach(function(f){if(f.contentWindow!==e.source)return;var cap=2*(+f.getAttribute("height")||900),h=Math.min(d.h,cap);if(h>(+f.dataset.h||0)){f.dataset.h=h;fit()}})});
 addEventListener("resize",fit);
 function send(m){document.querySelectorAll("iframe").forEach(function(f){try{f.contentWindow.postMessage(m,"*")}catch(e){}})}
 function render(){var list=document.getElementById("list");list.innerHTML="";V.forEach(function(v){
