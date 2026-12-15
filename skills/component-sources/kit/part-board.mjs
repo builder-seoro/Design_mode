@@ -17,6 +17,7 @@
 // Writes <out> (default <project>/.design/parts/<part>/board/): index.html (the board, plain HTML, no packages) and
 // frame/index.html (every version in one page built by build.mjs; the board loads it with ?v=<nn> in iframes, 1440
 // and 390 wide, scaled to fit). Everything the board needs is under <out>, so the folder publishes as it is.
+//   --no-home     draft board: no staging build yet, so 페이지에서 보기 says it opens after the pick
 //   --home <url>  the staging home page; each version gets "페이지에서 보기" = <url>?part=<part>:<n>#<anchor>, which the
 //                 project's staging build must honour (and its production build must not: see the skill). Default: the
 //                 project's site/staging/index.html, relative to <out> (works from disk; pass the published staging
@@ -104,7 +105,8 @@ cpSync(join(build, "index.html"), join(out, "frame/index.html"))
 if (existsSync(join(build, "media"))) cpSync(join(build, "media"), join(out, "frame/media"), { recursive: true })
 
 // 2. The board page.
-const home = opt("--home") ?? relative(out, join(project, "site/staging/index.html")).split(sep).join("/")
+const noHome = process.argv.includes("--no-home")
+const home = noHome ? "" : (opt("--home") ?? relative(out, join(project, "site/staging/index.html")).split(sep).join("/"))
 const T = {
   title: opt("--title") ?? `부품별 시안: ${part}`,
   lead: "같은 자리에 들어갈 여러 모양을 실제 섹션 안에서 컴퓨터 화면과 휴대폰 화면으로 나란히 봅니다. 마음에 드는 것에 핀을 꽂고, 메모를 남기고, 섞고 싶은 조합은 ‘섞기’에 적어 주세요.",
@@ -172,7 +174,7 @@ addEventListener("resize",fit);
 function send(m){document.querySelectorAll("iframe").forEach(function(f){try{f.contentWindow.postMessage(m,"*")}catch(e){}})}
 function render(){var list=document.getElementById("list");list.innerHTML="";V.forEach(function(v){
 var pin=el("button",{class:pinned(v.id)?"on":"","aria-pressed":String(pinned(v.id)),onclick:function(){if(pinned(v.id))S.pins=S.pins.filter(function(x){return x!==v.id});else S.pins.push(v.id);save();render()},text:pinned(v.id)?"★ "+T.unpin:"☆ "+T.pin});
-var go=el("a",{class:"btn",href:HOME+(HOME.indexOf("?")<0?"?":"&")+"part="+PART+":"+v.n+(ANCHOR?"#"+ANCHOR:""),target:"_blank",rel:"noopener",text:T.page+" ↗"});
+var go=HOME?el("a",{class:"btn",href:HOME+(HOME.indexOf("?")<0?"?":"&")+"part="+PART+":"+v.n+(ANCHOR?"#"+ANCHOR:""),target:"_blank",rel:"noopener",text:T.page+" ↗"}):el("span",{class:"btn",text:"페이지에서 보기는 고르신 뒤에 열려요"});
 var one=v.moving?el("button",{onclick:function(){document.querySelectorAll('iframe[data-v="'+v.id+'"]').forEach(function(f){f.contentWindow.postMessage({dmPart:"replay"},"*")})},text:"↻ "+T.replay}):null;
 var note=el("textarea",{class:"note",placeholder:T.note,"aria-label":v.n+T.n+" "+T.note});note.value=S.notes[v.id]||"";note.addEventListener("input",function(){S.notes[v.id]=note.value;save()});
 list.appendChild(el("article",{class:"card"+(pinned(v.id)?" pinned":""),id:"v"+v.id},[el("div",{class:"info"},[el("div",{class:"head"},[el("span",{class:"num",text:v.n+T.n}),el("span",{class:"name",text:v.name})]),v.say?el("p",{class:"say",text:v.say}):null,el("p",{class:"from"+(v.from?"":" none")},[el("b",{text:T.from}),v.from||T.noFrom]),el("div",{class:"acts"},[el("span",{class:"tag",text:v.moving?T.moving:T.still}),one,pin,go]),note]),el("div",{class:"frames"},[frame(v,1440,900,"d",T.desk),frame(v,390,844,"p",T.phone)])]))});
@@ -193,4 +195,4 @@ load();mixt.value=S.mix||"";render();
 mkdirSync(out, { recursive: true })
 writeFileSync(join(out, "index.html"), html)
 for (const w of warnings) console.warn("warning: " + w)
-console.log(`wrote ${join(out, "index.html")}: ${versions.length} versions of ${part} (${versions.map((v) => v.id + (v.moving ? "*" : "")).join(" ")}; * moves), frame ${(readFileSync(join(out, "frame/index.html")).length / 1024).toFixed(0)} KB; 페이지에서 보기 -> ${home}?part=${part}:<n>`)
+console.log(`wrote ${join(out, "index.html")}: ${versions.length} versions of ${part} (${versions.map((v) => v.id + (v.moving ? "*" : "")).join(" ")}; * moves), frame ${(readFileSync(join(out, "frame/index.html")).length / 1024).toFixed(0)} KB; 페이지에서 보기 -> ${home ? home + "?part=" + part + ":<n>" : "off (--no-home)"}`)
