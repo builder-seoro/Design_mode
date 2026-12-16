@@ -15,3 +15,11 @@ export const PREVIEW_MOTION = `<script>(function(){if(/[?&]motion=reduced\\b/.te
 // reduce-motion glide, 0.45s power2.out, so all six felt the same). Without ?tune that copy follows the visitor's
 // setting like the real site; ?tune&motion=reduced shows the reduced page.
 export const TUNE_MOTION = PREVIEW_MOTION.replace("if(/[?&]motion=reduced\\b/.test(location.search))return;", "if(!/[?&]tune(?:[=&#]|$)/.test(location.search)||/[?&]motion=reduced\\b/.test(location.search))return;")
+
+// The part board's "스크롤해 보기" (part-board.mjs --scroll and --mode page): a frame on the board, either the board's own
+// frame page or the staging home in an iframe, scrolls itself from the top to the bottom and back when its parent posts
+// { dmPart: "scroll" }. One trip takes about 4 s (longer on a long page: 0.8 ms per pixel, so a whole home page does not
+// blur past). Real scroll position, so anything driven by scroll (a pinned first screen, sections coming in) plays as a
+// visitor would see it. It scrolls the page's own scroller when the page has one (the scrolling skill's PageScroll:
+// [data-slot="scroll-area-viewport"], with the window locked), else the window. Carried by previews and boards and by the staging build (--tune), never by the shipped site.
+export const PART_SCROLL = `<script>addEventListener("message",function(e){var d=e.data||{};if(d.dmPart!=="scroll")return;var v=document.querySelector('[data-slot="scroll-area-viewport"]'),s=v&&v.scrollHeight>v.clientHeight+1?v:document.scrollingElement||document.documentElement,max=s.scrollHeight-s.clientHeight;if(max<=0)return;var T=Math.max(4000,max*1.6),t0=0;cancelAnimationFrame(window.__dmScrollRaf);function go(y){s===v?v.scrollTo({top:y,behavior:"instant"}):window.scrollTo({top:y,behavior:"instant"})}function f(t){if(!t0)t0=t;var p=Math.min((t-t0)/T,1),q=p<.5?p*2:2-p*2,k=q<.5?2*q*q:1-Math.pow(-2*q+2,2)/2;go(Math.round(max*k));if(p<1)window.__dmScrollRaf=requestAnimationFrame(f)}go(0);window.__dmScrollRaf=requestAnimationFrame(f)})</script>`

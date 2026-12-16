@@ -22,6 +22,19 @@
 //                 project's staging build must honour (and its production build must not: see the skill). Default: the
 //                 project's site/staging/index.html, relative to <out> (works from disk; pass the published staging
 //                 address when the board is published).
+//   --mode small  a small component (a button, a chip, a toggle): small frames (520×320 at computer width, 390×280 at
+//                 phone width) and each version three times side by side, 기본 / 마우스 올렸을 때 / 눌렀을 때. The frame page
+//                 passes state="rest" | "hover" | "press" to the version and to frame.tsx (from ?state=); a version puts
+//                 data-state={state} on its root and styles [data-state=hover] / [data-state=press] beside its real
+//                 :hover / :active, so the still states show what the mouse would do and the rest frame still answers it.
+//   --scroll      a part driven by scroll position (a pinned first screen, a line that fills as you scroll): frames keep
+//                 the window height (900 and 844) instead of growing, so the part scrolls inside its frame by wheel, and
+//                 each card gets "스크롤해 보기" (다시 보기 does it too): the frame scrolls itself top to bottom and back
+//                 in about 4 s (PART_SCROLL in preview-head.mjs).
+//   --mode page   a thing that spans the page (the menu, how sections move, the loader): each card's frames load the
+//                 staging home itself, <home>?part=<part>:<n>, at 1440×900 and 390×844, scrollable, with the same
+//                 "스크롤해 보기". Needs --home (the staging build carries PART_SCROLL; copy site/staging into the board
+//                 folder and pass --home site/index.html so the folder publishes whole). No frame page is built.
 // Board state (pins, notes, the 섞기 note) lives in the address (#s=…) as in gallery.mjs, and "복사" gives the JSON for
 // .design/parts/<part>.json. Motion controls message every frame at once: replay (remount, so all start together),
 // slow (0.25×: every Web Animation's playbackRate and GSAP's global timeline), pause.
@@ -32,7 +45,7 @@ import { findDesignDir, readConfig } from "./deps.mjs"
 import { PREVIEW_MOTION } from "./preview-head.mjs"
 
 const args = process.argv.slice(2)
-const VALUED = ["--part", "--entries", "--out", "--home", "--anchor", "--title", "--kit"]
+const VALUED = ["--mode", "--part", "--entries", "--out", "--home", "--anchor", "--title", "--kit"]
 const opt = (n) => (args.includes(n) ? args[args.indexOf(n) + 1] : undefined)
 const project = resolve(args.find((a, i) => !a.startsWith("--") && !VALUED.includes(args[i - 1])) ?? ".")
 const part = opt("--part")
@@ -44,10 +57,16 @@ const kitDir = opt("--kit") ?? join(design, "kit")
 const config = readConfig(kitDir)
 const anchor = opt("--anchor") ?? ""
 const kit = dirname(new URL(import.meta.url).pathname)
+const mode = opt("--mode") ?? "part"
+if (!["part", "small", "page"].includes(mode)) { console.error("--mode small | page (leave it out for an ordinary part)"); process.exit(1) }
+const scroll = args.includes("--scroll") || mode === "page"
+if (mode === "small" && scroll) { console.error("--scroll is for parts that fill a screen, not --mode small"); process.exit(1) }
+const noHome = args.includes("--no-home")
+if (mode === "page" && (noHome || !opt("--home"))) { console.error("--mode page needs --home <staging home> (e.g. a copy of site/staging inside the board folder: --home site/index.html)"); process.exit(1) }
 
 const files = existsSync(entries) ? readdirSync(entries).filter((f) => /^v\d+\.tsx$/.test(f)).sort() : []
 if (!files.length) { console.error(`no versions (v01.tsx …) in ${entries}`); process.exit(1) }
-if (!existsSync(join(entries, "frame.tsx"))) { console.error(`no ${join(entries, "frame.tsx")} (the real section around a version)`); process.exit(1) }
+if (mode !== "page" && !existsSync(join(entries, "frame.tsx"))) { console.error(`no ${join(entries, "frame.tsx")} (the real section around a version)`); process.exit(1) }
 const warnings = []
 const versions = files.map((f) => {
   const src = readFileSync(join(entries, f), "utf8")
@@ -62,6 +81,8 @@ const brief = existsSync(join(entries, "brief.md")) ? readFileSync(join(entries,
 // 1. The frame page: every version in one bundle, picked by ?v=, inside the project's Frame. Built inside the project
 // (so the kit, "@assets" and the project's own imports resolve as they do for its pages), then copied to <out>/frame.
 const build = join(design, "parts", part, "frame-build")
+if (mode === "page") rmSync(join(out, "frame"), { recursive: true, force: true })
+else {
 rmSync(build, { recursive: true, force: true })
 mkdirSync(join(build, "src"), { recursive: true })
 const imp = (p) => JSON.stringify(p.split(sep).join("/"))
@@ -72,7 +93,10 @@ import gsap from "gsap"
 import Frame from ${imp(join(entries, "frame.tsx"))}
 ${versions.map((v) => `import V${v.id} from ${imp(join(entries, v.file))}`).join("\n")}
 const VS: Record<string, any> = { ${versions.map((v) => `"${v.id}": V${v.id}`).join(", ")} }
-const id = new URLSearchParams(location.search).get("v") || "${versions[0].id}"
+const q = new URLSearchParams(location.search)
+const id = q.get("v") || "${versions[0].id}"
+// --mode small: which still state to show ("rest" | "hover" | "press"); the version and the frame both get it.
+const st = ["hover", "press"].includes(q.get("state") || "") ? q.get("state") : "rest"
 let rate = 1, paused = false
 ;(window as any).__dmGsap = gsap // for checks: the board's 느리게 and 멈춤 act on gsap.globalTimeline
 function apply() {
@@ -96,7 +120,7 @@ function App() {
     return () => { removeEventListener("message", on); ro.disconnect() }
   }, [])
   const C = VS[id]
-  return C ? <Frame key={k}><C /></Frame> : <p>no version {id}</p>
+  return C ? <Frame key={k} state={st}><C state={st} /></Frame> : <p>no version {id}</p>
 }
 createRoot(document.getElementById("root")!).render(<App />)
 `)
@@ -105,19 +129,22 @@ rmSync(join(out, "frame"), { recursive: true, force: true })
 mkdirSync(join(out, "frame"), { recursive: true })
 cpSync(join(build, "index.html"), join(out, "frame/index.html"))
 if (existsSync(join(build, "media"))) cpSync(join(build, "media"), join(out, "frame/media"), { recursive: true })
+}
 
 // 2. The board page.
-const noHome = process.argv.includes("--no-home")
 const home = noHome ? "" : (opt("--home") ?? relative(out, join(project, "site/staging/index.html")).split(sep).join("/"))
 const T = {
   title: opt("--title") ?? `부품별 시안: ${part}`,
   lead: "같은 자리에 들어갈 모양들이에요. 마음에 드는 것에 핀을 꽂아 주세요.",
   brief: "이 부품이 말해야 하는 것", replay: "다시 보기", slow: "느리게", normal: "보통 속도", pause: "멈춤", play: "계속", reduced: "움직임 줄인 화면", full: "움직이는 화면",
-  from: "가져온 곳", noFrom: "적혀 있지 않음", pin: "핀", unpin: "핀 해제", page: "페이지에서 보기", desk: "컴퓨터 1440", phone: "휴대폰 390", moving: "움직임 있음", still: "움직임 없음",
+  from: "가져온 곳", noFrom: "적혀 있지 않음", pin: "핀", unpin: "핀 해제", page: "페이지에서 보기", desk: "컴퓨터 1440", phone: "휴대폰 390", deskS: "컴퓨터 화면", phoneS: "휴대폰 화면", scroll: "스크롤해 보기",
+  states: { rest: "기본", hover: "마우스 올렸을 때", press: "눌렀을 때" }, moving: "움직임 있음", still: "움직임 없음",
   note: "좋은 점, 아쉬운 점", more: "메모", mix: "섞기", mixHint: "예: 2번 모양에 5번 움직임", copy: "복사", paste: "붙여 넣기", apply: "불러오기",
   copied: "복사했습니다. 채팅에 붙여 넣어 주세요.", blocked: "복사가 막혀 있습니다. 아래 글을 선택해 복사해 주세요.", bad: "읽지 못했습니다.",
   saved: "핀과 메모는 이 주소에 담겨 있어 새로고침해도 남습니다.", n: "번",
 }
+// Motion controls only where something moves: a board of still buttons shows just 복사 and 붙여 넣기.
+const moves = versions.some((v) => v.moving)
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;")
 const accent = config.accent || "#3b5bdb"
 const html = `<!doctype html><html lang="${esc(config.lang || "ko")}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="dm-page" content="board"><title>${esc(T.title)}</title>${PREVIEW_MOTION}
@@ -150,16 +177,18 @@ main{max-width:1360px;margin:0 auto;padding:16px;display:grid;gap:22px}
 .frames{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.29fr);gap:14px;align-items:start}
 .fr{min-width:0}.fr small{display:block;color:var(--muted);font-size:12px;margin-bottom:4px}
 .box{position:relative;overflow:hidden;border-radius:10px;background:var(--frame);border:1px solid var(--line)}
+.states{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.grp{display:grid;gap:4px;min-width:0}.grp>small{color:var(--fg);font-weight:700;font-size:12.5px}.grp.p .states{max-width:75%}
+.frames.small{grid-template-columns:minmax(0,1fr);gap:12px}
 .box iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;background:#fff}
-@media (max-width:760px){.frames{grid-template-columns:minmax(0,1fr)}.fr.p{max-width:260px}}
+@media (max-width:760px){.frames{grid-template-columns:minmax(0,1fr)}.fr.p{max-width:260px}.grp.p .states{max-width:none}.states .fr.p{max-width:none}}
 </style></head><body>
 <header><h1>${esc(T.title)}</h1><p>${esc(T.lead)}</p>${brief ? `<details class="brief"><summary>${esc(T.brief)}</summary>${esc(brief)}</details>` : ""}</header>
-<div class="bar"><div class="bar-in"><button id="replay">↻ ${esc(T.replay)}</button><button id="slow">${esc(T.slow)}</button><button id="pause">${esc(T.pause)}</button><button id="red">${esc(T.reduced)}</button><span class="sp"></span><button id="copy">${esc(T.copy)}</button><button id="paste">${esc(T.paste)}</button></div></div>
+<div class="bar"><div class="bar-in">${moves || scroll ? `<button id="replay">↻ ${esc(T.replay)}</button>` : ""}${mode === "page" || !moves ? "" : `<button id="slow">${esc(T.slow)}</button><button id="pause">${esc(T.pause)}</button><button id="red">${esc(T.reduced)}</button>`}<span class="sp"></span><button id="copy">${esc(T.copy)}</button><button id="paste">${esc(T.paste)}</button></div></div>
 <div class="io" id="io" hidden><textarea id="iot" spellcheck="false"></textarea><button id="apply" hidden>${esc(T.apply)}</button><div class="msg" id="msg" aria-live="polite"></div></div>
 <div class="mix"><label for="mixt">${esc(T.mix)}</label><textarea id="mixt" placeholder="${esc(T.mixHint)}"></textarea></div>
 <main id="list"></main>
 <script>
-var V=${JSON.stringify(versions).replace(/</g, "\\u003c")},T=${JSON.stringify(T).replace(/</g, "\\u003c")},PART=${JSON.stringify(part)},HOME=${JSON.stringify(home)},ANCHOR=${JSON.stringify(anchor)},BRIEF=${JSON.stringify(brief).replace(/</g, "\\u003c")};
+var V=${JSON.stringify(versions).replace(/</g, "\\u003c")},T=${JSON.stringify(T).replace(/</g, "\\u003c")},PART=${JSON.stringify(part)},HOME=${JSON.stringify(home)},ANCHOR=${JSON.stringify(anchor)},MODE=${JSON.stringify(mode)},SCROLL=${scroll},BRIEF=${JSON.stringify(brief).replace(/</g, "\\u003c")};
 var S={pins:[],notes:{},mix:""},rate=1,paused=false,reducedView=false,H={};
 function enc(o){return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,"")}
 function dec(s){s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";return JSON.parse(decodeURIComponent(escape(atob(s))))}
@@ -168,19 +197,24 @@ function load(){var m=/[#&]s=([^&]+)/.exec(location.hash);if(m){try{Object.assig
 function save(){var h="#s="+enc(S);try{history.replaceState(null,"",h)}catch(e){}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function pinned(id){return S.pins.indexOf(id)>=0}
 function el(t,a,c){var e=document.createElement(t);for(var k in a||{}){if(k==="text")e.textContent=a[k];else if(k.slice(0,2)==="on")e.addEventListener(k.slice(2),a[k]);else e.setAttribute(k,a[k])}(c||[]).forEach(function(x){x&&e.appendChild(typeof x==="string"?document.createTextNode(x):x)});return e}
-function src(v){return "frame/index.html?v="+v.id+(reducedView?"&motion=reduced":"")}
-function frame(v,w,h,cls,label){var f=el("iframe",{src:src(v),width:w,height:h,title:v.n+T.n+" "+label,loading:"eager","data-w":w,"data-v":v.id});f.style.width=w+"px";f.style.height=h+"px";return el("div",{class:"fr "+cls},[el("small",{text:label}),el("div",{class:"box","data-w":w,"data-h0":h},[f])])}
+function src(v,st){if(MODE==="page")return HOME+(HOME.indexOf("?")<0?"?":"&")+"part="+PART+":"+v.n;return "frame/index.html?v="+v.id+(st&&st!=="rest"?"&state="+st:"")+(reducedView?"&motion=reduced":"")}
+function frame(v,w,h,cls,label,st){var f=el("iframe",{src:src(v,st),width:w,height:h,title:v.n+T.n+" "+label,loading:"eager","data-w":w,"data-v":v.id,"data-state":st||"rest"});f.style.width=w+"px";f.style.height=h+"px";return el("div",{class:"fr "+cls},[el("small",{text:label}),el("div",{class:"box","data-w":w,"data-h0":h},[f])])}
+function frames(v){if(MODE!=="small")return el("div",{class:"frames"},[frame(v,1440,900,"d",T.desk),frame(v,390,844,"p",T.phone)]);var g=function(w,h,cls,label){return el("div",{class:"grp "+cls},[el("small",{text:label}),el("div",{class:"states"},["rest","hover","press"].map(function(st){return frame(v,w,h,cls,T.states[st],st)}))])};return el("div",{class:"frames small"},[g(520,320,"d",T.deskS),g(390,280,"p",T.phoneS)])}
+function cardFrames(v){return document.querySelectorAll('.card iframe[data-v="'+v.id+'"]')}
+function scrollAll(fs){fs.forEach(function(f){try{f.contentWindow.postMessage({dmPart:"scroll"},"*")}catch(e){}})}
+function replayAll(fs){if(MODE==="page"){fs.forEach(function(f){f.dataset.scrollOnLoad="1";f.src=f.src});return}fs.forEach(function(f){try{f.contentWindow.postMessage({dmPart:"replay"},"*")}catch(e){}});if(SCROLL)setTimeout(function(){scrollAll(fs)},600)}
 function fit(){document.querySelectorAll(".box").forEach(function(b){var f=b.firstChild,w=+b.dataset.w,s=b.clientWidth/w,h=+(f.dataset.h||b.dataset.h0);f.style.height=h+"px";f.style.transform="scale("+s+")";b.style.height=Math.ceil(h*s)+"px"})}
-addEventListener("message",function(e){var d=e.data||{};if(!d.dmPartFrame)return;document.querySelectorAll('iframe[data-v="'+d.v+'"]').forEach(function(f){if(f.contentWindow!==e.source)return;var cap=2*(+f.getAttribute("height")||900),h=Math.min(d.h,cap);if(h>(+f.dataset.h||0)){f.dataset.h=h;fit()}})});
+addEventListener("message",function(e){var d=e.data||{};if(!d.dmPartFrame||MODE!=="part"||SCROLL)return;document.querySelectorAll('iframe[data-v="'+d.v+'"]').forEach(function(f){if(f.contentWindow!==e.source)return;var cap=2*(+f.getAttribute("height")||900),h=Math.min(d.h,cap);if(h>(+f.dataset.h||0)){f.dataset.h=h;fit()}})});
 addEventListener("resize",fit);
 function send(m){document.querySelectorAll("iframe").forEach(function(f){try{f.contentWindow.postMessage(m,"*")}catch(e){}})}
 function render(){var list=document.getElementById("list");list.innerHTML="";V.forEach(function(v){
 var pin=el("button",{class:pinned(v.id)?"on":"","aria-pressed":String(pinned(v.id)),onclick:function(){if(pinned(v.id))S.pins=S.pins.filter(function(x){return x!==v.id});else S.pins.push(v.id);save();render()},text:pinned(v.id)?"★ "+T.unpin:"☆ "+T.pin});
 var go=HOME?el("a",{class:"btn",href:HOME+(HOME.indexOf("?")<0?"?":"&")+"part="+PART+":"+v.n+(ANCHOR?"#"+ANCHOR:""),target:"_blank",rel:"noopener",text:T.page+" ↗"}):null;
-var one=v.moving?el("button",{onclick:function(){document.querySelectorAll('iframe[data-v="'+v.id+'"]').forEach(function(f){f.contentWindow.postMessage({dmPart:"replay"},"*")})},text:"↻ "+T.replay}):null;
+var one=(v.moving||MODE==="page"||SCROLL)?el("button",{onclick:function(){replayAll(cardFrames(v))},text:"↻ "+T.replay}):null;
+var sc=SCROLL?el("button",{onclick:function(){scrollAll(cardFrames(v))},text:"↕ "+T.scroll}):null;
 var note=el("textarea",{class:"note",placeholder:T.note,"aria-label":v.n+T.n+" "+T.note});note.value=S.notes[v.id]||"";note.addEventListener("input",function(){S.notes[v.id]=note.value;save()});
-list.appendChild(el("article",{class:"card"+(pinned(v.id)?" pinned":""),id:"v"+v.id},[el("div",{class:"info"},[el("div",{class:"head"},[el("span",{class:"num",text:v.n+T.n}),el("span",{class:"name",text:v.name})]),v.say?el("p",{class:"say",text:v.say}):null,el("div",{class:"acts"},[pin,one,go,el("button",{class:"ghost",onclick:function(e){var m=e.target.closest(".info").querySelector(".more");m.hidden=!m.hidden},text:T.more})]),el("div",(pinned(v.id)||S.notes[v.id])?{class:"more"}:{class:"more",hidden:""},[note,el("p",{class:"from"+(v.from?"":" none")},[el("b",{text:T.from}),v.from||T.noFrom])])]),el("div",{class:"frames"},[frame(v,1440,900,"d",T.desk),frame(v,390,844,"p",T.phone)])]))});
-document.querySelectorAll(".card iframe").forEach(function(f){f.addEventListener("load",function(){f.contentWindow.postMessage({dmPart:"rate",rate:rate},"*");f.contentWindow.postMessage({dmPart:"pause",on:paused},"*")})});fit()}
+list.appendChild(el("article",{class:"card"+(pinned(v.id)?" pinned":""),id:"v"+v.id},[el("div",{class:"info"},[el("div",{class:"head"},[el("span",{class:"num",text:v.n+T.n}),el("span",{class:"name",text:v.name})]),v.say?el("p",{class:"say",text:v.say}):null,el("div",{class:"acts"},[pin,one,MODE==="page"?null:go,el("button",{class:"ghost",onclick:function(e){var m=e.target.closest(".info").querySelector(".more");m.hidden=!m.hidden},text:T.more})]),el("div",(pinned(v.id)||S.notes[v.id])?{class:"more"}:{class:"more",hidden:""},[note,MODE==="page"?go:null,el("p",{class:"from"+(v.from?"":" none")},[el("b",{text:T.from}),v.from||T.noFrom])])]),frames(v)]))});
+document.querySelectorAll(".card iframe").forEach(function(f){f.addEventListener("load",function(){try{f.contentWindow.postMessage({dmPart:"rate",rate:rate},"*");f.contentWindow.postMessage({dmPart:"pause",on:paused},"*")}catch(e){}if(f.dataset.scrollOnLoad){delete f.dataset.scrollOnLoad;setTimeout(function(){scrollAll([f])},1500)}})});fit()}
 function exportJson(){var o={part:PART,date:new Date().toISOString().slice(0,10),board:location.pathname.split("/").slice(-3).join("/"),brief:BRIEF,picks:S.pins.map(function(id){var v=V.find(function(x){return x.id===id})||{};return{id:id,n:v.n,name:v.name,say:v.say,from:v.from,file:v.file,owner_words:S.notes[id]||""}}),mix:S.mix||"",notes_on_unpinned:Object.keys(S.notes).filter(function(id){return S.notes[id]&&!pinned(id)}).map(function(id){var v=V.find(function(x){return x.id===id})||{};return{id:id,n:v.n,name:v.name,owner_words:S.notes[id]}})};return JSON.stringify(o,null,2)}
 function fromJson(j){S.pins=(j.picks||[]).map(function(p){return p.id});S.notes={};(j.picks||[]).concat(j.notes_on_unpinned||[]).forEach(function(p){if(p.owner_words)S.notes[p.id]=p.owner_words});S.mix=j.mix||""}
 var io=document.getElementById("io"),iot=document.getElementById("iot"),msg=document.getElementById("msg"),ap=document.getElementById("apply"),mixt=document.getElementById("mixt");
@@ -188,13 +222,13 @@ document.getElementById("copy").onclick=function(){var t=exportJson();io.hidden=
 document.getElementById("paste").onclick=function(){io.hidden=false;ap.hidden=false;iot.readOnly=false;iot.value="";msg.textContent="";iot.focus()};
 ap.onclick=function(){try{fromJson(JSON.parse(iot.value));save();mixt.value=S.mix;render();io.hidden=true}catch(e){msg.textContent=T.bad}};
 mixt.addEventListener("input",function(){S.mix=mixt.value;save()});
-document.getElementById("replay").onclick=function(){paused=false;var p=document.getElementById("pause");p.textContent=T.pause;p.className="";send({dmPart:"pause",on:false});send({dmPart:"replay"})};
-document.getElementById("slow").onclick=function(){rate=rate===1?0.25:1;this.className=rate===1?"":"on";this.textContent=rate===1?T.slow:T.normal;send({dmPart:"rate",rate:rate})};
+var rb=document.getElementById("replay");if(rb)rb.onclick=function(){paused=false;var p=document.getElementById("pause");if(p){p.textContent=T.pause;p.className="";send({dmPart:"pause",on:false})}replayAll(document.querySelectorAll(".card iframe"))};
+if(document.getElementById("slow")){document.getElementById("slow").onclick=function(){rate=rate===1?0.25:1;this.className=rate===1?"":"on";this.textContent=rate===1?T.slow:T.normal;send({dmPart:"rate",rate:rate})};
 document.getElementById("pause").onclick=function(){paused=!paused;this.className=paused?"on":"";this.textContent=paused?T.play:T.pause;send({dmPart:"pause",on:paused})};
-document.getElementById("red").onclick=function(){reducedView=!reducedView;this.className=reducedView?"on":"";this.textContent=reducedView?T.full:T.reduced;document.querySelectorAll(".card iframe").forEach(function(f){delete f.dataset.h;var v=V.find(function(x){return x.id===f.dataset.v});f.src=src(v)});fit()};
+document.getElementById("red").onclick=function(){reducedView=!reducedView;this.className=reducedView?"on":"";this.textContent=reducedView?T.full:T.reduced;document.querySelectorAll(".card iframe").forEach(function(f){delete f.dataset.h;var v=V.find(function(x){return x.id===f.dataset.v});f.src=src(v,f.dataset.state)});fit()}}
 load();mixt.value=S.mix||"";render();
 </script></body></html>`
 mkdirSync(out, { recursive: true })
 writeFileSync(join(out, "index.html"), html)
 for (const w of warnings) console.warn("warning: " + w)
-console.log(`wrote ${join(out, "index.html")}: ${versions.length} versions of ${part} (${versions.map((v) => v.id + (v.moving ? "*" : "")).join(" ")}; * moves), frame ${(readFileSync(join(out, "frame/index.html")).length / 1024).toFixed(0)} KB; 페이지에서 보기 -> ${home ? home + "?part=" + part + ":<n>" : "off (--no-home)"}`)
+console.log(`wrote ${join(out, "index.html")} (${mode}${scroll && mode !== "page" ? ", scroll" : ""}): ${versions.length} versions of ${part} (${versions.map((v) => v.id + (v.moving ? "*" : "")).join(" ")}; * moves), ${mode === "page" ? "frames load the staging home" : `frame ${(readFileSync(join(out, "frame/index.html")).length / 1024).toFixed(0)} KB`}; 페이지에서 보기 -> ${home ? home + "?part=" + part + ":<n>" : "off (--no-home)"}`)
