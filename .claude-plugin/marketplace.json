@@ -1,13 +1,14 @@
 {
-  "name": "yc-design",
+  "name": "design-mode",
   "owner": {
-    "name": "yc-design contributors"
+    "name": "Design mode contributors"
   },
   "plugins": [
     {
-      "name": "yc-design",
+      "name": "design-mode",
       "source": "./",
-      "description": "A sequential design pipeline for coding agents: raw context, references, many one-shot variations, a pin gallery, convergence, real build, hand tuning, a page for agents, verification."
+      "version": "0.1.0",
+      "description": "A sequential design pipeline for coding agents: raw context, references with measured motion, many one-shot variations, a pin gallery, convergence, part boards, real build, hand tuning, a page for agents, verification."
     }
   ]
 }

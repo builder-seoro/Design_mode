@@ -1,14 +1,16 @@
 {
-  "name": "yc-design",
-  "version": "0.0.1",
-  "description": "A sequential design pipeline for coding agents: raw context, references, many one-shot variations, a pin gallery, convergence, real build, hand tuning, a page for agents, verification.",
+  "name": "design-mode",
+  "version": "0.1.0",
+  "description": "A sequential design pipeline for coding agents: raw context, references with measured motion, many one-shot variations, a pin gallery, convergence, part boards, real build, hand tuning, a page for agents, verification.",
   "license": "MIT",
+  "homepage": "https://github.com/builder-seoro/Design_mode",
+  "repository": "https://github.com/builder-seoro/Design_mode",
   "keywords": [
     "design",
     "workflow",
     "skills",
     "yc-mode"
   ],
-  "displayName": "yc-design",
+  "displayName": "Design mode",
   "skills": "./skills/"
 }

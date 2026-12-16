@@ -1,0 +1,58 @@
+# Design mode
+
+> A design pipeline for coding agents, packaged as skills: it takes a website from raw context to a verified build in twelve stages (context, references with measured motion, many variations, a pin gallery, part boards, real build, hand tuning, verification), stopping for the owner's yes at six of them. Unofficial; not made or endorsed by Y Combinator.
+
+Start by reading skills/yc-mode/SKILL.md and following it. State lives in the project under .design/ (.design/state.json). Each skill is skills/<name>/SKILL.md.
+
+## Start here
+
+- [README](https://github.com/builder-seoro/Design_mode/blob/main/README.md): what it is, install, use, the stage table
+- [AGENTS.md](https://github.com/builder-seoro/Design_mode/blob/main/AGENTS.md): how an agent that does not load skills starts a run, and the rules it keeps
+- [yc-mode](https://github.com/builder-seoro/Design_mode/blob/main/skills/yc-mode/SKILL.md): the entry point: stage table, gates, state file
+- [worker.md](https://github.com/builder-seoro/Design_mode/blob/main/skills/yc-mode/worker.md): rules every helper agent reads first
+
+## Pipeline skills
+
+- [soul](https://github.com/builder-seoro/Design_mode/blob/main/skills/soul/SKILL.md): Collecting everything known about a project into one file every later decision reads.
+- [content-map](https://github.com/builder-seoro/Design_mode/blob/main/skills/content-map/SKILL.md): Deciding what the site says, in what order, and what it must never say.
+- [moodboard](https://github.com/builder-seoro/Design_mode/blob/main/skills/moodboard/SKILL.md): Reading references for their pattern and measuring how they move.
+- [diverge](https://github.com/builder-seoro/Design_mode/blob/main/skills/diverge/SKILL.md): Making many complete versions of a page from the same real content.
+- [gallery](https://github.com/builder-seoro/Design_mode/blob/main/skills/gallery/SKILL.md): Flipping through variations and pinning the good ones.
+- [converge](https://github.com/builder-seoro/Design_mode/blob/main/skills/converge/SKILL.md): Picking a base from the pins and grafting the best of the others.
+- [design-md](https://github.com/builder-seoro/Design_mode/blob/main/skills/design-md/SKILL.md): Writing the design rules down once a direction is approved.
+- [build](https://github.com/builder-seoro/Design_mode/blob/main/skills/build/SKILL.md): Building the approved design in the real codebase, on staging and then for production.
+- [tuning-panel](https://github.com/builder-seoro/Design_mode/blob/main/skills/tuning-panel/SKILL.md): Fine-tuning a detail by feel with live controls, then saving the values.
+- [machine-page](https://github.com/builder-seoro/Design_mode/blob/main/skills/machine-page/SKILL.md): Writing the version of the site for AI agents, with an llms.txt.
+- [verify](https://github.com/builder-seoro/Design_mode/blob/main/skills/verify/SKILL.md): Checking the finished site on real surfaces and sizes, with evidence.
+
+## Skills beside the pipeline
+
+- [grill](https://github.com/builder-seoro/Design_mode/blob/main/skills/grill/SKILL.md): Interviewing the owner until nothing about the project is assumed.
+- [logo](https://github.com/builder-seoro/Design_mode/blob/main/skills/logo/SKILL.md): Finding out whether a project has a logo, and making one together if it needs one.
+- [part-variations](https://github.com/builder-seoro/Design_mode/blob/main/skills/part-variations/SKILL.md): Seeing one part in 6 to 8 different versions inside the real section.
+- [detail-pass](https://github.com/builder-seoro/Design_mode/blob/main/skills/detail-pass/SKILL.md): Fixing one spot the owner points at, at the root, on every page.
+- [component-sources](https://github.com/builder-seoro/Design_mode/blob/main/skills/component-sources/SKILL.md): Choosing ready parts from licence-checked libraries for each role on a page.
+- [motion](https://github.com/builder-seoro/Design_mode/blob/main/skills/motion/SKILL.md): Giving the site one motion standard: speeds, curves, section moves, reveals.
+- [scrolling](https://github.com/builder-seoro/Design_mode/blob/main/skills/scrolling/SKILL.md): Giving the site one scrolling standard and the one Scroll component.
+- [scroll-scene](https://github.com/builder-seoro/Design_mode/blob/main/skills/scroll-scene/SKILL.md): Building a section driven by scroll position.
+- [product-replica](https://github.com/builder-seoro/Design_mode/blob/main/skills/product-replica/SKILL.md): Showing a product as a moving replica of its screens, nothing real exposed.
+- [blog-post](https://github.com/builder-seoro/Design_mode/blob/main/skills/blog-post/SKILL.md): Writing a researched post that is published only after the owner approves it.
+- [layout-audit](https://github.com/builder-seoro/Design_mode/blob/main/skills/layout-audit/SKILL.md): Finding broken lines, boxes off screen and overlaps with scripts, not by eye.
+- [ground-check](https://github.com/builder-seoro/Design_mode/blob/main/skills/ground-check/SKILL.md): Finding out where the project really stands (branch, deploy, data) before building.
+- [page-sessions](https://github.com/builder-seoro/Design_mode/blob/main/skills/page-sessions/SKILL.md): Splitting a multi-page site across sessions, one per page.
+- [reposition](https://github.com/builder-seoro/Design_mode/blob/main/skills/reposition/SKILL.md): Handling a change of audience or business model after the content is approved.
+
+## Principles
+
+- [principle-build-disposable-tools](https://github.com/builder-seoro/Design_mode/blob/main/skills/principle-build-disposable-tools/SKILL.md): A choice would otherwise be made by eye, one item at a time.
+- [principle-dump-dont-summarize](https://github.com/builder-seoro/Design_mode/blob/main/skills/principle-dump-dont-summarize/SKILL.md): Collecting context or passing it to an agent.
+- [principle-handmade-where-intent-matters](https://github.com/builder-seoro/Design_mode/blob/main/skills/principle-handmade-where-intent-matters/SKILL.md): An asset's whole value is that someone meant every detail.
+- [principle-one-source-of-parameters](https://github.com/builder-seoro/Design_mode/blob/main/skills/principle-one-source-of-parameters/SKILL.md): The same visual treatment appears on more than one surface.
+- [principle-real-content](https://github.com/builder-seoro/Design_mode/blob/main/skills/principle-real-content/SKILL.md): Making any variation, mock or prototype.
+- [principle-taste-from-references](https://github.com/builder-seoro/Design_mode/blob/main/skills/principle-taste-from-references/SKILL.md): Choosing or describing a visual direction.
+
+## Optional
+
+- [pipeline.json](https://github.com/builder-seoro/Design_mode/blob/main/pipeline.json): the stage list everything is checked against
+- [CONTRIBUTING.md](https://github.com/builder-seoro/Design_mode/blob/main/CONTRIBUTING.md): how skills are written and checked
+- [CHANGELOG.md](https://github.com/builder-seoro/Design_mode/blob/main/CHANGELOG.md): releases
