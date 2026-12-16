@@ -111,10 +111,10 @@ const noHome = process.argv.includes("--no-home")
 const home = noHome ? "" : (opt("--home") ?? relative(out, join(project, "site/staging/index.html")).split(sep).join("/"))
 const T = {
   title: opt("--title") ?? `부품별 시안: ${part}`,
-  lead: "같은 자리에 들어갈 여러 모양을 실제 섹션 안에서 컴퓨터 화면과 휴대폰 화면으로 나란히 봅니다. 마음에 드는 것에 핀을 꽂고, 메모를 남기고, 섞고 싶은 조합은 ‘섞기’에 적어 주세요.",
+  lead: "같은 자리에 들어갈 모양들이에요. 마음에 드는 것에 핀을 꽂아 주세요.",
   brief: "이 부품이 말해야 하는 것", replay: "다시 보기", slow: "느리게", normal: "보통 속도", pause: "멈춤", play: "계속", reduced: "움직임 줄인 화면", full: "움직이는 화면",
   from: "가져온 곳", noFrom: "적혀 있지 않음", pin: "핀", unpin: "핀 해제", page: "페이지에서 보기", desk: "컴퓨터 1440", phone: "휴대폰 390", moving: "움직임 있음", still: "움직임 없음",
-  note: "메모 (좋은 점, 아쉬운 점)", mix: "섞기", mixHint: "예: 2번 모양에 5번 움직임", copy: "복사", paste: "붙여 넣기", apply: "불러오기",
+  note: "좋은 점, 아쉬운 점", more: "메모", mix: "섞기", mixHint: "예: 2번 모양에 5번 움직임", copy: "복사", paste: "붙여 넣기", apply: "불러오기",
   copied: "복사했습니다. 채팅에 붙여 넣어 주세요.", blocked: "복사가 막혀 있습니다. 아래 글을 선택해 복사해 주세요.", bad: "읽지 못했습니다.",
   saved: "핀과 메모는 이 주소에 담겨 있어 새로고침해도 남습니다.", n: "번",
 }
@@ -135,17 +135,17 @@ button,.btn{min-height:36px;padding:0 14px;border:1px solid var(--line);border-r
 button.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 .sp{flex:1}
 .mix{max-width:1360px;margin:14px auto 0;padding:0 16px;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px 12px}.mix label{font-weight:700}
-.mix textarea{min-height:40px;height:40px}
+.mix textarea{min-height:40px;height:40px}details.brief summary{cursor:pointer;color:var(--muted);font-size:13px}
 .mix textarea,.note{width:100%;min-height:52px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;background:var(--card);color:var(--fg);resize:vertical}
 .io{max-width:1360px;margin:8px auto 0;padding:0 16px}.io[hidden]{display:none}.io textarea{width:100%;height:150px;border:1px solid var(--line);border-radius:10px;padding:10px;font:12px/1.4 ui-monospace,monospace;background:var(--card);color:var(--fg)}.msg{color:var(--accent);font-size:13px;min-height:1.4em;margin-top:4px}
 main{max-width:1360px;margin:0 auto;padding:16px;display:grid;gap:22px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px 16px;display:grid;gap:12px;min-width:0;grid-template-columns:minmax(0,1fr)}
 .info{display:flex;flex-direction:column;gap:10px;min-width:0}.acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-@media (min-width:1100px){.card{grid-template-columns:minmax(0,290px) minmax(0,1fr);gap:20px}.note{flex:1;min-height:90px}}
+@media (min-width:1100px){.card{grid-template-columns:minmax(0,290px) minmax(0,1fr);gap:20px}.note{min-height:70px}}
 .card.pinned{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 20%,transparent)}
 .head{display:flex;align-items:baseline;gap:8px}.num{flex:none;font-weight:800;color:var(--accent);font-size:17px}.name{font-weight:700;font-size:17px;min-width:0}
 .tag{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 8px}
-.say{margin:0;color:var(--fg)}
+.say{margin:0;color:var(--muted);font-size:14px}.more{display:flex;flex-direction:column;gap:8px;flex:1}.more[hidden]{display:none}.acts .ghost{border-color:transparent;background:transparent;color:var(--muted)}
 .from{margin:0;font-size:13.5px;color:var(--muted)}.from b{color:var(--fg);font-weight:700;margin-right:6px}.from.none{color:#b4232a}
 .frames{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.29fr);gap:14px;align-items:start}
 .fr{min-width:0}.fr small{display:block;color:var(--muted);font-size:12px;margin-bottom:4px}
@@ -153,7 +153,7 @@ main{max-width:1360px;margin:0 auto;padding:16px;display:grid;gap:22px}
 .box iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;background:#fff}
 @media (max-width:760px){.frames{grid-template-columns:minmax(0,1fr)}.fr.p{max-width:260px}}
 </style></head><body>
-<header><h1>${esc(T.title)}</h1><p>${esc(T.lead)}</p><p style="font-size:13px">${esc(T.saved)}</p>${brief ? `<div class="brief"><b>${esc(T.brief)}</b>${esc(brief)}</div>` : ""}</header>
+<header><h1>${esc(T.title)}</h1><p>${esc(T.lead)}</p>${brief ? `<details class="brief"><summary>${esc(T.brief)}</summary>${esc(brief)}</details>` : ""}</header>
 <div class="bar"><div class="bar-in"><button id="replay">↻ ${esc(T.replay)}</button><button id="slow">${esc(T.slow)}</button><button id="pause">${esc(T.pause)}</button><button id="red">${esc(T.reduced)}</button><span class="sp"></span><button id="copy">${esc(T.copy)}</button><button id="paste">${esc(T.paste)}</button></div></div>
 <div class="io" id="io" hidden><textarea id="iot" spellcheck="false"></textarea><button id="apply" hidden>${esc(T.apply)}</button><div class="msg" id="msg" aria-live="polite"></div></div>
 <div class="mix"><label for="mixt">${esc(T.mix)}</label><textarea id="mixt" placeholder="${esc(T.mixHint)}"></textarea></div>
@@ -176,10 +176,10 @@ addEventListener("resize",fit);
 function send(m){document.querySelectorAll("iframe").forEach(function(f){try{f.contentWindow.postMessage(m,"*")}catch(e){}})}
 function render(){var list=document.getElementById("list");list.innerHTML="";V.forEach(function(v){
 var pin=el("button",{class:pinned(v.id)?"on":"","aria-pressed":String(pinned(v.id)),onclick:function(){if(pinned(v.id))S.pins=S.pins.filter(function(x){return x!==v.id});else S.pins.push(v.id);save();render()},text:pinned(v.id)?"★ "+T.unpin:"☆ "+T.pin});
-var go=HOME?el("a",{class:"btn",href:HOME+(HOME.indexOf("?")<0?"?":"&")+"part="+PART+":"+v.n+(ANCHOR?"#"+ANCHOR:""),target:"_blank",rel:"noopener",text:T.page+" ↗"}):el("span",{class:"btn",text:"페이지에서 보기는 고르신 뒤에 열려요"});
+var go=HOME?el("a",{class:"btn",href:HOME+(HOME.indexOf("?")<0?"?":"&")+"part="+PART+":"+v.n+(ANCHOR?"#"+ANCHOR:""),target:"_blank",rel:"noopener",text:T.page+" ↗"}):null;
 var one=v.moving?el("button",{onclick:function(){document.querySelectorAll('iframe[data-v="'+v.id+'"]').forEach(function(f){f.contentWindow.postMessage({dmPart:"replay"},"*")})},text:"↻ "+T.replay}):null;
 var note=el("textarea",{class:"note",placeholder:T.note,"aria-label":v.n+T.n+" "+T.note});note.value=S.notes[v.id]||"";note.addEventListener("input",function(){S.notes[v.id]=note.value;save()});
-list.appendChild(el("article",{class:"card"+(pinned(v.id)?" pinned":""),id:"v"+v.id},[el("div",{class:"info"},[el("div",{class:"head"},[el("span",{class:"num",text:v.n+T.n}),el("span",{class:"name",text:v.name})]),v.say?el("p",{class:"say",text:v.say}):null,el("p",{class:"from"+(v.from?"":" none")},[el("b",{text:T.from}),v.from||T.noFrom]),el("div",{class:"acts"},[el("span",{class:"tag",text:v.moving?T.moving:T.still}),one,pin,go]),note]),el("div",{class:"frames"},[frame(v,1440,900,"d",T.desk),frame(v,390,844,"p",T.phone)])]))});
+list.appendChild(el("article",{class:"card"+(pinned(v.id)?" pinned":""),id:"v"+v.id},[el("div",{class:"info"},[el("div",{class:"head"},[el("span",{class:"num",text:v.n+T.n}),el("span",{class:"name",text:v.name})]),v.say?el("p",{class:"say",text:v.say}):null,el("div",{class:"acts"},[pin,one,go,el("button",{class:"ghost",onclick:function(e){var m=e.target.closest(".info").querySelector(".more");m.hidden=!m.hidden},text:T.more})]),el("div",(pinned(v.id)||S.notes[v.id])?{class:"more"}:{class:"more",hidden:""},[note,el("p",{class:"from"+(v.from?"":" none")},[el("b",{text:T.from}),v.from||T.noFrom])])]),el("div",{class:"frames"},[frame(v,1440,900,"d",T.desk),frame(v,390,844,"p",T.phone)])]))});
 document.querySelectorAll(".card iframe").forEach(function(f){f.addEventListener("load",function(){f.contentWindow.postMessage({dmPart:"rate",rate:rate},"*");f.contentWindow.postMessage({dmPart:"pause",on:paused},"*")})});fit()}
 function exportJson(){var o={part:PART,date:new Date().toISOString().slice(0,10),board:location.pathname.split("/").slice(-3).join("/"),brief:BRIEF,picks:S.pins.map(function(id){var v=V.find(function(x){return x.id===id})||{};return{id:id,n:v.n,name:v.name,say:v.say,from:v.from,file:v.file,owner_words:S.notes[id]||""}}),mix:S.mix||"",notes_on_unpinned:Object.keys(S.notes).filter(function(id){return S.notes[id]&&!pinned(id)}).map(function(id){var v=V.find(function(x){return x.id===id})||{};return{id:id,n:v.n,name:v.name,owner_words:S.notes[id]}})};return JSON.stringify(o,null,2)}
 function fromJson(j){S.pins=(j.picks||[]).map(function(p){return p.id});S.notes={};(j.picks||[]).concat(j.notes_on_unpinned||[]).forEach(function(p){if(p.owner_words)S.notes[p.id]=p.owner_words});S.mix=j.mix||""}
