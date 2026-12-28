@@ -5,6 +5,10 @@ Values chosen for 서로AI only. A run for any other project does not read this 
 ## Colour
 - **One blue, `#2F5BFF`, on white with black text; red only for the word the page argues about ("DX").** seoro-company-site.
 
+## Mood and structure
+- **Kitsch, carried by a bouncing blue dot.** The playfulness lives in motion, not in colour or copy: the dot guides the page, bounces when it lands (springy, about damping 0.45 and response 0.25 s, measured from family.co on 2026-12-06), and the loader's three dots set the tone. Text, type sizes and spacing stay tidy. The owner's words (2026-12-06): "우리는 전체적으로 좀 키치한 분위기였으면 좋겠어서 로고 로딩부터 좀 그런 느낌이 있으면 좋겠어", and on the moodboard reading "네 둘 다 맞아". Recorded at the owner's request on 2026-12-28 ("취향 기록 추가").
+- **trionn-like structure, but bright.** One thing per screen, sections held in place while scrolling moves the scene (a strip passing sideways), clear turns between sections, large type; on a light ground, with none of trionn's darkness, stone or smoke. The owner's words (2026-12-06): "https://trionn.com/ 이거 모션이랑 구조 진짜 좋은 거 같아 근데 좀 우리는 밝은 느낌이면 좋겠어". Recorded on 2026-12-28 with the entry above.
+
 ## Nav
 - **Full width at the top, narrowing into a floating pill on scroll; 서비스 and 교육 with sub-items; 문의 as a button that reaches the form.** The owner's own request on the first run (2026-12), recorded in the first approved content map and dropped from its rewrite (component-sources best practices, "A library part is a starting point"). Each variation may use a different nav part, always inside this spec.
 
