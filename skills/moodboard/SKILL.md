@@ -20,9 +20,10 @@ The user does not need to know why they like a reference. Read the pattern for t
 
 Copy these into the todo list before you start.
 
-1. **Get references from the owner. This is required; do not start the moodboard without them.** References the agent finds alone are not enough: the owner's eye picks them. If none were given, prepare two lists from `.design/soul.md` and `.design/content-map.md` (what the business is, who it is for, the mood words the owner used), then ask in one short Korean message:
+1. **Get references from the owner. This is required; do not start the moodboard without them.** References the agent finds alone are not enough: the owner's eye picks them. If none were given, prepare three lists from `.design/soul.md` and `.design/content-map.md` (what the business is, who it is for, the mood words the owner used), then ask in one short Korean message:
    - **Awwwards: 5 to 8 recommended sites, each linked, with one plain line on what to look at** ("스크롤하면 장면이 옆으로 넘어가요", "밝은 바탕에 큰 글자 하나"). Pick sites close to this project's kind of business and the owner's words, not just famous ones, and mix structures (a pinned scroll scene, a calm text-led page, a product shown in a device, …). Open every site before you list it and drop one that does not load, is gone, or is dark and heavy when the owner asked for light. Under the list, give one or two Awwwards category or collection links that fit the business (for example the business, technology or animation categories under `https://www.awwwards.com/websites/`), opened and checked the same way. If this environment cannot reach awwwards.com or the sites, say so in the message and give only the category links you could check, never links you did not open.
    - **Pinterest: 4 to 6 search keywords for this project, each a ready search link** (`https://www.pinterest.com/search/pins/?q=<keywords>`, words joined with `%20`). Write them in English, because Pinterest's design boards are mostly tagged in English, with the Korean meaning beside each: the business kind plus "website" ("b2b saas website", "consulting landing page"), the mood the owner described ("minimal white website", "playful web design"), and the parts they care about ("scroll animation website", "hero section typography"). One line each on why that search.
+   - **Dribbble: 4 to 6 recommended shots, each linked, with one plain line on what to look at, plus 2 or 3 ready search links** (`https://dribbble.com/search/<keywords>`, words joined with `-`). Shots are designers' screens and short motion clips, good for a hero, a card, a diagram or a motion idea. Choose them the same way: close to the business and the owner's words, opened before listing, dropped if they do not load. A shot is a picture, not a live site, so it shapes the look and the idea of a motion but is never measured; when a shot links to a live site, offer that link too. When Awwwards cannot be reached from this environment, Dribbble's list carries the recommendations and the message says so.
    Then the message, for example:
    > 마음에 드는 사이트를 직접 골라 주세요. 아래에서 둘러보고 좋은 걸 링크로 보내 주시면 돼요. 사이트 3개 이상, 하나마다 무엇이 좋은지 한 줄씩 적어 주세요.
    >
@@ -31,6 +32,11 @@ Copy these into the todo list before you start.
    > 2. …
    > 더 보기: <카테고리 링크>
    >
+   > **화면과 움직임 아이디어 (Dribbble에서 골라 봤어요)**
+   > 1. <작품 이름> <링크>: 첫 화면 큰 글자 아래로 점이 모였다 흩어져요.
+   > 2. …
+   > 더 찾아보기: "saas landing page" <검색 링크>
+   >
    > **분위기 사진 (Pinterest, 선택)**
    > - "minimal white b2b website" (깔끔한 흰 바탕 기업 사이트): <검색 링크>
    > - …
@@ -38,7 +44,7 @@ Copy these into the todo list before you start.
    > 예: "2번처럼 옆으로 넘어가는 게 좋아", "색이 밝아서 좋아"
    - Wait for them. At least three live site links are needed, because motion and structure can only be measured on a live site, not on a picture. A Pinterest pin or a screenshot of a website counts as a picture: ask for the site's own link if they want its motion.
    - Record each link with the owner's line in `.design/owner-words.md` under References. A link with no line gets one short question ("이 사이트는 어떤 점이 좋으셨어요?"); do not guess why they like it.
-   - The listed Awwwards sites are suggestions, not picks: only the ones the owner sends back or says they like go on. If the owner asks you to choose ("너가 찾아봐"), send 6 to 10 more, opened and checked the same way, with one plain line each, and let the owner keep the ones they like.
+   - The listed Awwwards sites and Dribbble shots are suggestions, not picks: only the ones the owner sends back or says they like go on. If the owner asks you to choose ("너가 찾아봐"), send 6 to 10 more, opened and checked the same way, with one plain line each, and let the owner keep the ones they like.
 2. Save each one under `.design/moodboard/`. For a URL, capture screenshots of the whole page at desktop and phone widths (`node skills/moodboard/scripts/capture.mjs <url> .design/moodboard/<name>`: scroll frames at 1440 and 390, fonts, colours, heading sizes and the hosts that failed). Look at each capture: a reference that came out incomplete (images or fonts from a host this environment blocks, such as `framerusercontent.com`) is listed in `analysis.md` as incomplete, with what is missing and the host, and read only from what loaded.
    When the owner asked you to find candidates ("너가 후보 찾아서 링크 보내줘봐"), record each one you found, and which the owner kept or turned down with their words, in `.design/owner-words.md` under References, with the date. `.design/` belongs to this run, so also propose the ones the owner kept for the project's note, `owner/projects/<project>.md` under `## References` (link, date, the owner's words), through **Recording taste** in the **design-mode** skill; a rerun of the project reaches them from there.
 3. Describe each reference on its own: layout, type, colour, density, imagery, motion.
