@@ -2,11 +2,11 @@
 
 ## Unreleased
 
-- Renamed the entry skill from `design-mode` to `design-mode` (`skills/design-mode/`, command `/design-mode`). The pack keeps one name, Design mode.
+- The entry skill is `design-mode` (`skills/design-mode/`, command `/design-mode`). The pack keeps one name, Design mode.
 
 ## 0.1.0 — 2026-12-16
 
-First public release as **Design mode** (previously the `design-mode` skeleton, 0.0.1). Packaging: README with install for the `skills` CLI, Claude Code plugin, Cursor and manual clone; `AGENTS.md` and `llms.txt` for agents that do not load skills; contributing guide, issue and pull request templates, and a CI check.
+First public release as **Design mode** (after the 0.0.1 skeleton). Packaging: README with install for the `skills` CLI, Claude Code plugin, Cursor and manual clone; `AGENTS.md` and `llms.txt` for agents that do not load skills; contributing guide, issue and pull request templates, and a CI check.
 
 What the pack holds now, from the history since the skeleton:
 
