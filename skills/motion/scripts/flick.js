@@ -22,7 +22,7 @@
 // Pages with fewer than two sections print a note and are not judged. Exit code 1 on any MOVES, SLOW, COUNT or STUCK
 // line (in --trace mode, on a COUNT line).
 // Launches through layout-audit's _browser.js (CHROMIUM, SwiftShader flags, PW_ENDPOINT from check-all.js).
-const { launch, open, url, widths, PAGE } = require("../../layout-audit/scripts/_browser");
+const { launch, open, url, widths, still, PAGE } = require("../../layout-audit/scripts/_browser");
 const FLICK = [8, 20, 45, 70, 85, 80, 70, 58, 47, 38, 30, 24, 19, 15, 12, 9, 7, 5, 4, 3, 2, 2, 1, 1, 1]; // ~16 ms apart
 const TOL = 4;
 const fs = require("fs");
@@ -65,6 +65,7 @@ const readTrace = (file) => {
 
 (async () => {
   const args = process.argv.slice(2);
+  const pi = args.indexOf("--pager"), forcePager = pi >= 0 && !!args.splice(pi, 1); // the project says it has a section pager
   const si = args.indexOf("--scroller");
   // the older form, `flick.js <page> <selector>`, still works: an argument starting with . # or [ is the scroller
   const ti = args.indexOf("--trace");
@@ -76,10 +77,15 @@ const readTrace = (file) => {
   for (const target of targets) {
     // 1440 wide and 720 wide (a preview pane beside a chat, where the owner often looks first).
     // Wheel and trackpad only: a phone width in WIDTHS (check-all --quick passes 720,390) is left out.
+    // Each part starts from its own fresh page, so the parts run side by side (a few at a time) and print in this order.
+    const PARTS = ["gestures", "reverse", "rows 1", "rows 2", "down", "up", "flicks", "keys"];
     for (const [W, H] of widths([[1440, 900], [720, 900]]).filter(([w]) => w > 480)) {
+     // --- one part on one page; returns its lines. pace: ms between the notches and key presses that cross the whole
+     // page (a pager needs time for each glide, plain scrolling does not)
+     const one = async (part, pace = 260) => {
       const p = await open(b, W, H);
       await p.goto(url(target)); await p.waitForTimeout(1500);
-      if (p.__skipped) { await p.close(); continue; }
+      if (p.__skipped) { await p.close(); return null; }
       // The page's scroller: --scroller, else the PageScroll viewport (scrolling skill), else the window.
       const sel = selArg || ((await p.evaluate(() => !!document.querySelector('[data-page-scroll] [data-slot="scroll-area-viewport"]'))) ? '[data-page-scroll] [data-slot="scroll-area-viewport"]' : null);
       const box = sel && !sel.startsWith("[data-page-scroll]") ? await p.locator(sel).first().boundingBox() : { x: 0, y: 0, width: W, height: H };
@@ -95,7 +101,7 @@ const readTrace = (file) => {
       const stops = geo.tops.map((t) => Math.min(t, geo.max));
       const at = (y) => stops.findIndex((t) => Math.abs(t - y) <= TOL);
       const out = [];
-      if (geo.tops.length < 2) { console.log(`\n## ${target} @${W}\nnote: ${geo.tops.length} section${geo.tops.length === 1 ? "" : "s"}, nothing to page through; not judged`); await p.close(); continue; }
+      if (geo.tops.length < 2) { console.log(`\n## ${target} @${W}\nnote: ${geo.tops.length} section${geo.tops.length === 1 ? "" : "s"}, nothing to page through; not judged`); await p.close(); return null; }
       // What SectionPager does with one gesture from y (its targetFor): the section on screen is the last one whose top
       // is above the middle of the screen. Down: when that section's bottom is within 15% of the screen's bottom, glide
       // to the next top; up: when y is within 15% of the screen below its top, glide to the previous top (to the bottom
@@ -121,7 +127,9 @@ const readTrace = (file) => {
         const ok = want ? Math.abs(y1 - want.y) <= TOL : (Math.sign(y1 - y0) === dir && Math.abs(y1 - y0) > TOL) || y1 <= TOL || y1 >= geo.max - TOL;
         out.push(`${ok ? "ok   " : "MOVES"} ${label}: ${y0} → ${y1} (${where}${want ? "" : ", reading on"}${ok ? "" : want ? `, expected ${want.y}: ${want.end ? "the end of " : ""}section ${want.n + 1}` : ", did not move"})`);
       };
-      const flick = async (sgn) => { for (const d of FLICK) { await p.mouse.wheel(0, sgn * d); await p.waitForTimeout(16); } await p.waitForTimeout(1200); };
+      // a gesture is over when the scroller stands still; the wait is at least 0.45s, past the pager's quiet time
+      const rest = (max) => still(p, { min: 450, max, read: pos });
+      const flick = async (sgn) => { for (const d of FLICK) { await p.mouse.wheel(0, sgn * d); await p.waitForTimeout(16); } await rest(1200); };
       const step = async (label, dir, fn) => { const y0 = await pos(); await fn(); judge(label, y0, await pos(), dir); };
       const play = await player(p), px = box.x + box.width / 2, py = box.y + Math.min(120, box.height / 3);
       // Gestures in a row: from the first stop with `want` glides one after another the given way (none into or out of a
@@ -138,7 +146,7 @@ const readTrace = (file) => {
         await p.evaluate(`${S}.scrollTo(0, ${from})`); await p.waitForTimeout(700);
         const path = glides(from, dir, k);
         if (k < want && typeof tr !== "function") { out.push(`note  ${label}: this page has only ${k} glide${k === 1 ? "" : "s"} in a row; not judged`); return; }
-        await play(make(k), px, py); await p.waitForTimeout(1600);
+        await play(make(k), px, py); await rest(1600);
         const y = await pos(), i0 = at(from), i1 = at(y), moved = i1 < 0 ? null : (i1 - i0) * dir;
         const ok = moved === k && Math.abs(y - path[k]) <= TOL;
         out.push(`${ok ? "ok   " : "COUNT"} ${label}: moved ${moved === null ? `to ${y}, between sections` : `${moved} section${moved === 1 ? "" : "s"}`}${ok ? "" : `, expected ${k}`}${k < want ? ` (this page has ${k} in a row)` : ""}`);
@@ -151,14 +159,21 @@ const readTrace = (file) => {
         else await inRow(`recorded trace, ${n} flick${n === 1 ? "" : "s"} (${trace.events.length} events, ${Math.round(trace.events.at(-1)[0])} ms)`, trace.events, n);
         if (out.some((l) => /^COUNT/.test(l))) process.exitCode = 1;
         console.log(`\n## ${target} @${W} --trace\nsection tops: ${stops.join(" ")}\n${out.join("\n")}`);
-        await p.close(); continue;
+        await p.close(); return null;
       }
+      if (part === "gestures") {
       await step("flick down", 1, () => flick(1));
       await step("flick down", 1, () => flick(1));
+      // Does this page page at all? The kit's pager leaves __dmPagerLast; another one shows by landing on section tops.
+      if (!forcePager && !out.some((l) => /^ok .*\(section \d+\)/.test(l)) && !(await p.evaluate(() => !!window.__dmPagerLast))) {
+        await p.close();
+        return { stops, pages: false, out: ["note  no section pager on this page (plain scrolling); its moves are not judged, only that every part can be reached"] };
+      }
       await step("tiny nudge", 0, async () => { await p.mouse.wheel(0, 6); await p.waitForTimeout(900); });
-      await step("wheel notch", 1, async () => { await p.mouse.wheel(0, 100); await p.waitForTimeout(1200); });
-      await step("4 fast notches", 1, async () => { for (let k = 0; k < 4; k++) { await p.mouse.wheel(0, 100); await p.waitForTimeout(60); } await p.waitForTimeout(1300); });
+      await step("wheel notch", 1, async () => { await p.mouse.wheel(0, 100); await rest(1200); });
+      await step("4 fast notches", 1, async () => { for (let k = 0; k < 4; k++) { await p.mouse.wheel(0, 100); await p.waitForTimeout(60); } await rest(1300); });
       await step("flick up", -1, () => flick(-1));
+      }
       // Reverses at once: an input the other way during a glide, or right after it lands, turns the page round within
       // 100 ms of that input (from its arrival in the page to the scroller moving back), for a mouse notch and for a
       // trackpad flick, 150 ms into the glide and 100 ms after it lands. 서로AI run 3, 2026-12-14: "아래로 갔다가 바로
@@ -168,7 +183,7 @@ const readTrace = (file) => {
       // from the first section whose move down is a glide to the next one (not reading on in a tall section; neither one
       // a scroll scene, which owns its own input once it fills the screen)
       const ri = stops.findIndex((y, i) => i + 1 < stops.length && !geo.scene[i] && !geo.scene[i + 1] && (expect(y, 1) || {}).y === stops[i + 1] && (expect(stops[i + 1], -1) || {}).y === y);
-      if (ri < 0) out.push("note  no section pair to glide between; reversal not judged");
+      if (part !== "reverse") {} else if (ri < 0) out.push("note  no section pair to glide between; reversal not judged");
       else {
         const A = stops[ri], B = stops[ri + 1];
         const glideMs = await p.evaluate(() => Math.round(((window.__dmPagerLast && window.__dmPagerLast.duration) || 0.85) * 1000));
@@ -205,11 +220,15 @@ const readTrace = (file) => {
       // 600 ms apart). Each must move one section; momentum alone, however long, never more than one.
       const GAPS = [400, 300, 550, 250];
       const startsOf = (n) => GAPS.slice(0, n - 1).reduce((a, g) => [...a, a[a.length - 1] + g], [0]);
+      if (part === "rows 1") {
       await inRow("one flick with a long momentum tail (2.5 s)", flicks([0], { decay: 0.97, seed: 3 }), 1);
-      for (const n of [3, 4, 5]) await inRow(`${n} flicks in a row`, (k) => flicks(startsOf(k), { seed: n }), n);
+      for (const n of [3, 4]) await inRow(`${n} flicks in a row`, (k) => flicks(startsOf(k), { seed: n }), n);
+      } else if (part === "rows 2") {
+      await inRow("5 flicks in a row", (k) => flicks(startsOf(k), { seed: 5 }), 5);
       await inRow("3 flicks in a row, momentum not stopped (tails add up)", (k) => flicks([0, 450, 900].slice(0, k), { sum: true, seed: 9 }), 3);
       await inRow("3 flicks up in a row", (k) => flicks(startsOf(k), { seed: 5, sign: -1 }), 3);
       await inRow("3 mouse notches 300 ms apart", (k) => [[0, 100], [300, 100], [600, 100]].slice(0, k), 3);
+      }
       // The whole page must be reachable: from the top, by wheel notches, by trackpad flicks and by keys, with the pointer
       // in the middle of the screen (over whatever sits there: a sideways strip, a card row), down to the end of the
       // scroller, footer included, and back to the top. 서로AI run 3: a case page stopped 316 px short of its footer for
@@ -217,25 +236,37 @@ const readTrace = (file) => {
       // page already was locked the wheel.
       const toTop = async () => { await p.evaluate(`${S}.scrollTo(0, 0)`); await p.waitForTimeout(500); };
       const reach = async (label, want, fn) => {
-        await fn(); await p.waitForTimeout(1300);
+        await fn(); await rest(1300);
         const y = await pos(), ok = want > 0 ? y >= geo.max - TOL : y <= TOL;
         out.push(`${ok ? "ok   " : "STUCK"} ${label}: ${ok ? `reached ${want > 0 ? "the bottom" : "the top"}` : `stuck at ${y} of ${geo.max}`}`);
       };
+      const there = async (dir) => { const y = await pos(); return dir > 0 ? y >= geo.max - TOL : y <= TOL; }; // no need to push on at the end
       const n = Math.ceil(geo.max / 100) + geo.tops.length * 2 + 6;
       await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
       await toTop();
-      await reach("bottom by wheel notches", 1, async () => { for (let k = 0; k < n; k++) { await p.mouse.wheel(0, 120); await p.waitForTimeout(260); } });
-      await reach("top by wheel notches", -1, async () => { for (let k = 0; k < n; k++) { await p.mouse.wheel(0, -120); await p.waitForTimeout(260); } });
-      await reach("bottom by trackpad flicks", 1, async () => { for (let k = 0; k < geo.tops.length + 6; k++) await flick(1); });
-      await toTop();
+      if (part === "down") await reach("bottom by wheel notches", 1, async () => { for (let k = 0; k < n && !(await there(1)); k++) { await p.mouse.wheel(0, 120); await p.waitForTimeout(pace); } });
+      if (part === "up") { await p.evaluate(`${S}.scrollTo(0, ${geo.max})`); await p.waitForTimeout(500); }
+      if (part === "up") await reach("top by wheel notches", -1, async () => { for (let k = 0; k < n && !(await there(-1)); k++) { await p.mouse.wheel(0, -120); await p.waitForTimeout(pace); } });
+      if (part === "flicks") await reach("bottom by trackpad flicks", 1, async () => { for (let k = 0; k < geo.tops.length + 6 && !(await there(1)); k++) await flick(1); });
+      if (part === "keys") {
       // keys go to the page: a click on empty page first would be the visitor's way, but it could hit a link, so blur
       await p.evaluate(() => document.activeElement && document.activeElement.blur && document.activeElement.blur());
       await reach("bottom by End", 1, () => p.keyboard.press("End"));
       await reach("top by Home", -1, () => p.keyboard.press("Home"));
-      await reach("bottom by PageDown", 1, async () => { for (let k = 0; k < n; k++) { await p.keyboard.press("PageDown"); await p.waitForTimeout(250); } });
-      if (out.some((l) => /^(MOVES|STUCK|SLOW|COUNT)/.test(l))) process.exitCode = 1;
-      console.log(`\n## ${target} @${W}\nsection tops: ${stops.join(" ")}\n${out.join("\n")}`);
+      await reach("bottom by PageDown", 1, async () => { for (let k = 0; k < n && !(await there(1)); k++) { await p.keyboard.press("PageDown"); await p.waitForTimeout(pace); } });
+      }
       await p.close();
+      return { stops, out, pages: true };
+     };
+      if (trace) { await one("trace"); continue; }
+      const first = await one("gestures");
+      if (!first) continue;
+      const rest = PARTS.slice(1).filter((x) => first.pages || !/^(reverse|rows)/.test(x)), got = [];
+      let next = 0;
+      await Promise.all(Array.from({ length: 4 }, async () => { while (next < rest.length) { const k = next++; got[k] = (await one(rest[k], first.pages ? 260 : 90)) || { out: [] }; } }));
+      const out = [first, ...got].flatMap((x) => x.out);
+      if (out.some((l) => /^(MOVES|STUCK|SLOW|COUNT)/.test(l))) process.exitCode = 1;
+      console.log(`\n## ${target} @${W}\nsection tops: ${first.stops.join(" ")}\n${out.join("\n")}`);
     }
   }
   await b.close();

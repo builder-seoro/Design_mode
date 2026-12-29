@@ -52,7 +52,7 @@ const resolves = (u) => {
   const browser = await launch();
   const argv = process.argv.slice(2), allowUnbuilt = argv.includes("--allow-unbuilt");
   for (const target of argv.filter((a) => a !== "--allow-unbuilt")) {
-    let linksChecked = false;
+    let linksChecked = !!process.env.LINKS_ELSEWHERE; // check-all.js runs one width per process: the links are read in one of them
     for (const [w, h] of widths([[1440, 900], [720, 900], [390, 780]])) {
       const page = await open(browser, w, h);
       await page.goto(url(target));
@@ -131,7 +131,15 @@ const resolves = (u) => {
         if (info.href && !/^(#|javascript:)/.test(info.href) && !info.href.startsWith("mailto:") && !info.href.startsWith("tel:")) { out.push(`LEAVES "${info.text}" → ${info.href}`); continue; }
         const before = await state(), ownBefore = await own(el);
         await el.click({ timeout: 2000 }).catch(() => {});
-        await page.waitForTimeout(900);
+        // up to 0.9s for something to happen; as soon as the page scrolled or changed (after a first 0.3s, in which a
+        // click that leaves the page has left), there is nothing more to wait for. A dead control gets the full 0.9s.
+        for (let t = 0; t < 900; ) {
+          const d = t ? 100 : 300; await page.waitForTimeout(d); t += d;
+          if (page.url().split("#")[0] !== home) break;
+          const s = await state().catch(() => null);
+          if (!s) break;
+          if (Math.abs(s.y - before.y) > 4 || s.n !== before.n || s.x !== before.x || s.style !== before.style) break;
+        }
         if (page.url().split("#")[0] !== home) {
           const went = page.url(), why = await landedBroken().catch(() => null);
           const unb = why && allowUnbuilt && info.unbuilt;

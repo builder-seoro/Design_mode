@@ -1,5 +1,5 @@
 // Runs the whole check suite on a set of pages in one go and prints only what fails.
-//   node check-all.js [--quick] [--production] [--out DIR] [--map content-map.md] [--homes a.html,b.html]
+//   node check-all.js [--quick [--motion]] [--production] [--out DIR] [--map content-map.md] [--homes a.html,b.html]
 //                     [--not-site a.html,b.html] [--no-rerun] [--allow-unbuilt] [--jobs N] <pages…>
 // --allow-unbuilt passed to interactions.js: links marked data-unbuilt (routes a diverge variation leaves for converge)
 //                print UNBUILT instead of BROKEN. Diverge only; refused with --production.
@@ -18,19 +18,22 @@
 //                strings are for site pages) and no section-pager expectation, and they are never taken for a home.
 // Section pager: when the content map's Presets table has SectionPager on, environments.js gets --pager for site
 //                pages (a page with sections and no pager fails); otherwise it checks the pager only where it finds one.
-// Re-run: a script run that printed a failing line or errored is run once more, alone, after the rest. When both runs
+// Re-run: a run that errored, or printed a failing line that timing can cause (environments, interactions, scrollers,
+//                flick, COVERED in layout), is run once more, for that page at that width, at the
+//                back of the queue. When both runs
 //                exit non-zero, every failing line of either run is a failure: lines are matched across the runs by a
 //                key (script, width, the line with its numbers taken out), so a measurement that moved by a pixel is
 //                still the same failure. A crash or kill on either run is always a failure. Only when the second run
 //                passes cleanly (exit 0, no failing line) are the first run's lines printed as FLAKY, not counted
 //                (a click undone by a section glide). --no-rerun turns this off.
 // HOVER=<item selector> HL=<highlight selector> are passed to interactions.js (hover highlight check) when set.
-// --quick        720 and 390 wide only, and no environments.js: the per-round check while converging.
+// --quick        720 and 390 wide only, and no environments.js or flick.js: the per-round check while converging.
+// --motion       with --quick, runs flick.js too: for a round that changed motion, the pager or scrolling.
 // --production   passes --production to environments.js (the built site follows reduce motion on purpose).
 // --out DIR      where the raw output goes: DIR/<script>.txt, all pages in order. Default: a new temp folder.
 //                Give each stage its own (.design/variations/_checks, .design/converged/checks, .design/build-checks, .design/verify) so one never overwrites another.
-// --jobs N       how many script runs at once (default: the number of CPUs, 2 to 6).
-// One browser serves every script (PW_ENDPOINT); each script × page runs as its own process, N at a time, longest first.
+// --jobs N       how many script runs at once (default: twice the number of CPUs, 4 to 12: they mostly wait).
+// One browser serves every script (PW_ENDPOINT); each script × page × width runs as its own process, N at a time, longest first.
 // Prints per page the failing lines only (with the width), then one count line per script. Exit code 1 when any
 // script found something, exited with any code but 0, crashed or was killed: a run that did not finish is a failure,
 // never a pass. Raw output keeps everything, the passing lines and notes (UNSURE, HIDDEN, LEAVES).
@@ -42,14 +45,14 @@ const HERE = __dirname;
 const args = process.argv.slice(2);
 const opt = (name) => { const i = args.indexOf(name); return i >= 0 ? args.splice(i, 2)[1] : undefined };
 const flag = (name) => { const i = args.indexOf(name); return i >= 0 ? (args.splice(i, 1), true) : false };
-const quick = flag("--quick"), production = flag("--production"), noRerun = flag("--no-rerun"), allowUnbuilt = flag("--allow-unbuilt");
+const quick = flag("--quick"), production = flag("--production"), noRerun = flag("--no-rerun"), motion = flag("--motion"), allowUnbuilt = flag("--allow-unbuilt");
 if (allowUnbuilt && production) { console.error("--allow-unbuilt is for diverge variations, not a --production build"); process.exit(2) }
 const outDir = path.resolve(opt("--out") || fs.mkdtempSync(path.join(os.tmpdir(), "check-all-")));
-const jobsN = Number(opt("--jobs")) || Math.max(2, Math.min(6, os.cpus().length));
+const jobsN = Number(opt("--jobs")) || Math.max(4, Math.min(12, os.cpus().length * 2)); // most of a run is waiting for the page, not computing;
 let mapFile = opt("--map");
 const homesArg = opt("--homes"), notSiteArg = opt("--not-site");
 const pages = args;
-if (!pages.length) { console.error("usage: node check-all.js [--quick] [--production] [--out DIR] [--map content-map.md] [--homes a.html,b.html] [--not-site a.html,b.html] [--no-rerun] [--allow-unbuilt] [--jobs N] <pages…>"); process.exit(2) }
+if (!pages.length) { console.error("usage: node check-all.js [--quick [--motion]] [--production] [--out DIR] [--map content-map.md] [--homes a.html,b.html] [--not-site a.html,b.html] [--no-rerun] [--allow-unbuilt] [--jobs N] <pages…>"); process.exit(2) }
 const WIDTHS = quick ? [720, 390] : null;
 
 if (!mapFile) {
@@ -102,20 +105,25 @@ const homes = (homesArg ? homesArg.split(",").map((s) => s.trim()).filter(Boolea
 // script, extra arguments, which pages, lines that count as failing, relative cost (longest first)
 const SCRIPTS = [
   { name: "environments", file: path.join(HERE, "../../component-sources/scripts/environments.js"), pre: (p) => [...(production ? ["--production"] : []), ...(pagerPreset && !notSite.has(p) ? ["--pager"] : [])], fail: /^(DIFFERS|INCOMPLETE|FAILS)|: FAILED/, cost: 9, skip: quick },
-  { name: "layout", file: path.join(HERE, "layout.js"), fail: /^(OUT|CUT|OVERLAP|TIGHT|COVERED) /, cost: 6 },
-  { name: "interactions", file: path.join(HERE, "interactions.js"), pre: allowUnbuilt ? ["--allow-unbuilt"] : [], fail: /^(DEAD|NO-TARGET|BROKEN|OFF) /, cost: 5 },
-  { name: "scrollers", file: path.join(HERE, "../../scrolling/scripts/scrollers.js"), fail: /(NESTED|NOT-SCROLL|LEAKS|PAGE-X|TWO-BARS|could not be opened)/, cost: 4 },
-  { name: "contrast", file: path.join(HERE, "contrast.js"), fail: /^LOW /, cost: 3 },
-  { name: "stray-lines", file: path.join(HERE, "stray-lines.js"), fail: /^\d+\/\d+ /, cost: 3 },
-  { name: "sections", file: path.join(HERE, "sections.js"), fail: /^SHORT /, cost: 3, only: homes },
-  { name: "flick", file: path.join(HERE, "../../motion/scripts/flick.js"), fail: /^MOVES /, cost: 4, only: homes },
+  { name: "layout", file: path.join(HERE, "layout.js"), fail: /^(OUT|CUT|OVERLAP|TIGHT|COVERED) /, cost: 6, widths: [1440, 1024, 720, 390, 360] },
+  { name: "interactions", file: path.join(HERE, "interactions.js"), pre: allowUnbuilt ? ["--allow-unbuilt"] : [], fail: /^(DEAD|NO-TARGET|BROKEN|OFF) /, cost: 7, widths: [1440, 720, 390] },
+  { name: "scrollers", file: path.join(HERE, "../../scrolling/scripts/scrollers.js"), fail: /(NESTED|NOT-SCROLL|LEAKS|PAGE-X|TWO-BARS|could not be opened)/, cost: 4, widths: [1440, 720, 390] },
+  { name: "contrast", file: path.join(HERE, "contrast.js"), fail: /^LOW /, cost: 3, widths: [1440, 720, 390] },
+  { name: "stray-lines", file: path.join(HERE, "stray-lines.js"), fail: /^\d+\/\d+ /, cost: 3, widths: [1440, 720, 390] },
+  { name: "sections", file: path.join(HERE, "sections.js"), fail: /^SHORT /, cost: 3, only: homes, widths: [1440, 1024, 720, 390] },
+  { name: "flick", file: path.join(HERE, "../../motion/scripts/flick.js"), pre: () => (pagerPreset ? ["--pager"] : []), fail: /^(MOVES|STUCK|SLOW|COUNT) /, cost: 10, only: homes, widths: [1440, 720], skip: quick && !motion },
   // one run over every site page (a row no page renders is missing), reported under the first
   { name: "assets", file: path.join(HERE, "assets.js"), pre: [...(production ? ["--production"] : []), "--map", assetsFile], post: sitePages.slice(1), fail: production ? /^(UNMAPPED |LABEL |MISSING-ASSET .*required for launch$)/ : /(?!)/, cost: 1, skip: !assetsFile || !sitePages.length, only: sitePages.slice(0, 1) },
   { name: "content", file: path.join(HERE, "content.js"), post: mapFile ? ["--map", mapFile] : null, fail: /^(MISSING|NEVER|UNINDEXED|BROKEN) /, cost: 2, skip: !mapFile, only: sitePages },
 ].filter((s) => !s.skip);
 
 const jobs = [];
-for (const s of SCRIPTS) for (const p of s.only || pages) jobs.push({ s, p });
+// one job per page and window width, so the widths run side by side instead of one after another
+for (const s of SCRIPTS) for (const p of s.only || pages) {
+  const ws = s.widths && !process.env.WIDTHS ? s.widths.filter((w) => !WIDTHS || WIDTHS.includes(w)) : [null];
+  ws.forEach((w, i) => jobs.push({ s, p, w, first: i === 0 }));
+}
+const order = [...jobs]; // as listed: pages in the order given, widths wide to narrow
 jobs.sort((a, b) => b.s.cost - a.s.cost);
 
 (async () => {
@@ -123,20 +131,16 @@ jobs.sort((a, b) => b.s.cost - a.s.cost);
   fs.mkdirSync(outDir, { recursive: true });
   const server = await chromium.launchServer(OPTIONS());
   const env = { ...process.env, PW_ENDPOINT: server.wsEndpoint(), ...(WIDTHS ? { WIDTHS: WIDTHS.join(",") } : {}) };
-  const run = ({ s, p }) => new Promise((resolve) => {
+  const run = ({ s, p, w, first }) => new Promise((resolve) => {
     const pre = typeof s.pre === "function" ? s.pre(p) : s.pre || [];
-    const child = spawn(process.execPath, [s.file, ...pre, p, ...(s.post || [])], { env, stdio: ["ignore", "pipe", "pipe"] });
-    let out = "", err = "";
+    const child = spawn(process.execPath, [s.file, ...pre, p, ...(s.post || [])], { env: { ...env, ...(w ? { WIDTHS: String(w) } : {}), ...(first === false ? { LINKS_ELSEWHERE: "1" } : {}) }, stdio: ["ignore", "pipe", "pipe"] });
+    const t1 = Date.now(); let out = "", err = "";
     child.stdout.on("data", (d) => (out += d));
     child.stderr.on("data", (d) => (err += d));
     const timer = setTimeout(() => child.kill("SIGKILL"), 10 * 60 * 1000);
-    child.on("close", (code, signal) => { clearTimeout(timer); resolve({ out, err, code, signal }) });
+    child.on("close", (code, signal) => { clearTimeout(timer); times.push([Date.now() - t1, `${s.name}${w ? " @" + w : ""}`]); resolve({ out, err, code, signal }) });
   });
-  const results = new Map();
-  let next = 0;
-  await Promise.all(Array.from({ length: Math.min(jobsN, jobs.length) }, async () => {
-    while (next < jobs.length) { const j = jobs[next++]; results.set(j, await run(j)) }
-  }));
+  const times = [], results = new Map();
   // failing lines of one run (width-tagged), and whether the run itself failed (crash, kill, odd exit)
   const read = (s, r) => {
     const lines = []; let width = "";
@@ -155,12 +159,27 @@ jobs.sort((a, b) => b.s.cost - a.s.cost);
   // the same failure in two runs: its script and width, and the line with its numbers taken out (a measurement that
   // moved by a pixel between runs, "0 → 853" against "0 → 852", is still the same failure)
   const key = (l) => { const i = l.indexOf(": "); return l.slice(0, i + 2) + l.slice(i + 2).replace(/-?\d+(?:\.\d+)?/g, "#").replace(/\s+/g, " ") };
-  // second runs, alone (one at a time), of every run that failed
-  const reruns = new Map();
-  if (!noRerun) for (const j of jobs) {
-    const first = read(j.s, results.get(j));
-    if (first.lines.length || first.crashed) reruns.set(j, await run(j));
-  }
+  // Second runs only where timing can decide the result: a click, a glide, a jump to a link (COVERED), an animation. Sizes,
+  // overlaps, contrast and line breaks are measured on a page at rest and come out the same twice. That page at that width
+  // goes to the back of the queue, where the load is falling: a failure caused by a busy machine does not come back.
+  const TIMED = /^(environments|interactions|scrollers|flick)\b|: COVERED /;
+  const reruns = new Map(), queue = jobs.map((j) => ({ j }));
+  let busy = 0;
+  await Promise.all(Array.from({ length: Math.min(jobsN, jobs.length) }, async () => {
+    while (queue.length || busy) {
+      const q = queue.shift();
+      if (!q) { await new Promise((r) => setTimeout(r, 100)); continue } // a run still going may send one back
+      busy++;
+      const r = await run(q.j);
+      if (q.again) reruns.set(q.j, r);
+      else {
+        results.set(q.j, r);
+        const f = read(q.j.s, r);
+        if (!noRerun && (f.crashed || f.lines.some((l) => TIMED.test(l)))) queue.push({ j: q.j, again: true });
+      }
+      busy--;
+    }
+  }));
   await server.close();
 
   // raw output, one file per script, pages in the order given
@@ -169,8 +188,9 @@ jobs.sort((a, b) => b.s.cost - a.s.cost);
   for (const s of SCRIPTS) {
     let raw = "";
     counts[s.name] = { lines: 0, pages: 0, errors: 0, flaky: 0 };
-    for (const p of s.only || pages) {
-      const job = jobs.find((j) => j.s === s && j.p === p), r = results.get(job), r2 = reruns.get(job);
+    const pagesHit = new Set();
+    for (const job of jobs.filter((j) => j.s === s).sort((a, b) => order.indexOf(a) - order.indexOf(b))) {
+      const p = job.p, r = results.get(job), r2 = reruns.get(job);
       raw += `\n# ${s.name} ${p} (exit ${r.signal || r.code})\n${r.out}${r.err ? "\n[stderr]\n" + r.err : ""}`;
       if (r2) raw += `\n# ${s.name} ${p} second run (exit ${r2.signal || r2.code})\n${r2.out}${r2.err ? "\n[stderr]\n" + r2.err : ""}`;
       const a = read(s, r), b = r2 ? read(s, r2) : null;
@@ -187,16 +207,17 @@ jobs.sort((a, b) => b.s.cost - a.s.cost);
       flakes.get(p).push(...flaky.map((l) => `FLAKY ${l}`));
       if (a.crashed || (b && b.crashed)) { fails.get(p).push(...new Set([a.crashed && a.error, b && b.crashed && b.error].filter(Boolean))); counts[s.name].errors++ }
       const hits = failing.length;
-      counts[s.name].lines += hits; if (hits) counts[s.name].pages++;
+      counts[s.name].lines += hits; if (hits) pagesHit.add(p);
       counts[s.name].flaky += new Set(flaky).size;
     }
+    counts[s.name].pages = pagesHit.size;
     fs.writeFileSync(path.join(outDir, `${s.name}.txt`), raw.trimStart());
   }
   for (const [p, lines] of fails) {
     const all = [...new Set(lines), ...new Set(flakes.get(p))];
     if (all.length) console.log(`\n## ${p}${notSite.has(p) ? " (not a site page)" : ""}\n${all.join("\n")}`);
   }
-  console.log(`\n${pages.length} pages${quick ? " (quick: 720 and 390, no environments)" : ""}, ${jobs.length} runs, ${jobsN} at a time, ${Math.round((Date.now() - t0) / 1000)}s`);
+  console.log(`\n${pages.length} pages${quick ? ` (quick: 720 and 390, no environments${motion ? "" : " or flick; add --motion when motion or scrolling changed"})` : ""}, ${jobs.length} runs, ${jobsN} at a time, ${Math.round((Date.now() - t0) / 1000)}s`);
   for (const s of SCRIPTS) {
     const c = counts[s.name];
     console.log(`${s.name.padEnd(13)} ${c.lines ? `${c.lines} failing lines on ${c.pages} page${c.pages > 1 ? "s" : ""}` : "clean"}${c.errors ? `, ${c.errors} script error${c.errors > 1 ? "s" : ""}` : ""}${c.flaky ? `, ${c.flaky} flaky (not counted)` : ""}`);
@@ -205,6 +226,7 @@ jobs.sort((a, b) => b.s.cost - a.s.cost);
   console.log(`homes: ${homes.length ? homes.join(", ") : "none"}${pagerPreset ? "; section-pager preset on (environments --pager on site pages)" : ""}${noRerun ? "; no re-run" : `; ${reruns.size} failing run${reruns.size === 1 ? "" : "s"} re-run`}`);
   if (!mapFile) console.log("content       not run: no content map found (--map)");
   if (!assetsFile) console.log("assets        not run: no .design/assets.md found");
+  console.log(`slowest: ${times.sort((a, b) => b[0] - a[0]).slice(0, 5).map(([t, n]) => `${n} ${Math.round(t / 1000)}s`).join(", ")}`);
   console.log(`raw output: ${outDir}`);
   if ([...fails.values()].some((l) => l.length)) process.exitCode = 1;
 })();

@@ -10,7 +10,7 @@
 // OUT, CUT, OVERLAP and TIGHT look inside main, footer, header and nav. Widths 480 and under open as a phone (_browser.js).
 // Exit code 1 when anything is listed.
 // node layout.js <page.html | url> [more pages...]
-const { launch, open, url, SKIP, KIT, PAGE, settle, widths } = require("./_browser");
+const { launch, open, url, SKIP, KIT, PAGE, settle, still, widths } = require("./_browser");
 
 // Runs in the page: headings (in `within`, or anywhere on screen) that a fixed or sticky bar is drawn over.
 const barCovers = ([skip, within, why]) => {
@@ -133,7 +133,7 @@ const barCovers = ([skip, within, why]) => {
         const link = page.locator(`a[href="#${id}"]:visible`).first();
         if (await link.count() && await link.click({ timeout: 1500 }).then(() => true, () => false)) {}
         else await page.evaluate((id) => { location.hash = ""; location.hash = id; }, id);
-        await page.waitForTimeout(1300);
+        await still(page, { min: 400, max: 1300 });
         (await page.evaluate(barCovers, [SKIP + "," + KIT, id, "after #" + id])).forEach((x) => covered.add(x));
         await page.keyboard.press("Escape").catch(() => {});
         await page.evaluate(() => history.replaceState(null, "", location.pathname + location.search));

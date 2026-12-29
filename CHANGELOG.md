@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The page checks run several times faster (one page: more than 3 min 50 s to about 50 seconds) with the same findings: widths side by side, waits that end when the page stands still, re-runs only where timing matters. `--quick` leaves out the scroll check; add `--motion` to include it. Scroll faults other than a wrong landing (stuck, slow, miscounted) are now listed instead of showing as a script error.
 - The entry skill is `design-mode` (`skills/design-mode/`, command `/design-mode`). The pack keeps one name, Design mode.
 
 ## 0.1.0 — 2026-12-16

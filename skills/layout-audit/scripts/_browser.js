@@ -96,5 +96,21 @@ exports.settle = async (page, height) => {
   await page.waitForTimeout(400);
 };
 
+/** Wait until the page's scroller stands still (three reads 80 ms apart within 1 px), at least `min` ms and at most `max`:
+ *  a click or a wheel starts a glide of unknown length, and a fixed wait has to be as long as the longest one. */
+exports.still = async (page, { min = 300, max = 1300, read } = {}) => {
+  const get = read || (() => page.evaluate(`${exports.PAGE}.scrollTop`).catch(() => 0));
+  const t0 = Date.now();
+  await page.waitForTimeout(min);
+  for (let prev = await get(), same = 0; Date.now() - t0 < max; ) {
+    await page.waitForTimeout(80);
+    // two frames must really have been drawn: on a busy machine a stalled glide looks like one that has landed
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))).catch(() => {});
+    const y = await get();
+    same = Math.abs(y - prev) <= 1 ? same + 1 : 0; prev = y;
+    if (same >= 2) return;
+  }
+};
+
 /** The element that scrolls the page: the PageScroll viewport when the page uses one (scrolling skill), else the document. */
 exports.PAGE = `(document.querySelector('[data-page-scroll] [data-slot="scroll-area-viewport"]') || document.scrollingElement)`;
