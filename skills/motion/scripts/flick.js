@@ -82,7 +82,7 @@ const readTrace = (file) => {
     for (const [W, H] of widths([[1440, 900], [720, 900]]).filter(([w]) => w > 480)) {
      // --- one part on one page; returns its lines. pace: ms between the notches and key presses that cross the whole
      // page (a pager needs time for each glide, plain scrolling does not)
-     const one = async (part, pace = 260) => {
+     const one = async (part, pace = 260, paged = true) => {
       const p = await open(b, W, H);
       await p.goto(url(target)); await p.waitForTimeout(1500);
       if (p.__skipped) { await p.close(); return null; }
@@ -241,18 +241,27 @@ const readTrace = (file) => {
         out.push(`${ok ? "ok   " : "STUCK"} ${label}: ${ok ? `reached ${want > 0 ? "the bottom" : "the top"}` : `stuck at ${y} of ${geo.max}`}`);
       };
       const there = async (dir) => { const y = await pos(); return dir > 0 ? y >= geo.max - TOL : y <= TOL; }; // no need to push on at the end
-      const n = Math.ceil(geo.max / 100) + geo.tops.length * 2 + 6;
+      const stepY = paged ? 120 : 480;
+      const n = Math.ceil(geo.max / (stepY * 0.85)) + geo.tops.length * 2 + 6;
+      const flickNeed = paged ? geo.tops.length + 6 : Math.max(geo.tops.length + 6, Math.ceil(geo.max / 500) + 4);
+      const fastFlick = async (sgn) => {
+        if (paged) return flick(sgn);
+        await play(FLICK.map((d, i) => [i * 16, sgn * d]), box.x + box.width / 2, box.y + box.height / 2);
+        await p.waitForTimeout(pace);
+      };
       await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
       await toTop();
-      if (part === "down") await reach("bottom by wheel notches", 1, async () => { for (let k = 0; k < n && !(await there(1)); k++) { await p.mouse.wheel(0, 120); await p.waitForTimeout(pace); } });
+      if (part === "down") await reach("bottom by wheel notches", 1, async () => { for (let k = 0; k < n && !(await there(1)); k++) { await p.mouse.wheel(0, stepY); await p.waitForTimeout(pace); } });
       if (part === "up") { await p.evaluate(`${S}.scrollTo(0, ${geo.max})`); await p.waitForTimeout(500); }
-      if (part === "up") await reach("top by wheel notches", -1, async () => { for (let k = 0; k < n && !(await there(-1)); k++) { await p.mouse.wheel(0, -120); await p.waitForTimeout(pace); } });
-      if (part === "flicks") await reach("bottom by trackpad flicks", 1, async () => { for (let k = 0; k < geo.tops.length + 6 && !(await there(1)); k++) await flick(1); });
+      if (part === "up") await reach("top by wheel notches", -1, async () => { for (let k = 0; k < n && !(await there(-1)); k++) { await p.mouse.wheel(0, -stepY); await p.waitForTimeout(pace); } });
+      if (part === "flicks") await reach("bottom by trackpad flicks", 1, async () => { for (let k = 0; k < flickNeed && !(await there(1)); k++) await fastFlick(1); });
       if (part === "keys") {
       // keys go to the page: a click on empty page first would be the visitor's way, but it could hit a link, so blur
       await p.evaluate(() => document.activeElement && document.activeElement.blur && document.activeElement.blur());
-      await reach("bottom by End", 1, () => p.keyboard.press("End"));
-      await reach("top by Home", -1, () => p.keyboard.press("Home"));
+      await reach("bottom by End", 1, async () => { await p.keyboard.press("End"); await p.waitForTimeout(300); });
+      await p.evaluate(`${S}.scrollTo(0, ${geo.max})`); await p.waitForTimeout(300);
+      await reach("top by Home", -1, async () => { await p.keyboard.press("Home"); await p.waitForTimeout(300); });
+      await toTop();
       await reach("bottom by PageDown", 1, async () => { for (let k = 0; k < n && !(await there(1)); k++) { await p.keyboard.press("PageDown"); await p.waitForTimeout(pace); } });
       }
       await p.close();
@@ -263,7 +272,8 @@ const readTrace = (file) => {
       if (!first) continue;
       const rest = PARTS.slice(1).filter((x) => first.pages || !/^(reverse|rows)/.test(x)), got = [];
       let next = 0;
-      await Promise.all(Array.from({ length: 4 }, async () => { while (next < rest.length) { const k = next++; got[k] = (await one(rest[k], first.pages ? 260 : 90)) || { out: [] }; } }));
+      const parallel = process.env.PW_ENDPOINT ? 2 : 4;
+      await Promise.all(Array.from({ length: parallel }, async () => { while (next < rest.length) { const k = next++; got[k] = (await one(rest[k], first.pages ? 260 : 30, first.pages)) || { out: [] }; } }));
       const out = [first, ...got].flatMap((x) => x.out);
       if (out.some((l) => /^(MOVES|STUCK|SLOW|COUNT)/.test(l))) process.exitCode = 1;
       console.log(`\n## ${target} @${W}\nsection tops: ${first.stops.join(" ")}\n${out.join("\n")}`);

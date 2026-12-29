@@ -145,7 +145,10 @@ const scopeFor = (secs, target, pageArg) => {
   };
   if (pageArg && pageArg !== "auto") return byName(pageArg) || { title: `(no heading names "${pageArg}")`, text: "" };
   // auto: folder of the page → a path in a heading, or in the page table → that page's heading
-  const dir = /^https?:/.test(target) ? new URL(target).pathname.replace(/\/(index\.(?:html|md))?$/, "") : path.dirname(path.resolve(target.split("?")[0]));
+  const clean = target.split(/[?#]/)[0];
+  const dir = /^https?:/.test(target)
+    ? new URL(target).pathname.replace(/\/(?:index\.(?:html|md))?$/, "").replace(/\.md$/i, "")
+    : /\/index\.(?:html|md)$/i.test(clean) ? path.dirname(path.resolve(clean)) : path.resolve(clean).replace(/\.(?:html|md)$/i, "");
   const re = (p) => new RegExp(p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\\<[^>]*\\>|<[^>]*>/g, "[^/]+") + "$");
   const cands = [];
   for (const s of secs) for (const m of s.title.matchAll(/`(\/[^`]*)`/g)) if (m[1].length > 1) cands.push({ p: m[1], sec: s });

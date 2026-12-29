@@ -64,15 +64,17 @@ for (const [key, leaf, v] of values) {
     } else if (/^[A-Za-z][A-Za-z-]*$/.test(v.trim())) {
       // a plain word ("none", "sphere", "joined") means something only beside its own key
       const names = [...new Set([leaf, kebab(leaf)])].map(esc).join("|");
-      patterns.push([key, v, new RegExp(`(?<![\\w-])(?:${names})["']?\\s*[:=]\\s*[{(]?\\s*["'\`]${esc(v.trim())}["'\`]`, "g")]);
+      patterns.push([key, v, new RegExp(`(?<![\\w-])(?:${names})["']?\\s*[:=]\\s*\\{?\\s*["'\`]${esc(v.trim())}["'\`]`, "g")]);
     } else if (v.trim().length >= 4) {
       patterns.push([key, v, new RegExp(v.trim().split(/\s+/).join("").split("").map(esc).join("\\s*"), "g")]);
     }
   } else if (Array.isArray(v) && v.length >= 2 && v.every((n) => typeof n === "number")) {
     patterns.push([key, JSON.stringify(v), new RegExp(`(?<![\\d.])${v.map((n) => NUM(n) + "[a-z%]*").join("\\s*,\\s*")}`, "gi")]);
   } else if (typeof v === "number") {
+    // opacity 0 and 1 are universal show/hide states in CSS and JS, like #fff/#000 above
+    if (leaf === "opacity" && (v === 0 || v === 1)) continue;
     const names = [...new Set([leaf, kebab(leaf)])].map(esc).join("|");
-    patterns.push([key, String(v), new RegExp(`(?<![\\w-])(?:--(?:[a-z0-9]+-)*)?(?:${names})["']?\\s*[:=]\\s*[{(]?\\s*["']?(?<![\\d.])${NUM(v)}`, "g")]);
+    patterns.push([key, String(v), new RegExp(`(?<![\\w-])(?:--(?:[a-z0-9]+-)*)?(?:${names})["']?\\s*[:=]\\s*\\{?\\s*["']?(?<![\\d.])${NUM(v)}`, "g")]);
   }
 }
 
