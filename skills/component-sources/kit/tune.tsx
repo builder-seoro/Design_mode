@@ -154,6 +154,18 @@ export function useTune<T = Record<string, any>>(part: string, schema: Schema, n
   return out as T
 }
 
+/* A page that is not built with the kit (a Next.js site, plain scripts): tune-standalone.tsx registers its knobs here and
+ * hears every change, instead of each part calling useTune. */
+export type TuneSpec = Spec
+type Standalone = { onReplay?: () => void; copyText?: () => string }
+let standalone: Standalone | null = null
+export function registerTune(parts: { part: string; schema: Schema; names?: Record<string, string> }[], start: Record<string, Record<string, unknown>>, opts: Standalone, onChange: (v: Record<string, Record<string, unknown>>) => void) {
+  standalone = opts
+  for (const { part, schema, names } of parts) { schemas[part] = schema; labels[part] = names ?? {} }
+  values = start // the page holds the owner's values; what this browser kept for the panel alone does not count
+  subscribe(() => onChange(current()))
+}
+
 function resetPart(part: string) { const { [part]: _, ...rest } = values; values = rest; emit() }
 function set(part: string, k: string, v: unknown) { values = { ...values, [part]: { ...values[part], [k]: v } }; emit() }
 function setMany(part: string, kv: Record<string, unknown>) { values = { ...values, [part]: { ...values[part], ...kv } }; emit() }
@@ -419,17 +431,19 @@ export type TunePanelProps = {
   accent?: string
   /** Plain names for parts' tabs, by the name the part was registered under. */
   partNames?: Record<string, string>
+  /** Open when the page loads: a copy made only for tuning. */
+  defaultOpen?: boolean
 }
-export function TunePanel({ locale: l, accent: a, partNames }: TunePanelProps = {}) {
+export function TunePanel({ locale: l, accent: a, partNames, defaultOpen }: TunePanelProps = {}) {
   if (l) locale = l
   if (a) accent = a
   if (partNames) extraNames = { ...extraNames, ...partNames }
-  return TUNE ? <Panel /> : null
+  return TUNE ? <Panel defaultOpen={defaultOpen} /> : null
 }
 
-function Panel() {
+function Panel({ defaultOpen = false }: { defaultOpen?: boolean }) {
   useSyncExternalStore(subscribe, snap)
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(defaultOpen)
   const parts = Object.keys(schemas)
   const [tab, setTab] = useState<string>(parts[0] ?? "")
   useEffect(() => { if (!parts.includes(tab) && parts[0]) setTab(parts[0]) }, [parts.join("|")])
@@ -438,7 +452,7 @@ function Panel() {
   const isPager = tab === "SectionPager"
   const w = T()
   const copy = async () => {
-    const text = JSON.stringify(current(), null, 2); setDump(text)
+    const text = standalone?.copyText?.() ?? JSON.stringify(current(), null, 2); setDump(text)
     try { await navigator.clipboard.writeText(text); setMsg(w.copied) } catch { setMsg(w.copyBlocked) }
   }
   const reduce = systemReduces()
@@ -464,7 +478,7 @@ function Panel() {
           <div className="dm-body">
             <Scroll label={w.adjust(partName(tab))} fade>
               <div className="dm-pad">
-                {reduce && (
+                {reduce && !standalone && (
                   <div className="dm-rm">
                     {ignoring ? <>{w.rmIgnoring}<button onClick={() => setIgnore(false)}>{w.rmShowReduced}</button></>
                       : <>{w.rmOn}<button onClick={() => setIgnore(true)}>{w.rmShowFull}</button></>}
@@ -473,6 +487,7 @@ function Panel() {
                 <Knobs part={tab} />
                 {isPager && reduce && !ignoring && <p className="dm-note">{w.softNote}</p>}
                 {isPager && <div className="dm-try"><button onClick={() => nudge(-1)}>{w.prev}</button><button className="dm-replay" onClick={replaySoon}>{w.replay}</button><button onClick={() => nudge(1)}>{w.next}</button></div>}
+                {standalone?.onReplay && <div className="dm-try"><button className="dm-replay" onClick={standalone.onReplay}>{w.replay}</button></div>}
                 <details className="dm-diag"><summary>{w.diag}</summary>
                   <dl>{diagnose().map(([k, v]) => <Fragment key={k}><dt>{k}</dt><dd>{v}</dd></Fragment>)}</dl>
                 </details>

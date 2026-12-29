@@ -24,6 +24,7 @@ Copy these into the todo list before you start.
 
 1. Name the details that are judged by feel and cannot be settled by a rule. Each must already be a key in `.design/params.json` (create the file if the project has none, as when this skill runs on its own); if one is not, add it there first (with the value the build uses now) and make the build read it, then carry on.
 2. For each, expose its parameters as live controls on the staging build, with a reset to the value in `.design/params.json`.
+   Always use the pack's own panel; never draw a new one. A site built with the kit has it as `@design-mode/tune`. For any other site (Next.js, plain scripts), build the same panel as one script with `node <component-sources>/kit/tune-standalone.mjs <project>/.design/tools/tune-panel.js --packages <folder>` and hand it the knobs, grouped in three to five tabs with plain names (`tune-standalone.tsx` shows how). Curves are drawn cards, never a text field of numbers. Open every tab in a browser and look at it before the owner does.
 3. Keep the panel out of production: behind a flag, a query parameter, or a dev-only route. With the **component-sources** kit both hold at once: the staging build is made with `--production --tune`, and there the panel (and the browser storage it keeps values in) wakes only when the address carries `?tune`; without it the staging page behaves as the production one. With `?tune` it shows full motion even where the browser reports reduce motion (Claude's built-in browser does), so what the owner picks is what plays; `?tune&motion=reduced` shows the reduced page. Give the owner the `?tune` address. Start each knob from `.design/params.json`: `useTune` takes the file's value as its first schema value, and `<TunedSectionPager {...params.pager} phoneBelow={params.space.phoneBelow} />` takes the section move's (its `phone` values on phones). The production build (stage 11) is made without `--tune`.
 4. Hand it to the user. They adjust. You do not.
 5. Save the chosen values to `.design/params.json`, each with its old value, the date and the owner's words in the file's `_log` list (`{ date, stage, key, old, new, by, words }`, as in the **design-md** skill's `references/params-template.json`), and take each key the owner has now felt, changed or kept, out of `_untuned`. Nothing else is edited by hand: the build picks the values up from the file. Reload the staging build and confirm it shows them.
@@ -39,4 +40,7 @@ Copy these into the todo list before you start.
 
 ## Best practices
 
-None recorded yet. Add one only after a real run showed it, with the project and what happened.
+- **The owner knows this panel.** On the 서로AI site (2026-12-29, a Next.js build without the kit) the panel was redrawn from scratch: one long list, browser sliders, curves as text. The owner asked where the designed panel had gone. The standalone build above came from that.
+- **Always define the build flag** (`"0"` or `"1"`). On the same site Next.js left an unset `NEXT_PUBLIC_*` flag in place and the panel's code went into the production files. After a production build, search the output for `DESIGN_MODE_TUNE_PANEL`: it must not be there.
+
+Add one only after a real run showed it, with the project and what happened.
