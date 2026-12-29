@@ -41,4 +41,9 @@ Copy these into the todo list before you start.
 
 ## Best practices
 
-None recorded yet. Add one only after a real run showed it, with the project and what happened.
+Add one only after a real run showed it, with the project and what happened.
+
+- **Generate the documents from the file the pages read their words from; do not write them by hand.** On a framework site (Next.js and the like), one module builds every document and `llms.txt` at build time. Words that still sit inside page components (legal texts, captions in a scroll scene) move to the content folder first. (서로AI, 2026-12: three legal pages and eight scene captions lived only in components.)
+- **Test that the list of documents equals the list of pages.** Pages left out (bare forms, duplicates) are named in one place, and those pages show no link or copy button. (서로AI, 2026-12)
+- **Copy inside the click.** When the copy control fetches the document, hand the pending text to `navigator.clipboard.write` in a `ClipboardItem`; Safari may refuse a copy that starts after the fetch ends. (서로AI, 2026-12: written this way, checked in Chromium only.)
+- **A content map older than the template stops `content.js`.** Leave the approved map as it is; copy its strings and never list into a temporary map with the template's three headings, run the check on that, and say so in `.design/machine-page.md`. (서로AI, 2026-12)
