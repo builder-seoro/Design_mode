@@ -193,10 +193,12 @@ agy plugin install https://github.com/builder-seoro/Design_mode
 
 **Codex CLI / Desktop:**
 
-Clone the repository into your skills directory or install via `npx skills`, then invoke `$setup-design-mode` and `$design-mode`. Every explicit-only skill ships with `agents/openai.yaml` (`allow_implicit_invocation: false`) so unrelated chats stay clean.
+Clone the pack once and symlink each skill into `~/.agents/skills/`, then invoke `$setup-design-mode` and `$design-mode` (symlinking keeps `owner/` and `library/` reachable via relative paths). Every explicit-only skill ships with `agents/openai.yaml` (`allow_implicit_invocation: false`) so unrelated chats stay clean.
 
 ```sh
-git clone --single-branch --depth 1 https://github.com/builder-seoro/Design_mode.git ~/.agents/skills/design-mode
+git clone --single-branch --depth 1 https://github.com/builder-seoro/Design_mode.git ~/.design-mode
+mkdir -p ~/.agents/skills
+ln -sfn ~/.design-mode/skills/* ~/.agents/skills/
 ```
 
 <details>

@@ -193,10 +193,12 @@ agy plugin install https://github.com/builder-seoro/Design_mode
 
 **Codex CLI / Desktop:**
 
-스킬 폴더에 클론한 뒤 `$setup-design-mode`, `$design-mode`로 실행합니다. 수동 호출 전용 스킬마다 `agents/openai.yaml`(`allow_implicit_invocation: false`)이 들어 있어 평소 일반 코딩 세션에는 끼어들지 않습니다.
+저장소를 한 번 클론하고 각 스킬을 `~/.agents/skills/`에 심볼릭 링크한 뒤 `$setup-design-mode`, `$design-mode`로 실행합니다(심볼릭 링크를 쓰면 `owner/`·`library/` 상대 경로가 그대로 유지됩니다). 수동 호출 전용 스킬마다 `agents/openai.yaml`(`allow_implicit_invocation: false`)이 들어 있어 평소 일반 코딩 세션에는 끼어들지 않습니다.
 
 ```sh
-git clone --single-branch --depth 1 https://github.com/builder-seoro/Design_mode.git ~/.agents/skills/design-mode
+git clone --single-branch --depth 1 https://github.com/builder-seoro/Design_mode.git ~/.design-mode
+mkdir -p ~/.agents/skills
+ln -sfn ~/.design-mode/skills/* ~/.agents/skills/
 ```
 
 <details>
