@@ -28,6 +28,6 @@ export function mount(o: StandaloneOptions) {
   registerTune(o.parts, start, { onReplay: o.onReplay, copyText: o.copyText }, (v) => o.onChange(Object.assign({}, ...Object.values(v))))
   document.head.appendChild(document.createElement("style")).textContent = scrollCss
   const host = document.body.appendChild(document.createElement("div"))
-  host.dataset.tunePanel = ""
+  host.dataset.tunePanel = "DESIGN_MODE_TUNE_PANEL" // tuning-panel/scripts/check-panel.mjs looks for this string in a production build
   createRoot(host).render(<TunePanel locale={o.locale} accent={o.accent} defaultOpen={o.defaultOpen} partNames={Object.fromEntries(o.parts.map((p) => [p.part, p.title]))} />)
 }

@@ -8,6 +8,8 @@
 2. Run those steps.
 3. Confirm the exit artifact: `.design/params.json`, holding the owner's values. Tuning writes nowhere else.
 
+4. Before you give the owner the panel, run the **tuning-panel** skill's `scripts/check-panel.mjs` on the copy they will open. Exit 0 or no link.
+
 **Detail reports:** when the owner points at a spot on a page (a knob that does nothing, a value they would rather say in words), handle each with the **detail-pass** skill.
 
 **Gate: human.** Give the user the panel. They turn the knobs and tell you when it feels right. Save their values, not yours, unless the If delegated line below applies. Record the approval in `.design/state.json` only after the user says yes in this conversation.
