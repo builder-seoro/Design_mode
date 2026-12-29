@@ -9,7 +9,8 @@ Run once on a new machine or project so `/design-mode` runs smoothly from stage 
 
 ## Steps
 
-1. **Check the runtime.**
+1. **Locate the Design mode pack & check the runtime.**
+   - Locate the full pack directory (`../..` when running from a cloned repo, `~/.design-mode`, or `~/Design_mode`). If only this standalone skill is loaded and the full pack (`skills/`, `owner/`, `library/`) is not yet on disk, offer to clone `https://github.com/builder-seoro/Design_mode.git` into `~/.design-mode` (`git clone --single-branch --depth 1 https://github.com/builder-seoro/Design_mode.git ~/.design-mode`).
    - Run `node -v` and confirm Node.js 20+. If older or missing, tell the user how to upgrade before continuing.
    - Check for Playwright and Chromium (in the project's `node_modules`, `.design/kit/node_modules`, or `NODE_PATH`).
    - Check `ffmpeg -version` (optional — only needed to turn reference recordings into contact sheets in **moodboard**).

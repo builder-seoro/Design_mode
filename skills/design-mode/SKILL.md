@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 A sequential design pipeline for coding agents, inspired by Y Combinator's Design Review episode *"YC's Head of Design Shows You How To Design With AI"* (unofficial community project; not affiliated with Y Combinator).
 
-Once started, this skill owns the run: it advances one stage at a time and pulls in every bundled skill and principle on demand from `../<name>/SKILL.md`.
+Once started, this skill owns the run: it advances one stage at a time and pulls in every bundled skill and principle on demand from `<pack>/skills/<name>/SKILL.md` (where `<pack>` is `../..` from a full clone, or `~/.design-mode` / `~/Design_mode`; if only this standalone skill is loaded and `<pack>` is not on disk yet, clone `https://github.com/builder-seoro/Design_mode.git` into `~/.design-mode` with `--single-branch --depth 1` first).
 
 ## Harness compatibility
 
