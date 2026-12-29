@@ -10,7 +10,7 @@
 
 **Gate: auto.** Mark the stage `done` in `.design/state.json` once the exit artifact exists and passes the skill's own checks. Merging to the default branch or deploying still waits for the owner's yes (see the **ground-check** skill); a delegation does not cover it.
 
-**If delegated:** when `delegation` covers the run, a `required` asset still missing does not stop the stage: record it in the stage's `note` as a delegated decision with the swap list, finish `.design/release.md`, and leave the merge or deploy to the owner (the **design-mode** skill, Gates › delegated).
+**If delegated:** when `delegation` covers the run, a `required` asset still missing does not stop the stage: record it in the stage's `note` as a delegated decision with the swap list, finish `.design/release.md`, and leave the merge or deploy to the owner (see `../references/gates-and-rules.md` in the **design-mode** skill).
 
 **Reply:** what the artifact contains, each decision you made and why, and what you need from the user, if anything.
 

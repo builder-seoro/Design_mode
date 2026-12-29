@@ -1,4 +1,4 @@
-# 서로 UI
+# Design mode UI
 
 One docs page (`index.html`) for the parts design-mode makes itself. Today: Components › Scroll, Motion › Section Pager and Reveal.
 

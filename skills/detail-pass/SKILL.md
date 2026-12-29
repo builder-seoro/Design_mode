@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Detail pass
 
-Executes one fast, root-cause fix cycle when the owner spots an issue during review (stages 05, 06, 09, 12, or post-release). One reported spot = one pass; multiple spots in one message run in order and report together. Supporting session evidence lives in `references/evidence.md`.
+Executes one fast, root-cause fix cycle when the owner spots an issue during review (stages 05, 06, 09, 12, or post-release). One reported spot = one pass; multiple spots in one message run in order and report together.
 
 ## Inputs
 
