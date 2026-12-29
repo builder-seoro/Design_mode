@@ -1,6 +1,8 @@
 // Runs the whole check suite on a set of pages in one go and prints only what fails.
 //   node check-all.js [--quick [--motion]] [--production] [--out DIR] [--map content-map.md] [--homes a.html,b.html]
-//                     [--not-site a.html,b.html] [--no-rerun] [--allow-unbuilt] [--jobs N] <pages…>
+//                     [--not-site a.html,b.html] [--no-rerun] [--allow-unbuilt] [--jobs N] [--quiet] <pages…>
+// --quiet        suppress per-run progress lines on stderr.
+// Each completed run appends immediately to DIR/<script>.txt so a timeout or SIGINT/SIGTERM never loses finished checks.
 // --allow-unbuilt passed to interactions.js: links marked data-unbuilt (routes a diverge variation leaves for converge)
 //                print UNBUILT instead of BROKEN. Diverge only; refused with --production.
 // Scripts: layout, stray-lines, interactions, contrast, content (when a content map is found: --map, else
@@ -45,14 +47,14 @@ const HERE = __dirname;
 const args = process.argv.slice(2);
 const opt = (name) => { const i = args.indexOf(name); return i >= 0 ? args.splice(i, 2)[1] : undefined };
 const flag = (name) => { const i = args.indexOf(name); return i >= 0 ? (args.splice(i, 1), true) : false };
-const quick = flag("--quick"), production = flag("--production"), noRerun = flag("--no-rerun"), motion = flag("--motion"), allowUnbuilt = flag("--allow-unbuilt");
+const quick = flag("--quick"), production = flag("--production"), noRerun = flag("--no-rerun"), motion = flag("--motion"), allowUnbuilt = flag("--allow-unbuilt"), quiet = flag("--quiet");
 if (allowUnbuilt && production) { console.error("--allow-unbuilt is for diverge variations, not a --production build"); process.exit(2) }
 const outDir = path.resolve(opt("--out") || fs.mkdtempSync(path.join(os.tmpdir(), "check-all-")));
 const jobsN = Number(opt("--jobs")) || Math.max(4, Math.min(12, os.cpus().length * 2)); // most of a run is waiting for the page, not computing;
 let mapFile = opt("--map");
 const homesArg = opt("--homes"), notSiteArg = opt("--not-site");
 const pages = args;
-if (!pages.length) { console.error("usage: node check-all.js [--quick [--motion]] [--production] [--out DIR] [--map content-map.md] [--homes a.html,b.html] [--not-site a.html,b.html] [--no-rerun] [--allow-unbuilt] [--jobs N] <pages…>"); process.exit(2) }
+if (!pages.length) { console.error("usage: node check-all.js [--quick [--motion]] [--production] [--out DIR] [--map content-map.md] [--homes a.html,b.html] [--not-site a.html,b.html] [--no-rerun] [--allow-unbuilt] [--jobs N] [--quiet] <pages…>"); process.exit(2) }
 const WIDTHS = quick ? [720, 390] : null;
 
 if (!mapFile) {
@@ -129,16 +131,27 @@ jobs.sort((a, b) => b.s.cost - a.s.cost);
 (async () => {
   const t0 = Date.now();
   fs.mkdirSync(outDir, { recursive: true });
+  for (const s of SCRIPTS) fs.writeFileSync(path.join(outDir, `${s.name}.txt`), "");
   const server = await chromium.launchServer(OPTIONS());
   const env = { ...process.env, PW_ENDPOINT: server.wsEndpoint(), ...(WIDTHS ? { WIDTHS: WIDTHS.join(",") } : {}) };
+  const active = new Set();
+  const formatRaw = (s, p, r, second) =>
+    `\n# ${s.name} ${p}${second ? " second run" : ""} (exit ${r.signal || r.code})\n${r.out}${r.err ? "\n[stderr]\n" + r.err : ""}`;
   const run = ({ s, p, w, first }) => new Promise((resolve) => {
     const pre = typeof s.pre === "function" ? s.pre(p) : s.pre || [];
     const child = spawn(process.execPath, [s.file, ...pre, p, ...(s.post || [])], { env: { ...env, ...(w ? { WIDTHS: String(w) } : {}), ...(first === false ? { LINKS_ELSEWHERE: "1" } : {}) }, stdio: ["ignore", "pipe", "pipe"] });
+    active.add(child);
     const t1 = Date.now(); let out = "", err = "";
     child.stdout.on("data", (d) => (out += d));
     child.stderr.on("data", (d) => (err += d));
     const timer = setTimeout(() => child.kill("SIGKILL"), 10 * 60 * 1000);
-    child.on("close", (code, signal) => { clearTimeout(timer); times.push([Date.now() - t1, `${s.name}${w ? " @" + w : ""}`]); resolve({ out, err, code, signal }) });
+    child.on("close", (code, signal) => {
+      clearTimeout(timer);
+      active.delete(child);
+      const ms = Date.now() - t1;
+      times.push([ms, `${s.name}${w ? " @" + w : ""}`]);
+      resolve({ out, err, code, signal, ms });
+    });
   });
   const times = [], results = new Map();
   // failing lines of one run (width-tagged), and whether the run itself failed (crash, kill, odd exit)
@@ -164,25 +177,48 @@ jobs.sort((a, b) => b.s.cost - a.s.cost);
   // goes to the back of the queue, where the load is falling: a failure caused by a busy machine does not come back.
   const TIMED = /^(environments|interactions|scrollers|flick)\b|: COVERED /;
   const reruns = new Map(), queue = jobs.map((j) => ({ j }));
-  let busy = 0;
+  let busy = 0, done = 0, totalScheduled = jobs.length, stopping = false;
+  const onStop = async (sig) => {
+    if (stopping) return;
+    stopping = true;
+    for (const c of active) { try { c.kill("SIGTERM") } catch {} }
+    if (!quiet) process.stderr.write(`\n[check-all] interrupted (${sig}) after ${done}/${totalScheduled} runs; completed raw outputs preserved in ${outDir}\n`);
+    try { await server.close() } catch {}
+    process.exit(130);
+  };
+  process.on("SIGINT", () => onStop("SIGINT"));
+  process.on("SIGTERM", () => onStop("SIGTERM"));
+
+  if (!quiet) process.stderr.write(`[check-all] starting ${jobs.length} runs (${pages.length} pages, ${jobsN} workers) → ${outDir}\n`);
   await Promise.all(Array.from({ length: Math.min(jobsN, jobs.length) }, async () => {
-    while (queue.length || busy) {
+    while (!stopping && (queue.length || busy)) {
       const q = queue.shift();
       if (!q) { await new Promise((r) => setTimeout(r, 100)); continue } // a run still going may send one back
       busy++;
       const r = await run(q.j);
+      // Append raw output immediately so a timeout or signal never loses finished checks.
+      fs.appendFileSync(path.join(outDir, `${q.j.s.name}.txt`), formatRaw(q.j.s, q.j.p, r, !!q.again));
+      const f = read(q.j.s, r);
+      done++;
       if (q.again) reruns.set(q.j, r);
       else {
         results.set(q.j, r);
-        const f = read(q.j.s, r);
-        if (!noRerun && (f.crashed || f.lines.some((l) => TIMED.test(l)))) queue.push({ j: q.j, again: true });
+        if (!noRerun && (f.crashed || f.lines.some((l) => TIMED.test(l)))) {
+          queue.push({ j: q.j, again: true });
+          totalScheduled++;
+        }
+      }
+      if (!quiet) {
+        const label = `${q.j.s.name}${q.j.w ? " @" + q.j.w : ""}${q.again ? " (rerun)" : ""}`;
+        const status = f.crashed ? "ERROR" : f.lines.length ? `${f.lines.length} fail` : "ok";
+        process.stderr.write(`[${done}/${totalScheduled}] ${label} ${q.j.p} (${Math.round(r.ms / 1000)}s) ${status}\n`);
       }
       busy--;
     }
   }));
   await server.close();
 
-  // raw output, one file per script, pages in the order given
+  // rewrite raw output cleanly in deterministic page/width order now that all jobs completed
   const fails = new Map([...new Set([...pages, ...homes])].map((p) => [p, []])), counts = {};
   const flakes = new Map([...fails.keys()].map((p) => [p, []]));
   for (const s of SCRIPTS) {
@@ -191,8 +227,8 @@ jobs.sort((a, b) => b.s.cost - a.s.cost);
     const pagesHit = new Set();
     for (const job of jobs.filter((j) => j.s === s).sort((a, b) => order.indexOf(a) - order.indexOf(b))) {
       const p = job.p, r = results.get(job), r2 = reruns.get(job);
-      raw += `\n# ${s.name} ${p} (exit ${r.signal || r.code})\n${r.out}${r.err ? "\n[stderr]\n" + r.err : ""}`;
-      if (r2) raw += `\n# ${s.name} ${p} second run (exit ${r2.signal || r2.code})\n${r2.out}${r2.err ? "\n[stderr]\n" + r2.err : ""}`;
+      raw += formatRaw(s, p, r, false);
+      if (r2) raw += formatRaw(s, p, r2, true);
       const a = read(s, r), b = r2 ? read(s, r2) : null;
       // FLAKY only when the second run passed cleanly; otherwise both runs' failing lines count, one per key
       const clean = (x, rr) => !x.crashed && !x.lines.length && rr.code === 0 && !rr.signal;

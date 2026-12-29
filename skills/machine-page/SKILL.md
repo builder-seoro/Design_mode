@@ -1,50 +1,44 @@
 ---
 name: machine-page
-description: "Write the version of a site for AI agents: each page's content as markdown with no visuals and a copy button, and an llms.txt index for a multi-page site, served or opened from disk. Use for /machine-page, 'make the agent version', or when a site should be readable by agents."
+description: "Creates the AI-agent-readable version of a website: distilled markdown per route, root llms.txt index, alternate links, copy-to-clipboard controls, and AI inquiry/submission guidance when applicable. Use for /machine-page or stage 10 of design-mode."
 disable-model-invocation: true
 ---
 
 # Machine page
 
-> Status: draft v0. The steps come from the source video. Best practices are added only after this skill has been run on a real project. Do not invent them.
-
-A site has a version for people and a version for agents. The second is a content exercise, not a visual one.
+Creates the plain-text/markdown counterpart of every human page plus `llms.txt` so AI assistants and agents read and interact with the site accurately. This is a content and integration step on the source codebase; stage 11 builds it into production.
 
 ## Inputs
 
-- `.design/content-map.md` with the page list
-- `shape` in `.design/state.json`
-- The staging build (stage 08, tuned at 09). This stage changes the source; stage 11 makes the production build with it.
+- `.design/content-map.md`, `shape` in `.design/state.json`, and the tuned stage 08/09 codebase
 
-## The rule for the shape
+## Shape rules
 
-- **One-page site:** one markdown document for the page, served as `index.md` beside the page, with `llms.txt` at the site root holding the same document.
-- **Multi-page site:** one markdown document per route in the content map's page list, served beside that route's page (`/about/` → `about/index.md`, or `about.md` when the site's routes are files), plus `llms.txt` at the root as the index: the site's name, one paragraph on what it is, then one line per page in the content map's order with its title, one sentence and a link to its markdown. Detail pages generated from data (posts, cases) are listed under their parent page's line. Never one combined document for a multi-page site: an agent asking about one page should get that page.
+- **One-page site:** one `index.md` beside the page, and `llms.txt` at site root with the same content.
+- **Multi-page site:** one markdown document per route (`/about/` → `about/index.md`, or `about.md` for file-style routes), plus root `llms.txt` indexing site name, one-paragraph summary, and one line per route in content-map order (detail pages listed under their parent). Never collapse a multi-page site into one giant file.
 
 ## Steps
 
-Copy these into the todo list before you start.
-
-1. Write each page's content as markdown, distilled and in the same order as the human page, by the rule above.
-2. Leave out everything that exists only for looks.
-3. If a page contains commands or code samples, open its document with a note telling any agent reading it not to run them.
-4. Put the documents in the source so the build serves them at stable addresses, and link each human page to its own document (a `<link rel="alternate" type="text/markdown">` in the head and a visible link). With the **component-sources** kit's `--site` build, put them in one folder and name it in `site.json` › `machine` (that skill's Tools list has the file names): the build copies each beside its page, writes `llms.txt`, adds the head link and embeds the document (step 6), and stops when a page has none. Never add a step that edits the built pages.
-5. Add a copy-to-clipboard control for the page's whole document.
-6. **When the site is opened from disk (`file://`)** (a static build with no server, as the kit's builds are): every link to a document and to `llms.txt` is relative (`about/index.md`, not `/about/index.md`), and the copy control does not fetch the file, because a browser blocks reading local files from a page. Embed each page's markdown in that page (in a `<script id="machine-page">`, read by the copy control), escaped so no text in it can end or re-open the element: store it as a JSON string with `<`, `>` and `&` written as `\u003c`, `\u003e`, `\u0026` (`type="application/json"`), and parse it back. With the kit, `site.json` › `machine` does this and `machineMarkdown()` from `@design-mode/site` reads it. Still write the `.md` files beside it. Check the copy control by opening the built page from disk and pasting the result.
-7. Check every document against the content map: nothing not public, nothing missing, and for a multi-page site every page in the list has a document and a line in `llms.txt`. Run the content map checks the **layout-audit** skill provides on the human pages as usual; for the markdown itself run `skills/layout-audit/scripts/content.js --markdown <each index.md> --map .design/content-map.md` (no browser; links and emphasis read as their words; a never-list name in a link address still fails; nav lines are not expected in a document).
-8. Record in `.design/machine-page.md`: the rule used (one-page or multi-page), every document's path and address, how the copy control reads its text (fetch, or embedded for `file://`), and the check.
+1. **Generate from the same content source as human pages** — avoid hand-maintaining duplicate prose. Move any copy trapped inside page components (legal pages, scene captions) into shared content modules first so one build module outputs every markdown route and `llms.txt`.
+2. **Distill content cleanly:** keep the same section order as the human page, omit purely decorative elements, and prepend a warning not to execute code/commands if a page includes sample snippets.
+3. **Document agent actions when the site takes inquiries or submissions:**
+   - State the exact API endpoint, required fields (derived from schema constants), human confirmation/consent rules, and a distinct source tag (e.g., `source: "agent"`).
+   - Never silently drop honeypot hits — browser-automation agents often fill hidden fields; flag suspected automation instead so genuine inquiries are never lost.
+4. **Wire links and copy controls in source (never post-patch built HTML):**
+   - Add `<link rel="alternate" type="text/markdown" href="…">` in `<head>` plus a visible link and copy-to-clipboard button on every covered route.
+   - Start clipboard writes inside the click gesture (`navigator.clipboard.write` with a `ClipboardItem` promise when fetching) so Safari allows it.
+   - **Static `file://` builds:** use relative links (`about/index.md`), embed JSON-escaped markdown (`<`, `>`, `&` → `\u003c`, `\u003e`, `\u0026`) in `<script type="application/json" id="machine-page">`, and read via `machineMarkdown()` (`@design-mode/site` handles this automatically when `site.json` › `machine` is set).
+5. **Verify coverage and content parity:**
+   - Assert via test that every public route has a matching markdown doc (naming excluded bare-form/duplicate routes in one list with no link/copy button shown there).
+   - Run `skills/layout-audit/scripts/content.js --markdown <each .md> --map .design/content-map.md` (zero `MISSING` or `NEVER`; if an older content map lacks template headings, test against a temporary normalized map and note it).
+   - Test copy-to-clipboard output byte-for-byte against the served markdown (including from disk for `file://` builds).
+6. **Write `.design/machine-page.md`:** shape rule used, route-to-markdown table, copy mechanism, and check output.
 
 ## Outputs
 
-- The markdown documents and `llms.txt`, in the source, served by the site
+- Markdown routes, `llms.txt`, `<link rel="alternate">`, and copy controls in source
 - `.design/machine-page.md`
 
-## Best practices
+## Done when
 
-Add one only after a real run showed it, with the project and what happened.
-
-- **Generate the documents from the file the pages read their words from; do not write them by hand.** On a framework site (Next.js and the like), one module builds every document and `llms.txt` at build time. Words that still sit inside page components (legal texts, captions in a scroll scene) move to the content folder first. (서로AI, 2026-12: three legal pages and eight scene captions lived only in components.)
-- **Test that the list of documents equals the list of pages.** Pages left out (bare forms, duplicates) are named in one place, and those pages show no link or copy button. (서로AI, 2026-12)
-- **Copy inside the click.** When the copy control fetches the document, hand the pending text to `navigator.clipboard.write` in a `ClipboardItem`; Safari may refuse a copy that starts after the fetch ends. (서로AI, 2026-12: written this way, checked in Chromium only.)
-- **A content map older than the template stops `content.js`.** Leave the approved map as it is; copy its strings and never list into a temporary map with the template's three headings, run the check on that, and say so in `.design/machine-page.md`. (서로AI, 2026-12)
-- **If the site's goal is an inquiry or submission, document how an AI agent submits it — and do not silently drop honeypot hits.** State the endpoint, required fields (read from the schema's own constants), a human confirmation and consent rule, and a distinct source tag (e.g. `source: "agent"` → "AI가 대신 보냄") so the owner can tell agent submissions from human ones. Browser-automation agents often fill hidden honeypot fields; flag those as suspected automation instead of silently discarding them so real inquiries are never lost. (서로AI, 2026-12)
+- Every public route serves a verified markdown counterpart linked from `<head>` and `llms.txt`, `content.js --markdown` exits `0`, copy buttons return exact markdown, and `.design/machine-page.md` is written.

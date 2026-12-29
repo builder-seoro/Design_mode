@@ -1,63 +1,49 @@
 ---
 name: soul
-description: "Collect everything known about a project into one soul.md that every later design decision reads from, then interview the user to fill what the sources leave out. Use for /soul, 'build the soul file', or at the start of a design project."
+description: "Collects all raw project sources into .design/raw/ and .design/soul.md verbatim, seeds .design/owner-words.md, interviews the owner via grill to resolve gaps and contradictions, runs the logo audit, and produces the single source of project truth. Use for /soul or stage 01 of design-mode."
 disable-model-invocation: true
 ---
 
 # Soul
 
-> Status: draft v0. The steps come from the source video, with an interview step added. Best practices below come from one real run (seoro-company-site, 2026-12). Add more only from a real run.
-
-One file that holds as much context as you can get. It is the source of truth for the project, and every later stage is only as good as this file. Apply the **principle-dump-dont-summarize** skill throughout.
-
-It is built in two passes. First everything that already exists is collected unchanged. Then the user is interviewed about what the sources do not say.
+Builds `.design/soul.md`, the single ground-truth record every later stage reads. Apply **principle-dump-dont-summarize** throughout: preserve raw material verbatim rather than paraphrasing it away.
 
 ## Inputs
 
-- Whatever the user can point to: meeting recordings or transcripts, plans, decks, notes, a manifesto, existing pages, chat threads.
-- The user, for the interview.
+- All available project material (notes, decks, transcripts, docs, existing site, repo, media files)
+- The owner, for the structured interview
 
 ## Steps
 
-Copy these into the todo list before you start.
+### Pass 1 — Collect raw context
 
-**Pass 1: collect**
+1. Ask the owner once in one concise list for all available sources — including non-obvious context (meeting notes, chat threads, pitch decks) and real media files the site may display (product screens, photos, videos, logos).
+2. Copy every supplied file unchanged into `.design/raw/`.
+3. Inspect what you can read directly: existing website, repository, docs, and prior recorded decisions.
+4. Initialize `.design/soul.md` from `references/soul-template.md`:
+   - Add one verbatim or near-verbatim section per source (do not merge or polish away wording).
+   - Fill **Supplied files** (path, kind, pixel dimensions or duration) for every real client media asset.
+   - Create `.design/owner-words.md` (copy unchanged if already provided; otherwise seed with every line the owner wrote or spoke, quoted verbatim by topic in chronological order with date/source tags).
 
-1. Ask the user for every source they have. Ask once, in one list, and include sources they may not think of as design input, and the files the pages will show (product screens, photos, video).
-2. Put each source under `.design/raw/` unchanged.
-3. Look up what you can find yourself: the existing site, the repository, earlier decisions written down in the project.
-4. Start `.design/soul.md` from `references/soul-template.md`. Add one section per source, verbatim or near-verbatim, with the source named. Do not merge sources and do not tidy the wording. Fill its **Supplied files** table: every file the owner supplied that could appear on a page (screens, photos, videos, logos, art, documents), with path, kind and pixel size or length. The content map marks these `have`; the pack never makes such files itself. Create `.design/owner-words.md` too. If the owner supplied one (a file of their words from earlier runs), copy it unchanged and add to it; otherwise seed it from the supplied files: every line the owner said or wrote, quoted exactly, grouped by topic, each with its date and source (or its place in the source when undated). Add the interview's answers to it in step 7.
+### Pass 2 — Interview gaps & contradictions
 
-**Pass 2: interview**
+5. Compare collected sources against `references/territory.md`, sorting topics into: answered, contradicted, and unanswered.
+6. Run the **grill** skill on contradicted and unanswered items (recorded verbatim to `.design/raw/interview.md`). Clarify any ambiguous metric or statistic before it can reach a page.
+7. Append the verbatim interview to `.design/soul.md` and copy each answer into `.design/owner-words.md` under its topic with the date.
+8. Maintain the **Decisions** table: every point where the owner overrides a source or reverses an earlier decision (naming the earlier row and any exception scope). Keep adding to this table whenever new decisions arrive later in the run.
 
-5. Walk the territory in `references/territory.md` against what the sources say. For each area, sort what you find into three lists: answered by a source, contradicted between sources, and not answered.
-6. Run the **grill** skill on the second and third lists. Scope: this project, recorded to `.design/raw/interview.md`.
-7. Add the interview to `.design/soul.md` as its own section, in the user's exact words, one entry per question, and add each answer to `.design/owner-words.md` under its topic with the date.
-8. Write the Decisions section: every point where the user's answer overrides a source, with the date, what the source said, and what holds now.
+### Close
 
-**Close**
-
-9. Mark every statement's origin with the tags in the template: a source, the user's own words, or your inference. An inference is never written as a fact.
-10. Write the index at the top: what the project is, who it is for, and which section answers which question.
-11. List what is still open. An honest gap is better than a filled one.
-12. Mark private material. Flag personal data, contract terms, and anything a third party said in confidence, so later stages can keep it out.
-13. Run the **logo** skill. It finds out whether the project has a mark, decides with the user whether it needs one, and makes it if so. Its outcome goes into the Decisions section and the brand line like any other answer.
-14. Ask the user whether `.design/soul.md` and `.design/raw/` belong in version control. Default to ignoring `.design/raw/`.
-15. Read the index and the open list back to the user and ask them to confirm the file describes their project.
+9. Tag provenance on every statement (source, owner's words, or inference — never state inference as fact).
+10. Write the top index (what the project is, who it serves, where each topic lives), list open gaps honestly, and flag private/confidential material (personal data, contract terms, NDA info) so later stages keep it off public pages.
+11. Run the **logo** skill and record its decision + `## Brand line` in `.design/soul.md`.
+12. Ask whether `.design/soul.md` and `.design/raw/` belong in git (default: gitignore `.design/raw/`).
+13. Read the index and open list back to the owner for confirmation at the stage 01 gate.
 
 ## Outputs
 
-- `.design/soul.md`
-- `.design/raw/` with the untouched sources
-- **Supplied files** in `.design/soul.md`: the owner's files that could appear on a page, with path, kind and size
-- `.design/raw/interview.md` with every interview round, verbatim
-- `.design/owner-words.md`: every line the owner said or wrote, quoted exactly, by topic, with date and source
-- `.design/logo/kit/`, when the logo skill made or completed one
+- `.design/soul.md` (with **Supplied files**, **Decisions**, and **Brand line**), `.design/raw/`, `.design/raw/interview.md`, `.design/owner-words.md`, and `.design/logo/kit/` (if created/completed)
 
-## Best practices
+## Done when
 
-Each of these comes from the run named beside it.
-
-- **Keep writing Decisions after the gate.** seoro-company-site: the soul file was approved on day two, and thirteen more decisions (business model, who the site speaks to, prices, what a free diagnosis is, what happens to customer data) arrived during convergence. Each went into the Decisions table the day it was said, with the user's words. Without that the later stages would have had only a chat log.
-- **A decision that reverses an earlier one names it.** seoro-company-site: "terms are never defined on the page", "no comparison with other developers" and "the representative's name is not shown" were each reversed later, in one place and for one reason. The row says what held before and where the exception applies, so the old rule still governs everywhere else.
-- **Ask what a number means before it reaches a page.** seoro-company-site: a survey figure was written three ways across the sources (share satisfied, rise in satisfaction). The agent flagged the difference twice; the owner fixed the wording once and it was recorded as fixed. Later stages stopped reopening it.
+- All raw sources are preserved verbatim, contradictions/gaps are grilled or explicitly listed open, private data is flagged, the logo decision is recorded, and the owner confirms `.design/soul.md` at the stage 01 gate.

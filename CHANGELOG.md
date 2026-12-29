@@ -1,13 +1,26 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 — 2026-12-29
 
-- Stage 11 checks tightened from a real run on `seoro-company-site`: `params-literals.js` skips universal `opacity` 0/1 states and stops matching parenthesized expressions (`opacity=(1-t)`); `flick.js` scales wheel steps and flick count to tall plain-scrolling pages and caps internal concurrency under `check-all.js` (avoiding 10-minute SwiftShader timeouts on WebGL hero pages); `content.js --markdown` resolves file-style `.md` routes (`/crm.md` → `/crm`).
-- `machine-page` best practices from a run on a Next.js site: build the documents from the pages' own words, test documents against pages, copy inside the click, what to do with an older content map, and documenting AI-submitted inquiries with human confirmation/consent rules and flagged (not dropped) honeypot hits.
-- The tuning panel no longer misses what a part can do. `tuning-panel/scripts/part-knobs.mjs` reads a part's source and lists every option as a slider, switch, colour or choice (kinds of motion included) in `.design/knobs/<Part>.json`; the panel is built from that file, and the stage is refused while an option is neither on the panel nor left out for a written reason. `check-panel.mjs --knobs` confirms they are all on the running panel.
-- The tuning panel works on sites not built with the kit: `kit/tune-standalone.mjs` builds the same panel as one script, and the tuning-panel skill now requires it instead of a redrawn one. `tuning-panel/scripts/check-panel.mjs` enforces it: it refuses a tuning copy with any other panel or a broken one, and a production build that still carries the panel.
-- The page checks run several times faster (one page: more than 3 min 50 s to about 50 seconds) with the same findings: widths side by side, waits that end when the page stands still, re-runs only where timing matters. `--quick` leaves out the scroll check; add `--motion` to include it. Scroll faults other than a wrong landing (stuck, slow, miscounted) are now listed instead of showing as a script error.
-- The entry skill is `design-mode` (`skills/design-mode/`, command `/design-mode`). The pack keeps one name, Design mode.
+First full end-to-end production release across all 12 stages (01–12), plus a harness and skill refactoring modeled on Anthropic Agent Skills best practices, OpenAI Codex skills spec, `pstack`, `gstack`, and `mattpocock/skills`.
+
+**Onboarding & multi-harness polish**
+- Added `/setup-design-mode` (first-time Node 20+, Playwright/Chromium, language, and project config check — the sole implicitly triggerable onboarding skill) and `/design-help` (standalone skill router and troubleshooting guide).
+- Added Codex `agents/openai.yaml` (`policy.allow_implicit_invocation: false`) to all 33 explicit-only skills so Claude Code, Cursor, Antigravity, and Codex all keep unrelated sessions clean while `/design-mode` orchestrates the full pipeline once started.
+- Added a **Harness compatibility** table to `skills/design-mode/SKILL.md` and updated `README.md`, `README.ko.md`, `AGENTS.md`, and `llms.txt` for Claude Code, Codex, Cursor, Antigravity, and `npx skills`.
+- Cleaned `owner/taste.md` to universal cross-project defaults (replacing project-specific `owner/projects/seoro.md` with `owner/projects/README.md`) and changed owner-facing language defaults to match the user's conversation language.
+
+**Skill refactoring (progressive disclosure & validator guardrails)**
+- Refactored all 32 existing skills (plus 2 new skills = 34 total): reduced total `SKILL.md` size by 57% (274 KB → 117 KB; `component-sources` 46.7 KB → 5.4 KB) by moving CLI references and detailed real-run histories into 1-level-deep `references/` files while preserving every battle-tested rule and adding explicit `Done when` criteria.
+- Upgraded `scripts/validate.mjs` to enforce `SKILL.md` line/byte budgets (<= 500 lines, <= 12 KB), description length (<= 1,024 chars), `agents/openai.yaml` parity, local `references/` link existence, and `marketplace.json` version parity.
+
+**Checks & real-run fixes (stages 09–12)**
+- `check-all.js` now streams live progress to `stderr` (`--quiet` to suppress), appends raw per-script logs incrementally to `--out` as each job finishes, and cleanly closes the browser on `SIGINT`/`SIGTERM` so timeouts never discard completed check output.
+- Stage 11 checks tightened from a full 12-stage run on `seoro-company-site`: `params-literals.js` skips universal `opacity` 0/1 states and stops matching parenthesized expressions (`opacity=(1-t)`); `flick.js` scales wheel steps and flick count to tall plain-scrolling pages and caps internal concurrency under `check-all.js` (avoiding 10-minute SwiftShader timeouts on WebGL hero pages); `content.js --markdown` resolves file-style `.md` routes (`/crm.md` → `/crm`).
+- `machine-page` best practices from a Next.js production run: generate markdown from shared content modules, test route-to-doc parity, copy inside the click gesture, handle older content maps, and document AI-submitted inquiries with human confirmation/consent rules and flagged (not silently dropped) honeypot hits.
+- `tuning-panel/scripts/part-knobs.mjs` extracts all component options (including motion kinds) into `.design/knobs/<Part>.json`; `kit/tune-standalone.mjs` bundles the pack's tuning panel for non-kit sites; `check-panel.mjs --knobs` and `--production` verify panel completeness and production stripping.
+- Page checks run several times faster (parallel widths, frame-settled waits, targeted reruns for timing-sensitive checks).
+- The entry skill is `design-mode` (`skills/design-mode/`, command `/design-mode`).
 
 ## 0.1.0 — 2026-12-16
 

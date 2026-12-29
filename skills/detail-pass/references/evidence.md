@@ -2,7 +2,7 @@
 
 The owner's own words from the seoro-company-site sessions (2026-12-05 to 2026-12-14), quoted exactly as typed, with the transcript's time (UTC). Taken from the two session transcripts with a streaming script that keeps only what the owner typed and, for each message, the first line of the reply just before it ("before" below, paraphrased). 478 owner messages in all; 57 carried a screenshot, almost all of them detail reports.
 
-This file is evidence for the process in `../SKILL.md`. It is not a taste list: what the owner likes lives in `owner/taste.md` and `owner/projects/seoro.md`.
+This file is evidence for the process in `../SKILL.md`. It is not a taste list: what the owner likes lives in `owner/taste.md` and `owner/projects/<project>.md`.
 
 ## How they look
 

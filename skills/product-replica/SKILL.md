@@ -1,42 +1,32 @@
 ---
 name: product-replica
-description: "Show a software product inside a page as a faithful, moving replica of its own screens, without exposing anything real. Use for /product-replica, or when a site must show what a product looks like and screenshots are not enough or not allowed."
+description: "Rebuilds 2 to 3 key screens of a software product in crisp markup using real layout/styles and safe synthetic data so the site can showcase the product without exposing customer records or third-party device marks. Use for /product-replica when screenshots are insufficient or disallowed."
 disable-model-invocation: true
 ---
 
 # Product replica
 
-> Status: v0, written after one real run (seoro-company-site, 2026-12). Not in the video. Apply the **principle-real-content** skill, with one exception stated below: the data inside the replica is made up on purpose.
-
-A replica is the product's screens rebuilt in markup: the real layout, type and colours, with invented records. It can be scrolled through as a scene, it stays sharp at any size, and it shows no customer's data.
+Rebuilds a product's actual screens in HTML/CSS/SVG so they stay crisp at any size, animate cleanly with scroll, and never expose real customer data. Applies **principle-real-content** with one explicit exception: data inside the replica is intentionally synthetic.
 
 ## Inputs
 
-- The product itself, running, or its source: the real screens to copy. With neither, do not invent the screens: leave an `AssetSlot` and list the screens as missing in `.design/assets.md`.
-- From the soul file: what must not be shown (client names, client screens, operating figures).
+- Running product or its actual UI source code (with neither, never invent screens — place an `<AssetSlot>` and mark missing in `.design/assets.md`)
+- `.design/soul.md` and `.design/content-map.md` (confidential items that must never appear)
 
 ## Steps
 
-Copy these into the todo list before you start.
-
-1. Choose the two or three screens that show what the product is for. Not a tour.
-2. Rebuild each from the product's own markup and styles. Keep its real colours inside the replica and out of the site's palette.
-3. Replace every record with invented data: company names that belong to nobody, plausible figures, dates near today. Check each invented company name against real ones.
-4. Leave out anything that is another company's mark: device logos, browser marks, app icons. A plain frame is enough.
-5. If an integration is shown working, ask the user whether it works today. If it does not, either leave it out or get their decision, recorded, that it will before launch.
-6. Give the replica one closing line and one action. A replica that ends on a feature list reads as a finished product for sale; say what the visitor can do with you.
-7. Keep the replica's demo data with the replica. It is part of the picture, not copy the site says.
-8. Run the **scroll-scene** skill if the replica moves with scroll.
+1. **Select 2–3 representative screens** that communicate what the product does (not an exhaustive tour).
+2. **Rebuild from the product's real markup and styles**, scoping product colours inside the replica so they do not pollute the site palette.
+3. **Replace all records with verified fictional data:** invented company names checked not to collide with real companies, realistic figures, and current-era dates. Keep demo data colocated with the replica, separate from site copy.
+4. **Strip third-party marks:** omit laptop/device logos, OS/browser brand marks, and unowned app icons; use clean neutral frames.
+5. **Verify shown integrations:** any integration depicted as working is a product promise — confirm with the owner that it works today or has a recorded launch commitment before keeping it.
+6. **Close with an invitation, not a feature list:** end the replica section with one closing line and CTA showing what the visitor can build or do with the team.
+7. **Add scroll choreography (if animated):** run the **scroll-scene** skill.
 
 ## Outputs
 
-- The replica, with a note of which screens it copies and which data is invented
+- Interactive/static product replica component + note listing source screens replicated and synthetic data used
 
-## Best practices
+## Done when
 
-Each of these comes from the run named beside it.
-
-- **Invented names are checked, not assumed.** seoro-company-site: seed data copied from the product carried real company names. They were replaced with fictional ones before the first preview.
-- **No device maker's logo on the frame.** seoro-company-site: a laptop frame was drawn without the maker's mark, and the mock menu bar without it too. The site's rules list this.
-- **An integration on screen is a promise.** seoro-company-site: the product's own notes said its tax and bank integrations were demonstrations. The owner decided they would be real before launch; that decision, not the picture, is what allowed them to stay.
-- **End on what can be done together.** seoro-company-site: the owner said the pages read like finished products for sale. The closing line became an invitation to add features that fit the visitor's own work.
+- Replica faithfully reflects real product screens with zero customer data or third-party device marks, all shown integrations are owner-verified, and the section ends with a clear visitor action.

@@ -7,10 +7,12 @@
 
 # Design mode
 
-**코딩 에이전트를 위한 디자인 파이프라인을 스킬로 묶었습니다.** 명령 하나로 시작하면, 날것의 자료에서 검증된 사이트까지 한 단계씩 진행합니다.
+**코딩 에이전트를 위한 디자인 파이프라인을 오픈 Agent Skills 표준으로 묶었습니다.** 명령 하나로 시작하면, 날것의 자료에서 검증된 배포 사이트까지 한 단계씩 진행합니다.
 
 ```
-Install Design mode: clone https://github.com/builder-seoro/Design_mode into ~/.claude/skills/design-mode, then run /design-mode
+1. Design mode 설치 (Claude Code, Codex, Cursor, Antigravity — 아래 설치 섹션 참고)
+2. 처음 한 번 /setup-design-mode 로 Node 20+와 Playwright 환경 확인
+3. /design-mode 로 사이트 작업 시작·재개 (무엇을 쓸지 헷갈릴 땐 /design-help)
 ```
 
 [Before / After](#before--after) · [12단계](#12단계) · [단계마다 보게 되는 화면](#단계마다-보게-되는-화면) · [설치](#설치) · [스킬](#스킬) · [자주 묻는 질문](#자주-묻는-질문)
@@ -19,7 +21,7 @@ Install Design mode: clone https://github.com/builder-seoro/Design_mode into ~/.
 
 Design mode는 YC 디자인 총괄이 [이 영상](https://youtu.be/VbqaL_eHhKY)에서 보여 주는 작업 방식을 바탕으로 만든 하네스입니다. 자료를 다 모으고, 레퍼런스를 보고, 완성된 시안을 여러 개 만들고, 좋은 부분에 핀을 꽂고, 하나로 합치고, 손으로 다듬는 흐름입니다. Design mode는 이 단계마다 코딩 에이전트가 실행하는 스킬을 두고, 영상에서 다루지 않는 단계(내용 정의, 출시, 검증)를 더했습니다.
 
-프로젝트에 대해 가진 자료를 전부 넘겨 주세요. 인터뷰를 하고, 마음에 드는 레퍼런스를 모아 움직임까지 재고, 페이지의 완성된 시안을 여러 개 만들고, 갤러리에서 좋은 것에 핀을 꽂게 하고, 한 파트를 보드에서 여러 형태로 보여 주고, 실제 사이트를 만들고, 느낌대로 맞출 수 있는 조절 손잡이를 주고, 실제 화면 크기에서 검사합니다. 여섯 군데에서 멈추고 여러분의 승인을 기다립니다. Claude Code, Codex, Cursor 같은 코딩 에이전트에서 동작합니다.
+프로젝트에 대해 가진 자료를 전부 넘겨 주세요. 인터뷰를 하고, 마음에 드는 레퍼런스를 모아 움직임까지 재고, 페이지의 완성된 시안을 여러 개 만들고, 갤러리에서 좋은 것에 핀을 꽂게 하고, 한 파트를 보드에서 여러 형태로 보여 주고, 실제 사이트를 만들고, 느낌대로 맞출 수 있는 조절 손잡이를 주고, 실제 화면 크기에서 검사합니다. 여섯 군데에서 멈추고 여러분의 승인을 기다립니다. Claude Code, Codex, Cursor, Antigravity 같은 코딩 에이전트에서 동작합니다.
 
 **비공식 커뮤니티 프로젝트입니다. Y Combinator가 만들거나 보증하거나 검토하지 않았습니다.**
 
@@ -170,104 +172,124 @@ flowchart TD
 
 ## 설치
 
-코딩 에이전트(Claude Code, Codex, Cursor 등)에 아래 문장을 붙여 넣으세요.
+쓰고 있는 코딩 에이전트에 맞게 설치한 뒤, 처음 한 번 `/setup-design-mode`를 실행하고 `/design-mode`로 시작하세요.
 
-```
-Install Design mode: clone https://github.com/builder-seoro/Design_mode into ~/.claude/skills/design-mode, then run /design-mode
-```
-
-직접 설치할 수도 있습니다.
-
-**Claude Code 플러그인** (전체 묶음):
+**Claude Code 플러그인** (Claude Code 권장):
 
 ```
 /plugin marketplace add builder-seoro/Design_mode
 /plugin install design-mode@design-mode
 ```
 
-**클론** (전체 묶음, 모든 에이전트):
+**Cursor 플러그인:**
+
+저장소를 클론한 뒤 폴더를 플러그인으로 추가하세요(`.cursor-plugin/plugin.json`이 `skills/`를 가리킵니다).
+
+**Antigravity:**
 
 ```sh
-git clone --single-branch --depth 1 https://github.com/builder-seoro/Design_mode.git ~/.claude/skills/design-mode
+agy plugin install https://github.com/builder-seoro/Design_mode
+```
+
+**Codex CLI / Desktop:**
+
+스킬 폴더에 클론한 뒤 `$setup-design-mode`, `$design-mode`로 실행합니다. 수동 호출 전용 스킬마다 `agents/openai.yaml`(`allow_implicit_invocation: false`)이 들어 있어 평소 일반 코딩 세션에는 끼어들지 않습니다.
+
+```sh
+git clone --single-branch --depth 1 https://github.com/builder-seoro/Design_mode.git ~/.agents/skills/design-mode
 ```
 
 <details>
-<summary>Cursor, Codex, ChatGPT, skills CLI</summary>
+<summary>직접 클론, AGENTS.md, npx skills CLI</summary>
 
-**Cursor.** 이 저장소는 Cursor 플러그인입니다(`.cursor-plugin/plugin.json`이 `skills/`를 가리킵니다). 클론한 뒤 폴더를 플러그인으로 추가하세요.
+**직접 클론 (모든 에이전트):**
 
-**Codex, ChatGPT 등 스킬 파일을 읽지 않는 에이전트.** 저장소를 클론하고 에이전트에게 [`AGENTS.md`](AGENTS.md)를 읽게 하세요. 어디서 시작하는지, 실행 중 지켜야 할 규칙이 무엇인지 적혀 있습니다. [`llms.txt`](llms.txt)에는 모든 스킬이 한 줄씩 정리되어 있습니다.
+```sh
+git clone --single-branch --depth 1 https://github.com/builder-seoro/Design_mode.git ~/Design_mode
+```
 
-**[`skills`](https://github.com/vercel-labs/skills) CLI.** `npx skills add builder-seoro/Design_mode`는 `skills/` 아래 폴더를 Claude Code, Codex, Cursor, OpenCode 등에 복사합니다. 다만 일부 단계가 읽는 `owner/`(취향 메모), `library/`, `scripts/`는 빠지므로, 전체 실행에는 플러그인이나 클론을 쓰세요.
+`SKILL.md`를 직접 읽지 않는 에이전트라면 [`AGENTS.md`](AGENTS.md)를 읽게 하세요. [`llms.txt`](llms.txt)에는 모든 스킬이 한 줄씩 정리되어 있습니다.
+
+**[`skills`](https://github.com/vercel-labs/skills) CLI:**
+
+```sh
+npx skills add builder-seoro/Design_mode
+```
+
+`skills/` 아래 폴더를 Claude Code, Codex, Cursor, OpenCode 등에 복사합니다. 다만 `owner/`(기본 취향)와 `library/`(표준 컴포넌트 문서)는 빠지므로 01~12단계 전체 실행에는 플러그인이나 전체 클론을 권장합니다.
 
 </details>
 
 **필요한 것**
 
 - Node.js 20 이상.
-- 검사용 [Playwright](https://playwright.dev)와 Chromium: 무드보드의 움직임 녹화, 갤러리와 보드 스크린샷, `layout-audit`, `scrolling`, `motion`의 플릭 테스트, `verify`에 씁니다. 스크립트는 프로젝트의 `node_modules`, 그다음 `NODE_PATH`에서 찾고, 없으면 멈추고 알려 줍니다. 프로젝트에서 `npm i -D playwright && npx playwright install chromium`이면 충분합니다.
-- ffmpeg(선택): 레퍼런스 녹화를 한 장짜리 프레임 모음으로 바꿉니다(`moodboard/scripts/frames.mjs`).
-- 이 묶음 안에는 아무것도 설치하지 않습니다. 실행에 필요한 패키지는 프로젝트의 `.design/kit/`에 들어갑니다.
+- 검사용 [Playwright](https://playwright.dev)와 Chromium: 무드보드 녹화·측정, 갤러리·보드 캡처, `layout-audit`, `scrolling`, `motion` 플릭 테스트, `verify`에 씁니다. 대상 프로젝트에서 `npm i -D playwright && npx playwright install chromium`으로 설치하거나 기존 경로를 `NODE_PATH`로 지정하세요. `/setup-design-mode`가 자동으로 확인해 줍니다.
+- `ffmpeg`(선택): 레퍼런스 녹화를 프레임 시트로 바꿉니다(`moodboard/scripts/frames.mjs`).
+- 이 팩 안에는 아무 패키지도 설치하지 않습니다. 실행 패키지는 프로젝트의 `.design/kit/`에 들어갑니다.
 
-**업데이트:** `/plugin marketplace update design-mode`, 또는 클론한 폴더에서 `git pull`.
+**업데이트:** `/plugin marketplace update design-mode`, 또는 클론 폴더에서 `git pull`.
 
-**삭제:** `/plugin uninstall design-mode@design-mode`, 또는 클론한 폴더를 지우세요.
+**삭제:** `/plugin uninstall design-mode@design-mode`, 또는 클론 폴더를 지우세요.
 
 ## 스킬
 
-모든 스킬은 따로도 쓸 수 있습니다. 이것부터 써 보세요.
+`/design-mode` 하나로 12단계 전체를 순서대로 진행하거나, 필요한 스킬만 따로 부를 수 있습니다.
 
 | 명령 | 이럴 때 |
 |---|---|
-| `/design-mode` | 디자인 프로젝트 전체를 시작하거나 이어 갈 때. |
+| `/setup-design-mode` | 새 컴퓨터나 새 프로젝트에서 Node, Playwright, 언어·기본값을 한 번 점검할 때. |
+| `/design-mode` | 12단계 웹사이트 디자인 프로젝트 전체를 시작하거나 이어 갈 때. |
+| `/design-help` | 어떤 스킬을 써야 할지 물어보거나, 막힌 실행을 풀고 싶을 때. |
 | `/detail-pass` | 페이지의 한 곳이 보기에, 또는 느낌이 이상할 때. 스크린샷이나 한마디를 보내세요. |
-| `/part-variations` | 한 파트가 자리는 맞는데 모양이 아닐 때. 6~8가지 버전을 나란히 봅니다. |
-| `/moodboard` | 좋아하는 사이트가 있고, 그 패턴과 움직임을 재고 싶을 때. |
-| `/gallery` | 여러 버전을 넘겨 보며 좋은 것에 핀을 꽂고 싶을 때. |
+| `/part-variations` | 한 파트가 자리는 맞는데 모양이 아닐 때. 6~8가지 버전을 나란히 비교합니다. |
+| `/moodboard` | 좋아하는 사이트가 있고, 그 패턴과 움직임을 숫자로 재고 싶을 때. |
+| `/gallery` | 여러 시안을 넘겨 보며 좋은 부분에 핀을 꽂고 싶을 때. |
 
-파이프라인: `design-mode`가 `soul`, `content-map`, `moodboard`, `diverge`, `gallery`, `converge`, `design-md`, `build`, `tuning-panel`, `machine-page`, `verify`를 차례로 실행합니다. 그 곁에 상황이 생기면 불리는 스킬 14개와 짧은 원칙 6개가 있습니다.
+파이프라인: `design-mode`가 `soul`, `content-map`, `moodboard`, `diverge`, `gallery`, `converge`, `design-md`, `build`, `tuning-panel`, `machine-page`, `verify`를 차례로 실행합니다. 그 곁에 보조 스킬 16개(`setup-design-mode`, `design-help` 포함)와 짧은 원칙 6개가 있습니다.
 
 <details>
-<summary>전체 스킬</summary>
+<summary>전체 34개 스킬</summary>
 
 | 스킬 | 이럴 때 |
 |---|---|
-| [design-mode](skills/design-mode/SKILL.md) | 디자인 실행 전체를 단계별로 시작하거나 이어 갈 때. |
+| [setup-design-mode](skills/setup-design-mode/SKILL.md) | 처음 실행 전 Node 20+, Playwright, 언어·프로젝트 기본값을 점검할 때. |
+| [design-mode](skills/design-mode/SKILL.md) | 12단계 디자인 실행 전체를 시작하거나 이어 갈 때. |
+| [design-help](skills/design-help/SKILL.md) | 사용법 질문, 상황별 스킬 추천, 실행 문제 해결이 필요할 때. |
 | [soul](skills/soul/SKILL.md) | 프로젝트에 대해 아는 것을 모두 한 파일에 모을 때. 이후의 모든 결정이 이 파일을 읽습니다. |
-| [grill](skills/grill/SKILL.md) | 프로젝트에 짐작으로 남은 것이 없을 때까지 대표를 인터뷰할 때. |
-| [logo](skills/logo/SKILL.md) | 로고가 있는지 확인하고, 필요하면 함께 만들 때. |
-| [content-map](skills/content-map/SKILL.md) | 사이트가 무엇을 어떤 순서로 말하고, 절대 말하지 않을 것은 무엇인지 정할 때. |
-| [moodboard](skills/moodboard/SKILL.md) | 레퍼런스의 패턴을 읽고 움직임을 잴 때. |
+| [grill](skills/grill/SKILL.md) | 프로젝트에 짐작으로 남은 것이 없을 때까지 한 번에 한 질문씩 인터뷰할 때. |
+| [logo](skills/logo/SKILL.md) | 로고가 있는지 확인하고 상표 검토 후 필요하면 함께 만들 때. |
+| [content-map](skills/content-map/SKILL.md) | 사이트 형태, 무엇을 어떤 순서로 말할지, 절대 말하지 않을 것을 정할 때. |
+| [moodboard](skills/moodboard/SKILL.md) | 레퍼런스의 패턴을 읽고 움직임을 숫자로 잴 때. |
 | [diverge](skills/diverge/SKILL.md) | 같은 실제 내용으로 페이지의 완성된 버전을 여러 개 만들 때. |
-| [gallery](skills/gallery/SKILL.md) | 시안을 넘겨 보며 좋은 것에 핀을 꽂을 때. |
+| [gallery](skills/gallery/SKILL.md) | 시안을 넘겨 보며 좋은 부분에 핀을 꽂을 때. |
 | [converge](skills/converge/SKILL.md) | 핀 중에서 기준을 고르고 나머지의 좋은 점을 접붙일 때. |
-| [part-variations](skills/part-variations/SKILL.md) | 한 파트를 실제 구역 안에서 6~8가지 버전으로 볼 때. |
-| [design-md](skills/design-md/SKILL.md) | 방향이 승인된 뒤 디자인 규칙을 적어 둘 때. |
-| [build](skills/build/SKILL.md) | 승인된 디자인을 실제 코드베이스에, 스테이징과 실제 배포용으로 만들 때. |
-| [tuning-panel](skills/tuning-panel/SKILL.md) | 실시간 조절 장치로 디테일을 느낌대로 맞추고 값을 저장할 때. |
-| [machine-page](skills/machine-page/SKILL.md) | AI 에이전트용 사이트 판과 llms.txt를 쓸 때. |
-| [verify](skills/verify/SKILL.md) | 완성된 사이트를 실제 화면과 크기에서 증거와 함께 검사할 때. |
-| [detail-pass](skills/detail-pass/SKILL.md) | 대표가 짚은 한 곳을 근본부터, 모든 페이지에서 고칠 때. |
-| [component-sources](skills/component-sources/SKILL.md) | 라이선스를 확인한 라이브러리에서 페이지의 역할마다 기성 파트를 고를 때. |
+| [part-variations](skills/part-variations/SKILL.md) | 한 파트를 실제 구역 안에서 6~8가지 버전으로 비교할 때. |
+| [design-md](skills/design-md/SKILL.md) | 방향이 승인된 뒤 `DESIGN.md`와 `.design/params.json`을 고정할 때. |
+| [build](skills/build/SKILL.md) | 승인된 디자인을 실제 코드베이스에 스테이징과 배포용으로 만들 때. |
+| [tuning-panel](skills/tuning-panel/SKILL.md) | 실시간 조절 장치로 디테일을 느낌대로 맞추고 `params.json`에 저장할 때. |
+| [machine-page](skills/machine-page/SKILL.md) | AI 에이전트용 마크다운 판과 `llms.txt`, 복사 버튼을 붙일 때. |
+| [verify](skills/verify/SKILL.md) | 완성된 배포 빌드를 실제 화면 크기에서 증거와 함께 검사할 때. |
+| [detail-pass](skills/detail-pass/SKILL.md) | 짚은 한 곳을 재현하고 근본부터 모든 페이지에서 고칠 때. |
+| [component-sources](skills/component-sources/SKILL.md) | 라이선스를 확인한 라이브러리에서 역할마다 기성 파트를 고를 때. |
 | [motion](skills/motion/SKILL.md) | 사이트에 하나의 움직임 기준(속도, 곡선, 구역 전환, 나타나기)을 줄 때. |
-| [scrolling](skills/scrolling/SKILL.md) | 사이트에 하나의 스크롤 기준과 하나의 Scroll 컴포넌트를 줄 때. |
-| [scroll-scene](skills/scroll-scene/SKILL.md) | 스크롤 위치에 따라 움직이는 구역을 만들 때. |
-| [product-replica](skills/product-replica/SKILL.md) | 실제 정보는 드러내지 않고 제품 화면을 움직이는 복제본으로 보여 줄 때. |
-| [blog-post](skills/blog-post/SKILL.md) | 조사한 글을 쓰고, 대표가 승인한 뒤에만 공개할 때. |
-| [layout-audit](skills/layout-audit/SKILL.md) | 깨진 줄, 화면 밖 상자, 겹침을 눈이 아니라 스크립트로 찾을 때. |
-| [ground-check](skills/ground-check/SKILL.md) | 만들기 전에 프로젝트의 실제 상태(브랜치, 배포, 데이터)를 확인할 때. |
-| [page-sessions](skills/page-sessions/SKILL.md) | 여러 페이지 사이트를 페이지마다 세션 하나씩 나눌 때. |
-| [reposition](skills/reposition/SKILL.md) | 내용이 승인된 뒤 대상 고객이나 사업 모델이 바뀌었을 때. |
+| [scrolling](skills/scrolling/SKILL.md) | 사이트에 하나의 스크롤 기준과 `Scroll` / `PageScroll` 컴포넌트를 줄 때. |
+| [scroll-scene](skills/scroll-scene/SKILL.md) | 스크롤 위치에 따라 결정론적으로 움직이는 구역을 만들 때. |
+| [product-replica](skills/product-replica/SKILL.md) | 실제 고객 정보 없이 제품 화면을 움직이는 복제본으로 보여 줄 때. |
+| [blog-post](skills/blog-post/SKILL.md) | 조사한 글을 전제·발행 승인 절차를 거쳐 쓸 때. |
+| [layout-audit](skills/layout-audit/SKILL.md) | 깨진 줄, 넘침, 대비 부족, 겹침을 Playwright 스크립트로 찾을 때. |
+| [ground-check](skills/ground-check/SKILL.md) | 만들기 전에 브랜치 차이, 배포 방식, 실제 운영 데이터를 확인할 때. |
+| [page-sessions](skills/page-sessions/SKILL.md) | 큰 멀티페이지 사이트를 워크트리 기반 페이지별 병렬 세션으로 나눌 때. |
+| [reposition](skills/reposition/SKILL.md) | 콘텐츠 승인 뒤 대상 고객이나 사업 모델이 바뀌었을 때 깔끔히 되돌릴 때. |
 | [principle-build-disposable-tools](skills/principle-build-disposable-tools/SKILL.md) | 그렇지 않으면 하나씩 눈으로 골라야 할 때. |
 | [principle-dump-dont-summarize](skills/principle-dump-dont-summarize/SKILL.md) | 자료를 모으거나 에이전트에게 넘길 때. |
-| [principle-handmade-where-intent-matters](skills/principle-handmade-where-intent-matters/SKILL.md) | 누군가 모든 디테일을 의도했다는 것이 그 결과물의 가치 전부일 때. |
+| [principle-handmade-where-intent-matters](skills/principle-handmade-where-intent-matters/SKILL.md) | 누군가 모든 디테일을 의도했다는 것이 결과물 가치의 전부일 때. |
 | [principle-one-source-of-parameters](skills/principle-one-source-of-parameters/SKILL.md) | 같은 시각 처리가 여러 곳에 나올 때. |
 | [principle-real-content](skills/principle-real-content/SKILL.md) | 시안, 목업, 프로토타입을 만들 때. |
 | [principle-taste-from-references](skills/principle-taste-from-references/SKILL.md) | 시각적 방향을 고르거나 설명할 때. |
 
 </details>
 
-모든 스킬은 `disable-model-invocation: true`입니다. 이름을 직접 입력하거나 다른 스킬이 부르지 않으면 아무것도 불러오지 않습니다.
+초기 설정용 `/setup-design-mode`만 자연어 요청("디자인 모드 설정해줘")으로 자동 실행될 수 있습니다. 나머지 모든 스킬은 `disable-model-invocation: true`(Claude Code·Cursor·Antigravity)와 `agents/openai.yaml`(`allow_implicit_invocation: false`, Codex)을 모두 적용해 평소 작업에는 끼어들지 않고, `/design-mode`를 실행하거나 스킬 이름을 직접 불렀을 때만 따라옵니다.
 
 ## 자주 묻는 질문
 
@@ -288,7 +310,7 @@ git clone --single-branch --depth 1 https://github.com/builder-seoro/Design_mode
 <details>
 <summary><b>어떤 에이전트에서 쓸 수 있나요?</b></summary>
 
-Claude Code와 Cursor는 스킬을 바로 불러옵니다(`/design-mode`). Codex, ChatGPT 등은 [`AGENTS.md`](AGENTS.md)를 따라 진행합니다. 검사 스크립트에는 내 컴퓨터에 Node 20 이상과 Playwright가 필요합니다.
+Claude Code, Codex(`$design-mode`), Cursor, Antigravity가 오픈 Agent Skills 형식으로 스킬을 바로 불러옵니다. 그 외 에이전트는 [`AGENTS.md`](AGENTS.md)를 따라 진행합니다. 자동 검사 스크립트에는 Node 20 이상과 Playwright(Chromium)가 필요합니다.
 
 </details>
 
@@ -302,7 +324,7 @@ Claude Code와 Cursor는 스킬을 바로 불러옵니다(`/design-mode`). Codex
 <details>
 <summary><b>스킬 하나만 쓸 수도 있나요?</b></summary>
 
-네. 모든 스킬은 따로 동작합니다. 한 곳을 고칠 때는 `/detail-pass`, 한 파트를 여러 형태로 볼 때는 `/part-variations`, 레퍼런스를 잴 때는 `/moodboard`, 여러 버전 중에 핀을 꽂을 때는 `/gallery`를 쓰세요.
+네. 모든 스킬은 따로 동작합니다. 한 곳을 고칠 때는 `/detail-pass`, 한 파트를 여러 형태로 볼 때는 `/part-variations`, 레퍼런스를 잴 때는 `/moodboard`, 여러 버전 중에 핀을 꽂을 때는 `/gallery`, 뭘 써야 할지 모르겠을 때는 `/design-help`를 쓰세요.
 
 </details>
 
@@ -310,18 +332,20 @@ Claude Code와 Cursor는 스킬을 바로 불러옵니다(`/design-mode`). Codex
 
 ```
 skills/
-  design-mode/      시작점: SKILL.md, stages/01-soul.md … 12-verify.md, worker.md, 상태 템플릿
-  <skill>/          스킬마다 폴더 하나: SKILL.md, 필요하면 scripts/와 references/
-owner/              프로젝트를 가로지르는 대표의 취향(모든 실행이 읽고, 승인이 있을 때만 수정)
-library/            서로 UI: 표준 파트(Scroll, Section Pager, Reveal) 문서
-maintainers/replay/ 스킬을 시험하는 방법: 끝난 실행을 기록에서 다시 만들기
-docs/               README 이미지와 Before 페이지
-pipeline.json       모든 검사의 기준이 되는 단계 목록
-scripts/validate.mjs 구조 검사
-AGENTS.md           SKILL.md를 읽지 않는 에이전트는 여기서 시작
+  design-mode/        오케스트레이터: SKILL.md, stages/01-soul.md … 12-verify.md, worker.md, references/
+  setup-design-mode/  최초 환경·언어·설정 점검
+  design-help/        상황별 스킬 안내 및 문제 해결
+  <skill>/            스킬마다 폴더 하나: SKILL.md, agents/openai.yaml, 필요하면 scripts/·references/
+owner/                범용 기본 취향(taste.md)과 프로젝트별 메모(projects/)
+library/              표준 파트(Scroll, Section Pager, Reveal) 라이브 문서
+maintainers/replay/   실제 기록으로 스킬을 회귀 시험하는 도구
+docs/                 README 이미지와 Before 페이지
+pipeline.json         12단계 단일 기준 목록
+scripts/validate.mjs  구조 및 스킬 품질 검사기
+AGENTS.md             SKILL.md를 직접 읽지 않는 에이전트용 시작 문서
 ```
 
-01~08단계는 실제 프로젝트에서 실행되었고, 각 스킬의 `Best practices`는 그 실행에서만 나왔습니다. 09~12단계는 아직 실제 프로젝트에서 처음부터 끝까지 실행되지 않았습니다.
+01~12단계 전체를 실제 프로젝트에서 처음부터 끝까지 실행하고 실제 서비스 배포까지 검증했습니다. 각 스킬의 규칙과 `references/run-notes.md`는 모두 실제 실행에서 얻은 결과입니다.
 
 ## 기여하기
 

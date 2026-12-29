@@ -1,29 +1,27 @@
 # Contributing
 
-Thanks for helping. Design mode is a set of skills: plain Markdown instructions an agent follows. Most changes are edits to a `SKILL.md`.
+Thanks for helping. Design mode follows the open [Agent Skills](https://agentskills.io/specification) specification and is structured so one pack works across Claude Code, Codex, Cursor, Antigravity, and `AGENTS.md`-driven agents.
 
 ## How a skill is written
 
-- One folder per skill under `skills/`, kebab-case, with one `SKILL.md`. Scripts go in `scripts/`, templates and data in `references/`.
-- Frontmatter has `name` (the folder name), `description` (what it does, then "Use for /<name>, …" saying when) and `disable-model-invocation: true`. Nothing loads unless someone types its name or another skill names it.
-- The body follows the same order as the other skills: a status line, **Inputs**, **Steps** (numbered, short, each one something the agent can do and check), **Outputs**, **Best practices**.
-- Refer to another skill as "the **name** skill". The validator checks that every such name exists.
-- A stage of the pipeline is one thin file in `skills/design-mode/stages/` and one entry in `pipeline.json`. Change the stage table in `skills/design-mode/SKILL.md` and `README.md` in the same change.
-
-## Best practices come from real runs
-
-A line goes under **Best practices** only after the skill was run on a real project and that run showed it. Write what happened, where and when (the project, the date, the owner's words if they gave the reason), then the rule. A guess, a nice-to-have or advice from elsewhere goes in an issue, not in the skill.
+- One kebab-case folder per skill under `skills/`, with `SKILL.md` plus optional `scripts/`, `references/` (one level deep from `SKILL.md`), and `agents/openai.yaml`.
+- **Frontmatter:** `name` (matches folder name), `description` (third-person, <= 1,024 chars, describing *what it does* and *when to use it*), and `disable-model-invocation: true` on every skill except `setup-design-mode`.
+- **Codex parity:** every skill with `disable-model-invocation: true` must also include `agents/openai.yaml` with `policy: { allow_implicit_invocation: false }`, so Codex keeps it out of unrelated sessions while `$skill-name` and `/design-mode` can still invoke it.
+- **Keep `SKILL.md` concise (progressive disclosure):** stay under 500 lines and 12 KB. Put core workflow, inputs, outputs, and clear **Done when** criteria in `SKILL.md`; move bulky CLI tables, templates, and detailed run notes to `references/*.md` (one level deep).
+- **Generalize lessons from real runs:** add rules only after real-project evidence proves them, and write them for the class of task rather than overfitting to one client repository. Put detailed historical run notes in `references/run-notes.md`.
+- Refer to another skill as `the **name** skill` (validated automatically).
+- A pipeline stage is one thin file in `skills/design-mode/stages/` and one entry in `pipeline.json`. Update the stage tables in `skills/design-mode/SKILL.md` and `README.md` in the same PR.
 
 ## Words the owner sees
 
-Whatever the agent shows or says to the site's owner stays in plain words in the owner's language (Korean in the existing runs): what a part does, not the library it came from, no file names or jargon. Keep the instructions themselves in plain English.
+Keep skill instructions in plain English. Keep everything shown or spoken to the site's owner in plain words in the **owner's language**: what visitors see and feel, never library names, internal file paths, or jargon.
 
 ## What never goes in
 
-- No secrets: tokens, keys, `.env` files, cookies.
-- No client material: a client's logos, photos, private documents, screenshots that show them, or their unpublished words. Project-only values belong in the owner's own `owner/projects/<project>.md`, not in a skill.
-- No third-party code whose licence forbids redistributing it (React Bits, Animate UI): those parts are fetched into the project at use. A new source needs its licence read and dated in `skills/component-sources/references/sources.json`.
-- No installed packages: nothing under `skills/` may hold a `node_modules`.
+- **No secrets:** tokens, API keys, `.env` files, or cookies.
+- **No client material:** client logos, photos, private documents, unpublished copy, or personal project taste files (`owner/projects/<project>.md` stays local to the owner's own runs).
+- **No redistributing restricted component code:** MIT + Commons Clause libraries (React Bits, Animate UI) are fetched into the target project at use time. Any new library must have its licence verified and dated in `skills/component-sources/references/sources.json`.
+- **No installed packages in the pack:** never commit `node_modules` anywhere under `skills/`.
 
 ## Before a pull request
 
@@ -31,6 +29,4 @@ Whatever the agent shows or says to the site's owner stays in plain words in the
 node scripts/validate.mjs
 ```
 
-It must print `ok`. It checks skill names and frontmatter, skill references, that `pipeline.json`, the stage files, the state template, the `design-mode` table and the README table agree, the human-gate count, the manifests, and that nothing is installed in the pack. CI runs the same check.
-
-Keep a pull request to one topic and say which real run, if any, the change comes from.
+It must print `ok`. CI runs the same check: skill naming, size budgets, description length, `agents/openai.yaml` parity, skill & local `references/` links, `pipeline.json` / stage / state / README parity, manifest versions, and zero `node_modules` under `skills/`.
