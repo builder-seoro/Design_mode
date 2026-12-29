@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Refuses a tuning copy whose panel is not Design mode's own, and a production build that still carries one.
 //   node check-panel.mjs <tuning copy: folder or URL> [--always-on]   the panel must be ours and work
+//        [--knobs <.design/knobs>]   and every knob in those files (part-knobs.mjs) must be on it, by its plain name
 //   node check-panel.mjs <production build: folder or URL> --production   no panel may be left
 //   node check-panel.mjs --file <tune-panel.js>                       the built panel is unchanged since it was built
 // --always-on: the copy shows the panel without ?tune (a page where the address's query does not reach the script).
@@ -29,6 +30,13 @@ if (has("--file")) {
   finish(); process.exit(0)
 }
 
+const ki = args.indexOf("--knobs"), knobsAt = ki < 0 ? null : args.splice(ki, 2)[1]
+let wanted = []
+if (knobsAt !== null) try {
+  const fs1 = fs.statSync(knobsAt).isDirectory() ? fs.readdirSync(knobsAt).filter((n) => n.endsWith(".json")).map((n) => path.join(knobsAt, n)) : [knobsAt]
+  wanted = fs1.flatMap((f) => Object.values(JSON.parse(fs.readFileSync(f, "utf8")).knobs).map((k) => ({ label: k.label, choices: Object.keys(k.choices ?? {}) })))
+  if (!wanted.length) stop("no knobs in " + knobsAt)
+} catch (e) { stop("--knobs: " + e.message) }
 const target = args.find((a) => !a.startsWith("--"))
 if (!target) stop("give a folder or a URL")
 const production = has("--production")
@@ -99,6 +107,7 @@ try {
     const launch = p.locator(".dm-launch")
     if (await launch.count()) await launch.click()
     const tabs = p.locator(".dm-tabs-seg [role=radio]"), n = await tabs.count()
+    const shown = []
     if (n > 5) bad.push(`${n} tabs; at most 5 fit`)
     for (let i = 0; i < Math.max(1, n); i++) {
       if (n) { await tabs.nth(i).click(); await p.waitForTimeout(150) }
@@ -112,16 +121,26 @@ try {
         return {
           rows: rows.length, buttons, reach: !last || !foot || last.getBoundingClientRect().bottom <= foot.getBoundingClientRect().top + 1,
           cut: !!tab && tab.scrollWidth > tab.clientWidth,
+          text: rows.map((x) => ({ name: x.querySelector(".dm-name")?.textContent ?? "", all: [...x.querySelectorAll("[role=radio]")].map((b) => b.textContent.trim()), cut: [...x.querySelectorAll("[role=radio]")].some((b) => b.scrollWidth > b.clientWidth + 1) })),
           raw: rows.map((x) => x.querySelector(".dm-name")?.textContent ?? "").filter((t) => /^[a-z][\w]*(\.\w+)+$/i.test(t)),
           curves: [...document.querySelectorAll(".dm-tune .dm-text")].filter((x) => /cubic-bezier|^\s*[\d.]+\s*,/.test(x.value)).length,
         }
       }, i)
+      shown.push(...r.text)
+      for (const t of r.text) if (t.cut) bad.push(`"${name}" › "${t.name}": a choice's name is cut off; shorten it`)
       if (!r.rows) bad.push(`"${name}" has no controls`)
       if (!r.buttons) bad.push(`"${name}": the buttons at the bottom are covered`)
       if (!r.reach) bad.push(`"${name}": the last control cannot be scrolled to`)
       if (r.cut) bad.push(`the tab name "${name}" is cut off`)
       if (r.raw.length) bad.push(`"${name}" shows code names: ${r.raw.join(", ")}`)
       if (r.curves) bad.push(`"${name}" shows a curve as text; offer curve ids so it is drawn`)
+    }
+    // the panel moves a note in brackets out of the name, so compare the part before it
+    const bare = (t) => t.replace(/\s*\(.*$/, "").trim()
+    for (const w of wanted) {
+      const on = shown.find((t) => bare(t.name) === bare(w.label))
+      if (!on) bad.push(`"${w.label}" is in the knobs file but not on the panel`)
+      else for (const c of w.choices) if (!on.all.includes(c)) bad.push(`"${w.label}" does not offer "${c}" on the panel`)
     }
     if (n) await tabs.first().click()
     const val = p.locator(".dm-tune .dm-val").first()

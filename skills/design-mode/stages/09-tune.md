@@ -8,7 +8,9 @@
 2. Run those steps.
 3. Confirm the exit artifact: `.design/params.json`, holding the owner's values. Tuning writes nowhere else.
 
-4. Before you give the owner the panel, run the **tuning-panel** skill's `scripts/check-panel.mjs` on the copy they will open. Exit 0 or no link.
+4. Before you give the owner the panel, run the **tuning-panel** skill's two checks. Exit 0 on both or no link:
+   - `scripts/part-knobs.mjs --check .design/knobs --params .design/params.json`: every option of every part, each kind of motion included, is on the panel or left out for a written reason.
+   - `scripts/check-panel.mjs <copy> --knobs .design/knobs`: the panel is ours, works, and shows all of them.
 
 **Detail reports:** when the owner points at a spot on a page (a knob that does nothing, a value they would rather say in words), handle each with the **detail-pass** skill.
 

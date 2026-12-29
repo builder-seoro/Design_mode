@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The tuning panel no longer misses what a part can do. `tuning-panel/scripts/part-knobs.mjs` reads a part's source and lists every option as a slider, switch, colour or choice (kinds of motion included) in `.design/knobs/<Part>.json`; the panel is built from that file, and the stage is refused while an option is neither on the panel nor left out for a written reason. `check-panel.mjs --knobs` confirms they are all on the running panel.
 - The tuning panel works on sites not built with the kit: `kit/tune-standalone.mjs` builds the same panel as one script, and the tuning-panel skill now requires it instead of a redrawn one. `tuning-panel/scripts/check-panel.mjs` enforces it: it refuses a tuning copy with any other panel or a broken one, and a production build that still carries the panel.
 - The page checks run several times faster (one page: more than 3 min 50 s to about 50 seconds) with the same findings: widths side by side, waits that end when the page stands still, re-runs only where timing matters. `--quick` leaves out the scroll check; add `--motion` to include it. Scroll faults other than a wrong landing (stuck, slow, miscounted) are now listed instead of showing as a script error.
 - The entry skill is `design-mode` (`skills/design-mode/`, command `/design-mode`). The pack keeps one name, Design mode.

@@ -2,8 +2,8 @@
 //   node tune-standalone.mjs <out.js> [--packages <folder with node_modules>]
 // The packages (react, react-dom, @ui-sdk/react, esbuild) come from --packages, else <cwd>/.design/kit, and are never
 // installed in this pack: npm i react react-dom @ui-sdk/react esbuild in that folder first.
-// It also writes <out.js>.sha256 and a copy of tuning-panel/scripts/check-panel.mjs beside it: the script that makes the
-// tuning copy runs that check and stops when it refuses.
+// It also writes <out.js>.sha256 and copies of tuning-panel/scripts/check-panel.mjs and part-knobs.mjs beside it: the script that makes the
+// tuning copy runs both checks and stops when one refuses.
 // The output works both ways: require("./out.js").mount in a bundler, or a plain <script> that sets DesignModeTune.
 import { createRequire } from "node:module"
 import { createHash } from "node:crypto"
@@ -24,5 +24,5 @@ const r = await build({
   footer: { js: 'if(typeof module!=="undefined")module.exports=DesignModeTune;' },
 })
 writeFileSync(path.resolve(out) + ".sha256", createHash("sha256").update(readFileSync(path.resolve(out))).digest("hex") + "\n")
-copyFileSync(path.join(here, "../../tuning-panel/scripts/check-panel.mjs"), path.join(path.dirname(path.resolve(out)), "check-panel.mjs"))
+for (const f of ["check-panel.mjs", "part-knobs.mjs"]) copyFileSync(path.join(here, "../../tuning-panel/scripts", f), path.join(path.dirname(path.resolve(out)), f))
 console.log(`${out}: ${Math.round(Object.values(r.metafile.outputs)[0].bytes / 1024)} KB`)
